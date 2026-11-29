@@ -1270,7 +1270,7 @@ command-line limit on Windows (US5-3).
 
 ### Tests for User Story 5 (write first, see them fail) ⚠️
 
-- [ ] T070 [US5] Command-line limit (research R13, R15): add to `bun/tests/build/driver.test.ts`
+- [X] T070 [US5] Command-line limit (research R13, R15): add to `bun/tests/build/driver.test.ts`
   cases for `checkCommandLine`, which takes the platform as a parameter so they run on every OS and
   their red and green are recorded on Linux: called with `win32`, an argument list whose length as
   Windows quotes it exceeds 32,767 characters fails naming the length and the limit, and one just
@@ -1292,14 +1292,14 @@ command-line limit on Windows (US5-3).
 
 ### Implementation for User Story 5
 
-- [ ] T071 [US5] In `bun/private/build_driver.js` carry over `quoteWindowsArgument` and
+- [X] T071 [US5] In `bun/private/build_driver.js` carry over `quoteWindowsArgument` and
   `commandLineLength` from `bun/private/launcher.js` (L51–L71, cited), the latter taking the
   platform as a parameter (`commandLineLength(args, platform)`, where `launcher.js` reads
   `process.platform` itself, L69); export `checkCommandLine`, which the driver calls before Bun runs
   with `process.platform`: for `win32` it fails above 32,767 characters; for every other platform it
   passes. Green for T070's `driver_test` cases on Linux; record; commit as
   `feat: check the length of Bun's command line in bun_build (US5)`
-- [ ] T072 [US5] In `.github/workflows/ci.yaml` add to the `test` job, for the root folder
+- [X] T072 [US5] In `.github/workflows/ci.yaml` add to the `test` job, for the root folder
   (`if: matrix.folder == '.'`), the step `bazel run //bun/tests/build/fixtures/compile:hello -- a b`
   beside the existing `bazel run` steps (L41–L44)
 

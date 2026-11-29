@@ -207,6 +207,50 @@ export function checkCache(label, cacheDir) {
   throw new Error(`${label}: Bun wrote to its install cache ${cacheDir}; bun build must not install packages`);
 }
 
+// CreateProcessW limits a command line to 32,767 characters, including the terminating null
+// (research R13, W1); carried over from bun/private/launcher.js (L46-L71).
+const MAX_COMMAND_LINE = 32767;
+
+// Quotes an argument as the Microsoft C runtime parses it (launcher.js, quoteWindowsArgument).
+function quoteWindowsArgument(arg) {
+  if (arg !== "" && !/[ \t\n\v"]/.test(arg)) return arg;
+  let quoted = '"';
+  let backslashes = 0;
+  for (const ch of arg) {
+    if (ch === "\\") {
+      backslashes++;
+      continue;
+    }
+    quoted += ch === '"' ? "\\".repeat(2 * backslashes + 1) + ch : "\\".repeat(backslashes) + ch;
+    backslashes = 0;
+  }
+  return quoted + "\\".repeat(2 * backslashes) + '"';
+}
+
+/**
+ * The length, in UTF-16 code units, of the command line `platform` builds from `args`, with the
+ * terminating null (launcher.js, commandLineLength, which reads process.platform itself).
+ */
+export function commandLineLength(args, platform) {
+  const parts = platform === "win32" ? args.map(quoteWindowsArgument) : args;
+  return parts.join(" ").length + 1;
+}
+
+/**
+ * On a Windows execution platform, fails naming the length of Bun's command line and the limit
+ * when it is over 32,767 characters, where Bun's own run would fail too (research R13); on every
+ * other platform the command line is passed whole.
+ */
+export function checkCommandLine(label, args, platform) {
+  if (platform !== "win32") return;
+  const length = commandLineLength(args, platform);
+  if (length <= MAX_COMMAND_LINE) return;
+  throw new Error(
+    `${label}: Bun's command line is ${length} characters long, over Windows' limit of 32,767 characters ` +
+      "(CreateProcessW, the terminating null included); shorten the target's define, env or loader values",
+  );
+}
+
 /** Bun's environment: exactly data-model.md's table, nothing of the action's but SYSTEMROOT on Windows. */
 function bunEnvironment(S, platform) {
   const tmp = join(S, "tmp");
@@ -230,8 +274,10 @@ function bunEnvironment(S, platform) {
  * cache `S/cache` stayed empty; that error comes first in the message it throws.
  */
 export function runBun(request, S, platform) {
+  const command = [process.execPath, `--config=${resolve(request.config)}`, "--no-env-file", "build", ...bunArguments(request)];
+  checkCommandLine(request.label, command, platform);
   const result = Bun.spawnSync(
-    [process.execPath, `--config=${resolve(request.config)}`, "--no-env-file", "build", ...bunArguments(request)],
+    command,
     { cwd: join(S, "root"), env: bunEnvironment(S, platform), stdin: "ignore", stdout: "pipe", stderr: "pipe" },
   );
   const output = { stdout: result.stdout.toString(), stderr: result.stderr.toString() };
