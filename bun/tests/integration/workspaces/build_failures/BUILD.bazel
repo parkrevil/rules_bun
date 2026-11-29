@@ -5,7 +5,10 @@ exports_files(
         "bun.lock",
         "root_file.ts",
     ],
-    visibility = ["//app:__pkg__"],
+    visibility = [
+        "//app:__pkg__",
+        "//cli:__pkg__",
+    ],
 )
 
 npm_link_all_packages()

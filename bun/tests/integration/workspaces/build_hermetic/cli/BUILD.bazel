@@ -1,0 +1,16 @@
+load("@rules_bun//bun:defs.bzl", "bun_compile")
+
+# The hermeticity target of bun_compile (feature 008 US4; build_hermetic_test,
+# build_reproducible_test), apart from //app so that its load error before bun_compile exists
+# leaves //app loading. This package's .env and bunfig.toml are declared by no target; the root
+# bunfig.toml and .env are declared here.
+
+bun_compile(
+    name = "compiled",
+    srcs = [
+        "side.ts",
+        "//:.env",
+        "//:bunfig.toml",
+    ],
+    entry_point = "cli.ts",
+)

@@ -64,3 +64,45 @@ test(
   },
   INNER_TIMEOUT,
 );
+
+// //cli:compiled (US4): the executable of bun_compile.
+
+const EXE = process.platform === "win32" ? "compiled.exe" : "compiled";
+
+async function compiled(inner: Inner, flags: string[] = []): Promise<Buffer> {
+  const built = await inner.run(["build", "//cli:compiled", ...flags]);
+  expect(built.exitCode, built.stdout + built.stderr).toBe(0);
+  const bin = (await inner.run(["info", "bazel-bin"])).stdout.trim();
+  return readFileSync(join(bin, "cli", EXE));
+}
+
+test(
+  "two output bases give the same executable, holding neither output base nor the workspace's path",
+  async () => {
+    const a = await compiled(first);
+    const b = await compiled(second);
+    expect(b.equals(a), "//cli:compiled differs between the output bases").toBe(true);
+    const paths = [await first.outputBase(), await second.outputBase(), first.dir, second.dir];
+    for (const path of paths) {
+      expect(a.includes(path), `//cli:compiled holds ${path}`).toBe(false);
+      expect(a.includes(path.replaceAll("\\", "/")), `//cli:compiled holds ${path}`).toBe(false);
+    }
+  },
+  INNER_TIMEOUT,
+);
+
+test(
+  "a rebuild of //cli:compiled after bazel clean takes its BunCompile spawn from the disk cache",
+  async () => {
+    const cache = mkdtempSync(join(process.env.TEST_TMPDIR!, "disk-cache-"));
+    await compiled(first, [`--disk_cache=${cache}`]);
+    const clean = await first.run(["clean"]);
+    expect(clean.exitCode, clean.stderr).toBe(0);
+    const log = join(mkdtempSync(join(process.env.TEST_TMPDIR!, "log-")), "exec.json");
+    await compiled(first, [`--disk_cache=${cache}`, `--execution_log_json_file=${log}`]);
+    const spawns = parseStream(readFileSync(log, "utf8")).filter((s) => s.mnemonic === "BunCompile");
+    expect(spawns.map((s) => s.targetLabel?.replace(/^@@/, ""))).toEqual(["//cli:compiled"]);
+    expect(spawns[0].cacheHit, "//cli:compiled was not a cache hit").toBe(true);
+  },
+  INNER_TIMEOUT,
+);

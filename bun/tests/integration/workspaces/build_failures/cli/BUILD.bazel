@@ -1,0 +1,55 @@
+load("@rules_bun//bun:defs.bzl", "bun_compile")
+
+# Compiles that must fail (feature 008 FR-003, US4); the test
+# bun/tests/integration:build_failures_test builds each of them. Apart from //app, //opts and
+# //values so that their load error before bun_compile exists leaves those loading.
+
+# sibling.ts exists but is not declared.
+bun_compile(
+    name = "undeclared_sibling",
+    srcs = ["undeclared_sibling.ts"],
+    entry_point = "undeclared_sibling.ts",
+    tags = ["manual"],
+)
+
+# ../outside.ts exists but is not declared.
+bun_compile(
+    name = "parent_import",
+    srcs = ["parent_import.ts"],
+    entry_point = "parent_import.ts",
+    tags = ["manual"],
+)
+
+# ../root_file.ts is exported by the workspace root but not declared.
+bun_compile(
+    name = "root_file",
+    srcs = ["root_file.ts"],
+    entry_point = "root_file.ts",
+    tags = ["manual"],
+)
+
+# node_modules/leak/ is checked in; the build must not see it.
+bun_compile(
+    name = "source_node_modules",
+    srcs = ["source_node_modules.ts"],
+    entry_point = "source_node_modules.ts",
+    tags = ["manual"],
+)
+
+# bundle-cjs is in the lockfile but not in deps.
+bun_compile(
+    name = "undeclared_package",
+    srcs = ["undeclared_package.ts"],
+    entry_point = "undeclared_package.ts",
+    tags = ["manual"],
+    deps = ["//:node_modules/bundle-esm"],
+)
+
+# phantom-user requires b without declaring it (research E54).
+bun_compile(
+    name = "phantom",
+    srcs = ["main.ts"],
+    entry_point = "main.ts",
+    tags = ["manual"],
+    deps = ["//:node_modules/phantom-user"],
+)
