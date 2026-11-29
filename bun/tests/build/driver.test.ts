@@ -4,7 +4,7 @@
 // diagnostic, starting with the target's label.
 
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 // The driver is a data file of this test, copied beside it: <copy tree>/_main/bun/private/.
@@ -130,7 +130,7 @@ function tmpDir(): string {
 }
 
 /** Writes `text` to `path`, creating its directory. */
-function write(path: string, text: string): string {
+function write(path: string, text: string | Uint8Array): string {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, text);
   return path;
@@ -258,5 +258,60 @@ describe("runBun", () => {
     expect(cache).toBeGreaterThanOrEqual(0);
     expect(bun).toBeGreaterThan(cache);
     expect(line).toBeGreaterThan(bun);
+  });
+});
+
+describe("finishCompile", () => {
+  const BINARY = Buffer.from([0x7f, 0x45, 0x4c, 0x46, 0x00, 0x01, 0xff, 0xfe, 0x00, 0x80]);
+
+  /** A compile request declaring `app`, and a private directory `S` whose `root/` holds `files`. */
+  function compileCase(files: (S: string) => Record<string, Buffer> = () => ({})) {
+    const { S, root } = privateDir([]);
+    for (const [name, bytes] of Object.entries(files(S))) {
+      write(join(root, BIN, "p", name), bytes);
+    }
+    const declared = join(tmpDir(), "out", BIN, "p", "app");
+    const request = { label: "//p:app", mode: "compile", outputs: [[`${BIN}/p/app`, declared]] };
+    return { S, root, declared, request };
+  }
+
+  /** `BINARY`, NUL bytes, `text`, NUL bytes, `BINARY`. */
+  function around(text: string): Buffer {
+    return Buffer.concat([BINARY, Buffer.from(`\0\0${text}\0`), BINARY]);
+  }
+
+  test("fails naming the executable Bun did not write", () => {
+    const { S, request } = compileCase();
+    const text = message(() => driver.finishCompile(request, S, process.platform));
+    expect(text).toStartWith("//p:app: ");
+    expect(text).toContain(`${BIN}/p/app`);
+  });
+
+  test("copies the executable alone, ignoring any other file Bun wrote", () => {
+    const { S, root, declared, request } = compileCase(() => ({ app: BINARY, "app.map": Buffer.from("{}") }));
+    driver.finishCompile(request, S, process.platform);
+    expect(readdirSync(dirname(declared))).toEqual(["app"]);
+    expect(readFileSync(declared).equals(readFileSync(join(root, BIN, "p", "app")))).toBe(true);
+  });
+
+  test("fails naming the executable whose bytes hold the path of S", () => {
+    const { S, request } = compileCase((S) => ({ app: around(`${S}/root`) }));
+    const text = message(() => driver.finishCompile(request, S, process.platform));
+    expect(text).toStartWith("//p:app: ");
+    expect(text).toContain("app");
+  });
+
+  test("on win32 fails for the single-backslash form of the path of S", () => {
+    const { S, request } = compileCase((S) => ({ app: around(`${S.replaceAll("/", "\\")}\\root`) }));
+    const text = message(() => driver.finishCompile(request, S, "win32"));
+    expect(text).toStartWith("//p:app: ");
+    expect(text).toContain("app");
+  });
+
+  test("on win32 fails for the form of the path of S with each backslash doubled", () => {
+    const { S, request } = compileCase((S) => ({ app: around(S.replaceAll("/", "\\\\")) }));
+    const text = message(() => driver.finishCompile(request, S, "win32"));
+    expect(text).toStartWith("//p:app: ");
+    expect(text).toContain("app");
   });
 });
