@@ -131,3 +131,96 @@ test(
   },
   INNER_TIMEOUT,
 );
+
+// The targets of US2's tests (US2-5, US2-9; research R5, E14, E15, E16, E24, E25, E41, E53, E58):
+// each sets an attribute US2 adds, in the package //opts, apart from //app, so that their load
+// error before those attributes exist leaves //app loading.
+
+const optsLabel = (target: string) => `(?:@@)?//opts:${target}`;
+
+async function buildOpts(target: string): Promise<string> {
+  const result = await inner.run(["build", `//opts:${target}`]);
+  const output = (result.stdout + result.stderr).replaceAll("\\", "/");
+  console.log(output.split("\n").filter((l) => /error|could not|bun build|did not|mode|output_css/i.test(l)).join("\n"));
+  expect(result.exitCode, output).not.toBe(0);
+  return output;
+}
+
+function expectOptsDriverLine(output: string, target: string) {
+  const escaped = DRIVER_LINE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  expect(output).toMatch(new RegExp(`${optsLabel(target)}${escaped}`));
+}
+
+// File mode, Bun writes a file beyond the declared outputs: the driver fails naming the target and
+// each such file, and says directory mode (E25, E41, E53, E58).
+const UNDECLARED: [string, string[]][] = [
+  ["html_bun", ["html_bun\\.html", "page-\\w+\\.js"]],
+  ["html_node", ["html_node\\.html", "page-\\w+\\.js"]],
+  ["txt_file", ["notes-\\w+\\.txt"]],
+  ["node_bun", ["addon-\\w+\\.node"]],
+  ["node_node", ["addon-\\w+\\.node"]],
+  ["db_embed_bun", ["my-\\w+\\.db"]],
+];
+
+for (const [target, files] of UNDECLARED) {
+  test(
+    `${target}: the files Bun wrote beyond the declared ones fail the build and need directory mode`,
+    async () => {
+      const output = await buildOpts(target);
+      expect(output).toMatch(new RegExp(`${optsLabel(target)}: in file mode Bun wrote files the target does not declare`));
+      for (const file of files) expect(output).toMatch(new RegExp(`/bin/opts/${file}`));
+      expect(output).toContain("directory mode (output_dir = True)");
+    },
+    INNER_TIMEOUT,
+  );
+}
+
+// Bun fails before it writes a file, so the driver adds only its own line (E58).
+const BUN_FIRST: [string, RegExp][] = [
+  ["html_browser", /No matching export in "[^"]*page\.html" for import "default"/],
+  ["node_browser", /Loading \.node files won't work in the browser/],
+  ["db_embed_browser", /To use the "sqlite" loader, set target to "bun"/],
+  ["db_embed_node", /To use the "sqlite" loader, set target to "bun"/],
+  ["collision", /Multiple files share the same output path[\s\S]*consider adding '\[hash\]' to make filenames unique/],
+  ["bad_loader", /invalid loader "nope"/],
+  ["split_cjs", /Code splitting is currently only supported when format is set to "esm"/],
+  ["split_iife", /Code splitting is currently only supported when format is set to "esm"/],
+  ["bad_define", /Expected "\}" but found end of file/],
+];
+
+for (const [target, message] of BUN_FIRST) {
+  test(
+    `${target}: Bun's own error, with the driver's line`,
+    async () => {
+      const output = await buildOpts(target);
+      expect(output).toMatch(message);
+      expectOptsDriverLine(output, target);
+      expect(output).not.toContain("in file mode Bun wrote files");
+    },
+    INNER_TIMEOUT,
+  );
+}
+
+// A value outside an attribute's `values` puts the whole package in error when Bazel loads it, so
+// no action runs (R6, E69). Bazel joins the values with commas and "or" before the last.
+const VALUES: [string, string][] = [
+  ["target", "'browser', 'bun', 'node', or ''"],
+  ["format", "'esm', 'cjs', 'iife', or ''"],
+  ["sourcemap", "'linked', 'inline', 'external', 'none', or ''"],
+  ["packages", "'external', 'bundle', or ''"],
+];
+
+for (const [attribute, allowed] of VALUES) {
+  test(
+    `bad_${attribute}: Bazel rejects the value when it loads the package`,
+    async () => {
+      const result = await inner.run(["build", `//values:bad_${attribute}`]);
+      const output = (result.stdout + result.stderr).replaceAll("\\", "/");
+      console.log(output.split("\n").filter((l) => /invalid value|error/i.test(l)).join("\n"));
+      expect(result.exitCode, output).not.toBe(0);
+      expect(output).toContain(`//values:bad_${attribute}: invalid value in '${attribute}' attribute: has to be one of ${allowed} instead of 'bogus'`);
+      expect(output).not.toContain("bun build failed");
+    },
+    INNER_TIMEOUT,
+  );
+}

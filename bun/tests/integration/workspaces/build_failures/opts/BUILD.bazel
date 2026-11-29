@@ -1,0 +1,178 @@
+load("@rules_bun//bun:defs.bzl", "bun_build")
+
+# Builds that must fail, each setting an attribute of feature 008 US2 (US2-5, US2-9); the test
+# bun/tests/integration:build_failures_test builds each of them. They lie apart from //app so that
+# the load error before the attributes exist leaves //app loading.
+
+bun_build(
+    name = "html_bun",
+    srcs = [
+        "html.ts",
+        "page.html",
+        "page.ts",
+    ],
+    entry_point = "html.ts",
+    tags = ["manual"],
+    target = "bun",
+)
+
+bun_build(
+    name = "html_node",
+    srcs = [
+        "html.ts",
+        "page.html",
+        "page.ts",
+    ],
+    entry_point = "html.ts",
+    tags = ["manual"],
+    target = "node",
+)
+
+bun_build(
+    name = "txt_file",
+    srcs = [
+        "notes.txt",
+        "txt_file.ts",
+    ],
+    entry_point = "txt_file.ts",
+    loader = {".txt": "file"},
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "node_bun",
+    srcs = [
+        "addon.node",
+        "node.ts",
+    ],
+    entry_point = "node.ts",
+    tags = ["manual"],
+    target = "bun",
+)
+
+bun_build(
+    name = "node_node",
+    srcs = [
+        "addon.node",
+        "node.ts",
+    ],
+    entry_point = "node.ts",
+    tags = ["manual"],
+    target = "node",
+)
+
+bun_build(
+    name = "db_embed_bun",
+    srcs = [
+        "db_embed.ts",
+        "my.db",
+    ],
+    entry_point = "db_embed.ts",
+    tags = ["manual"],
+    target = "bun",
+)
+
+bun_build(
+    name = "db_embed_browser",
+    srcs = [
+        "db_embed.ts",
+        "my.db",
+    ],
+    entry_point = "db_embed.ts",
+    tags = ["manual"],
+    target = "browser",
+)
+
+bun_build(
+    name = "db_embed_node",
+    srcs = [
+        "db_embed.ts",
+        "my.db",
+    ],
+    entry_point = "db_embed.ts",
+    tags = ["manual"],
+    target = "node",
+)
+
+bun_build(
+    name = "html_browser",
+    srcs = [
+        "html.ts",
+        "page.html",
+        "page.ts",
+    ],
+    entry_point = "html.ts",
+    tags = ["manual"],
+    target = "browser",
+)
+
+bun_build(
+    name = "node_browser",
+    srcs = [
+        "addon.node",
+        "node.ts",
+    ],
+    entry_point = "node.ts",
+    tags = ["manual"],
+    target = "browser",
+)
+
+bun_build(
+    name = "collision",
+    srcs = [
+        "a/index.ts",
+        "b/index.ts",
+    ],
+    entry_naming = "[name].[ext]",
+    entry_points = [
+        "a/index.ts",
+        "b/index.ts",
+    ],
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "bad_loader",
+    srcs = ["bad_loader.ts"],
+    entry_point = "bad_loader.ts",
+    loader = {".png": "nope"},
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "split_cjs",
+    srcs = [
+        "bad_loader.ts",
+        "split2.ts",
+    ],
+    entry_points = [
+        "bad_loader.ts",
+        "split2.ts",
+    ],
+    format = "cjs",
+    splitting = True,
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "split_iife",
+    srcs = [
+        "bad_loader.ts",
+        "split2.ts",
+    ],
+    entry_points = [
+        "bad_loader.ts",
+        "split2.ts",
+    ],
+    format = "iife",
+    splitting = True,
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "bad_define",
+    srcs = ["bad_define.ts"],
+    define = {"A": "{"},
+    entry_point = "bad_define.ts",
+    tags = ["manual"],
+)
