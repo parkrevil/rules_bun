@@ -8,3 +8,45 @@ bun_build(
     entry_point = "css.ts",
     output_css = True,
 )
+
+bun_build(
+    name = "css_file_linked",
+    srcs = ["style.css"],
+    entry_point = "css.ts",
+    output_css = True,
+    sourcemap = "linked",
+)
+
+bun_build(
+    name = "assets_dir",
+    srcs = [
+        "logo.png",
+        "notes.txt",
+        "style.css",
+    ],
+    entry_points = ["assets.ts"],
+    loader = {".txt": "file"},
+    output_dir = True,
+)
+
+bun_build(
+    name = "native_bun",
+    srcs = [
+        "addon.node",
+        "mod.wasm",
+    ],
+    entry_points = ["native.ts"],
+    output_dir = True,
+    target = "bun",
+)
+
+bun_build(
+    name = "native_node",
+    srcs = [
+        "addon.node",
+        "mod.wasm",
+    ],
+    entry_points = ["native.ts"],
+    output_dir = True,
+    target = "node",
+)
