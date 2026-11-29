@@ -255,8 +255,16 @@ def _package_layout(ctx, root, deps, copied):
         stores = {key: copies[path] for key, path in layout.paths.items()},
     )
 
-def _required_toolchain(ctx, toolchain_type):
-    """Returns the resolved toolchain of an optional type, or fails naming the type and the target platform."""
+def required_toolchain(ctx, toolchain_type):
+    """Returns the resolved toolchain of an optional type, or fails naming the type and the target platform.
+
+    Args:
+        ctx: The rule context; the rule has the `platform` fragment.
+        toolchain_type: The toolchain type, declared with `mandatory = False`.
+
+    Returns:
+        The resolved toolchain.
+    """
     toolchain = ctx.toolchains[toolchain_type]
     if toolchain == None:
         fail("{}: no toolchain of type {} matches the target platform {}".format(
@@ -346,7 +354,7 @@ def _check_bin(ctx):
         ))
 
 def _bun_run_impl(ctx, mode):
-    buninfo = _required_toolchain(ctx, _TARGET_TYPE).buninfo
+    buninfo = required_toolchain(ctx, _TARGET_TYPE).buninfo
 
     if mode == "bin":
         # A package executable: its copy tree lies outside `node_modules` (research R10).
@@ -478,7 +486,7 @@ and other substitutions are not expanded. Locate data files through `import.meta
 }
 
 # A target platform without a Bun, or a Windows platform without a launcher stub,
-# fails analysis in English (_required_toolchain, _windows_stub) instead of aborting
+# fails analysis in English (required_toolchain, _windows_stub) instead of aborting
 # toolchain resolution. The Windows launcher type has a toolchain for Windows targets
 # only, so Linux and macOS targets resolve and fetch nothing of hermetic-launcher.
 _TOOLCHAINS = [

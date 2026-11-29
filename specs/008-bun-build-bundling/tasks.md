@@ -971,7 +971,7 @@ that platform's pinned Bun, offline, for each of the seven pinned platforms (FR-
 
 ### Tests for User Story 4 (write first, see them fail) ⚠️
 
-- [ ] T059 [US4] The `compile` fixture group `bun/tests/build/fixtures/compile/` (data-model.md
+- [X] T059 [US4] The `compile` fixture group `bun/tests/build/fixtures/compile/` (data-model.md
   `compile` row; research R10, R15, E66; plan.md's disk budget): two `bun_compile` targets that set
   every attribute between them, each printed line depending on one attribute, since every executable
   embeds the Bun runtime and each value's flag is checked in the build request instead (T063), and
@@ -1011,7 +1011,7 @@ that platform's pinned Bun, offline, for each of the seven pinned platforms (FR-
   jobs' disk caches do not hold its cross-compiled executables (T060), which no test copies, each
   rebuilding in about 0.3 seconds (research E65, E66); `hello_off` carries no tag, since
   `run_test`'s copy (T062) puts its bytes in the disk cache whatever its tags (research B26)
-- [ ] T060 [US4] After T059, the digests the compile oracle compares instead of the executables
+- [X] T060 [US4] After T059, the digests the compile oracle compares instead of the executables
   (plan.md's disk budget; research R15): `bun/tests/build/compile/sha256.js`, exporting
   `sha256(path)`, the SHA-256 of a file as lowercase hex, read as a stream into `Bun.CryptoHasher`,
   as `bun/private/check_integrity.js` digests an archive, and, run as a program (`if
@@ -1041,7 +1041,7 @@ that platform's pinned Bun, offline, for each of the seven pinned platforms (FR-
   `bun/tests/build/compile/BUILD.bazel`, with no `target_compatible_with`: cross-compiling is what
   `bun_compile` offers on every execution platform, so `bazel test //...` builds it on the macOS and
   Windows jobs too (research R15). Run `bazel run //:gazelle` after adding the `.bzl` files
-- [ ] T061 [US4] After T060: `bun/tests/build/compile/oracle.test.ts` and `bun_test(name =
+- [X] T061 [US4] After T060: `bun/tests/build/compile/oracle.test.ts` and `bun_test(name =
   "oracle_test", target_compatible_with = ["@platforms//os:linux"], data = [":all_platforms",
   ":host_digests", "@bun_linux-x64//:bun", "@bun_linux-aarch64//:bun", "@bun_linux-x64-musl//:bun",
   "@bun_linux-aarch64-musl//:bun", "@bun_darwin-x64//:bun", "@bun_darwin-aarch64//:bun",
@@ -1070,7 +1070,7 @@ that platform's pinned Bun, offline, for each of the seven pinned platforms (FR-
   non-zero exit naming `@lib/util`, and without the declared `package.json`, expecting another
   digest, so that each declared file is shown to take effect, not only to match the oracle (FR-021;
   research E60, E66). Record red
-- [ ] T062 [US4] After T061: `bun/tests/build/compile/run.test.ts` and `bun_test(name = "run_test",
+- [X] T062 [US4] After T061: `bun/tests/build/compile/run.test.ts` and `bun_test(name = "run_test",
   data = ["//bun/tests/build/fixtures/compile:hello",
   "//bun/tests/build/fixtures/compile:hello_off"])` in `bun/tests/build/compile/BUILD.bazel`, on
   every OS (US4-1, US4-5–US4-8; research R10, R15, E37, E41, E43, E44, E50, E57, E63, E66), its
@@ -1102,7 +1102,7 @@ that platform's pinned Bun, offline, for each of the seven pinned platforms (FR-
   `thrower.ts` (`sourcemap = "inline"`). `autoload_tsconfig`, `autoload_package_json` and
   `jit_policy` are checked by T063's request cases and T061's oracle equality only (spec FR-031).
   Record red
-- [ ] T063 [P] [US4] Add to `bun/tests/build/build_test.bzl` and `bun/tests/build/cases/` (FR-030,
+- [X] T063 [P] [US4] Add to `bun/tests/build/build_test.bzl` and `bun/tests/build/cases/` (FR-030,
   FR-031, FR-032, FR-034, FR-041; research R6, R7, R10, R15, B14, B16, B27): `bun_compile` analyzed
   for `//bun/tests/platforms:no_stub` (Windows on `aarch64`) with a target toolchain registered for
   it fails with the message for a platform outside data-model.md's seven, naming the platform, not
@@ -1140,7 +1140,7 @@ that platform's pinned Bun, offline, for each of the seven pinned platforms (FR-
   written out as that file's `_EXPECTED_BUN` writes them) and its `outputs` the executable
   `compile_base`, or `compile_base.exe` for `windows_x64`. The expected flags are written from
   data-model.md, never read from `build.bzl`. Record red
-- [ ] T064 [P] [US4] Inner-workspace tests of `bun_compile`, written before the rule exists
+- [X] T064 [P] [US4] Inner-workspace tests of `bun_compile`, written before the rule exists
   (research R15): in `bun/tests/integration/workspaces/build_hermetic/` add the package `cli/`,
   apart from `app/`, whose `load` of `bun_compile` fails only `cli/` until T067: an undeclared
   `.env` (`LEAK=dotenv`, `NODE_ENV=production`) and `bunfig.toml` (`[define]` `LEAKED =
@@ -1193,7 +1193,7 @@ that platform's pinned Bun, offline, for each of the seven pinned platforms (FR-
   five under both strategies and for `//cli_values:bad_sourcemap`, while T050's checks of
   `build_hermetic`'s `app/`, T028's and T052's checks of `build_failures`' `app/` and T045's of its
   `opts/` and `values/` still pass
-- [ ] T065 [P] [US4] Compile-mode driver checks (FR-004, FR-006; research R9, R10): add to
+- [X] T065 [P] [US4] Compile-mode driver checks (FR-004, FR-006; research R9, R10): add to
   `bun/tests/build/driver.test.ts` cases that call `finishCompile(request, S, platform)`, the
   compile-mode completion that only T068 exports from `bun/private/build_driver.js` (conventions),
   on a `compile` request whose declared output is `app` (its execroot path under a temporary
@@ -1209,9 +1209,9 @@ that platform's pinned Bun, offline, for each of the seven pinned platforms (FR-
 
 ### Implementation for User Story 4
 
-- [ ] T066 [US4] In `bun/private/run.bzl` rename `_required_toolchain` (L492) to
+- [X] T066 [US4] In `bun/private/run.bzl` rename `_required_toolchain` (L492) to
   `required_toolchain`, callers updated and message unchanged, so `build.bzl` can load it
-- [ ] T067 [US4] In `bun/private/build.bzl` add `bun_compile` (`executable = True`; research R10;
+- [X] T067 [US4] In `bun/private/build.bzl` add `bun_compile` (`executable = True`; research R10;
   data-model.md "`bun_compile` attributes"): `entry_point` (`attr.label`, mandatory, `allow_files =
   True`; analysis fails naming `entry_point` and its files unless it is exactly one file with one of
   the eight extensions, worded as `_check_entry_point`); `srcs` and `deps` as `bun_build` (a
@@ -1239,14 +1239,14 @@ that platform's pinned Bun, offline, for each of the seven pinned platforms (FR-
   = …, files = depset([executable]))`, no launcher (constitution 2.3.1, VI); name the `BunCompile`
   action in the header comment of `bun/private/isolated_bunfig.toml`. Export `bun_compile` from
   `bun/defs.bzl` (a one-paragraph doc); from then on `build_hermetic`'s `cli/` loads
-- [ ] T068 [US4] In `bun/private/build_driver.js` handle mode `compile`: replace `{outfile}` with
+- [X] T068 [US4] In `bun/private/build_driver.js` handle mode `compile`: replace `{outfile}` with
   the executable's mirror path; export `finishCompile(request, S, platform)`, which runs
   `checkOutputsWritten` for the executable and `checkAbsolutePaths` on it with `platform`, then
   copies the executable alone to the declared output, ignoring any other file Bun wrote (research
   R10, B3); after `runBun` returns, its cache check passed (T056), the driver runs
   `finishCompile` with `process.platform` and then writes Bun's captured output; green for T065's
   `driver_test` cases
-- [ ] T069 [US4] Green: `bazel test //bun/tests/build/compile/... //bun/tests/build:build_test
+- [X] T069 [US4] Green: `bazel test //bun/tests/build/compile/... //bun/tests/build:build_test
   //bun/tests/build:driver_test //bun/tests/integration:build_hermetic_test
   //bun/tests/integration:build_reproducible_test //bun/tests/integration:build_failures_test`;
   `bazel run //bun/tests/build/fixtures/compile:hello -- a b` prints `a,b` on its first line, and

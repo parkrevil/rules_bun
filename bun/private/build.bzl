@@ -1,4 +1,4 @@
-"""Implementation of the `bun_build` rule (feature 008).
+"""Implementation of the `bun_build` and `bun_compile` rules (feature 008).
 
 One action per target: the execution platform's Bun runs the rule-owned driver `build_driver.js`
 with the rule's `--config=` and `--no-env-file`, as `npm_replacement_check` runs
@@ -12,9 +12,11 @@ request").
 
 load(":library.bzl", "SOURCE_EXTENSIONS", "declared_targets_aspect", "library_info")
 load(":providers.bzl", "BunLibraryInfo")
+load(":run.bzl", "required_toolchain")
 load(":store_layout.bzl", "lockfile_dir", "store_layout")
 
 _EXECUTION_TYPE = Label("//bun/toolchain:execution_type")
+_TARGET_TYPE = Label("//bun/toolchain:target_type")
 
 def _mirror_path(f):
     """A file's path in the private copy: its workspace-relative path (research R3).
@@ -344,6 +346,113 @@ def _bun_build_impl(ctx):
     )
     return [DefaultInfo(files = depset(outputs), runfiles = ctx.runfiles(outputs))]
 
+# data-model.md, "Target platform → --target": (os, cpu, musl) -> Bun's --target.
+_COMPILE_TARGETS = {
+    ("linux", "x86_64", False): "bun-linux-x64",
+    ("linux", "x86_64", True): "bun-linux-x64-musl",
+    ("linux", "aarch64", False): "bun-linux-arm64",
+    ("linux", "aarch64", True): "bun-linux-arm64-musl",
+    ("macos", "x86_64", False): "bun-darwin-x64",
+    ("macos", "aarch64", False): "bun-darwin-arm64",
+    ("windows", "x86_64", False): "bun-windows-x64",
+}
+
+def _has(ctx, attribute):
+    return ctx.target_platform_has_constraint(getattr(ctx.attr, attribute)[platform_common.ConstraintValueInfo])
+
+def _compile_target(ctx):
+    """Bun's `--target` for the target platform, or an analysis error naming the platform (R10)."""
+    os = [name for name in ["linux", "macos", "windows"] if _has(ctx, "_" + name)]
+    cpu = [name for name in ["x86_64", "aarch64"] if _has(ctx, "_" + name)]
+    musl = _has(ctx, "_musl")
+    target = _COMPILE_TARGETS.get((os[0] if os else None, cpu[0] if cpu else None, musl and os == ["linux"]))
+    if target == None:
+        fail("{}: the target platform {} is not one of the seven bun_compile compiles for: Linux on x86_64 and aarch64, with glibc or musl, macOS on x86_64 and aarch64, and Windows on x86_64".format(
+            ctx.label,
+            ctx.fragments.platform.platform,
+        ))
+    return target
+
+def _compile_entry(ctx):
+    """The one entry point, checked as `bun_binary` checks its `entry_point`."""
+    files = ctx.files.entry_point
+    if len(files) != 1 or files[0].is_directory or ("." + files[0].extension) not in SOURCE_EXTENSIONS:
+        fail("{}: entry_point must be exactly one file with one of the extensions {}; got {}".format(
+            ctx.label,
+            " ".join(SOURCE_EXTENSIONS),
+            [_mirror_path(f) for f in files],
+        ))
+    return files
+
+def _compile_flags(ctx):
+    """Bun's flags for the options a `bun_compile` sets, in data-model.md's order (R10)."""
+    flags = []
+    for attribute, flag in [
+        ("minify", "--minify"),
+        ("minify_whitespace", "--minify-whitespace"),
+        ("minify_syntax", "--minify-syntax"),
+        ("minify_identifiers", "--minify-identifiers"),
+    ]:
+        if getattr(ctx.attr, attribute):
+            flags.append(flag)
+    if ctx.attr.sourcemap:
+        flags.append("--sourcemap=" + ctx.attr.sourcemap)
+    if ctx.attr.splitting:
+        flags.append("--splitting")
+    flags.extend(_define_flags(ctx))
+    flags.extend(_loader_flags(ctx))
+    _check_template(ctx, "asset_naming")
+    if ctx.attr.asset_naming:
+        flags.append("--asset-naming=" + ctx.attr.asset_naming)
+
+    # The autoload settings: a flag only where the value differs from Bun's default (research R10).
+    for attribute, default, flag in [
+        ("autoload_dotenv", True, "--no-compile-autoload-dotenv"),
+        ("autoload_bunfig", True, "--no-compile-autoload-bunfig"),
+        ("autoload_tsconfig", False, "--compile-autoload-tsconfig"),
+        ("autoload_package_json", False, "--compile-autoload-package-json"),
+    ]:
+        if getattr(ctx.attr, attribute) != default:
+            flags.append(flag)
+    for element in ctx.attr.exec_argv:
+        if not element or [c for c in element.elems() if c in " \t\n\r\v\f"]:
+            fail("{}: exec_argv {}: an element must be non-empty and hold no whitespace, because Bun splits --compile-exec-argv at spaces and keeps quotes as characters".format(
+                ctx.label,
+                repr(element),
+            ))
+    if ctx.attr.exec_argv:
+        flags.append("--compile-exec-argv=" + " ".join(ctx.attr.exec_argv))
+    if ctx.attr.jit_policy:
+        flags.append("--compile-jit-policy=" + ctx.attr.jit_policy)
+    return flags
+
+def _bun_compile_impl(ctx):
+    # The target toolchain first, then the table, before any field of the toolchain is read (R10).
+    toolchain = required_toolchain(ctx, _TARGET_TYPE)
+    target = _compile_target(ctx)
+    buninfo = toolchain.buninfo
+    entry_files = _compile_entry(ctx)
+    windows = target == "bun-windows-x64"
+    executable = ctx.actions.declare_file(ctx.label.name + (".exe" if windows else ""))
+    arguments = [
+        "--compile",
+        "--target=" + target,
+        "--compile-executable-path={executable_path}",
+        "--outfile={outfile}",
+    ] + _compile_flags(ctx) + [_mirror_path(f) for f in entry_files]
+    _run_driver(
+        ctx,
+        mode = "compile",
+        mnemonic = "BunCompile",
+        progress_message = "Compiling %{label} with bun build --compile",
+        inputs = _inputs(ctx, entry_files, ctx.attr.deps),
+        arguments = arguments,
+        outputs = [executable],
+        extra = {"executable_path": buninfo.bun.path},
+        extra_inputs = [buninfo.bun],
+    )
+    return [DefaultInfo(executable = executable, files = depset([executable]))]
+
 # Options bun_build shares with bun_compile (data-model.md; research R6, R10).
 _SHARED_OPTION_ATTRS = {
     "asset_naming": attr.string(
@@ -444,4 +553,53 @@ holding every file Bun writes. Bun runs in a private copy of the declared files.
         ),
     },
     toolchains = [_EXECUTION_TYPE],
+)
+
+bun_compile = rule(
+    implementation = _bun_compile_impl,
+    doc = """Compiles a TypeScript or JavaScript entry point into a standalone executable with
+`bun build --compile`.
+
+The executable `<name>` (`<name>.exe` for a Windows target platform) is the target's only output;
+it embeds the target platform's pinned Bun and runs without Bun installed.
+""",
+    executable = True,
+    fragments = ["platform"],
+    attrs = _COMMON_ATTRS | _SHARED_OPTION_ATTRS | {
+        "autoload_bunfig": attr.bool(
+            default = True,
+            doc = "Whether the executable reads `bunfig.toml` at run time; `False` passes `--no-compile-autoload-bunfig`.",
+        ),
+        "autoload_dotenv": attr.bool(
+            default = True,
+            doc = "Whether the executable reads `.env` at run time; `False` passes `--no-compile-autoload-dotenv`.",
+        ),
+        "autoload_package_json": attr.bool(
+            doc = "Whether the executable reads `package.json` at run time; `True` passes `--compile-autoload-package-json`.",
+        ),
+        "autoload_tsconfig": attr.bool(
+            doc = "Whether the executable reads `tsconfig.json` at run time; `True` passes `--compile-autoload-tsconfig`.",
+        ),
+        "entry_point": attr.label(
+            doc = "The one entry point (`.ts .tsx .mts .cts .js .jsx .mjs .cjs`).",
+            allow_files = True,
+            mandatory = True,
+        ),
+        "exec_argv": attr.string_list(
+            doc = "Runtime arguments embedded in the executable, its `process.execArgv`: one `--compile-exec-argv`, the elements joined by spaces.",
+        ),
+        "jit_policy": attr.string(
+            doc = "Bun's `--compile-jit-policy`.",
+        ),
+        "_aarch64": attr.label(default = Label("@platforms//cpu:aarch64")),
+        "_linux": attr.label(default = Label("@platforms//os:linux")),
+        "_macos": attr.label(default = Label("@platforms//os:macos")),
+        "_musl": attr.label(default = Label("//bun/platforms/libc:musl")),
+        "_windows": attr.label(default = Label("@platforms//os:windows")),
+        "_x86_64": attr.label(default = Label("@platforms//cpu:x86_64")),
+    },
+    toolchains = [
+        _EXECUTION_TYPE,
+        config_common.toolchain_type(_TARGET_TYPE, mandatory = False),
+    ],
 )

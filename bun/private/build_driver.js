@@ -12,6 +12,7 @@
 // that throws an Error whose message is the diagnostic.
 
 import {
+  chmodSync,
   copyFileSync,
   existsSync,
   mkdirSync,
@@ -53,6 +54,7 @@ export function bunArguments(request) {
   return request.arguments.map((argument) => {
     if (argument === "--outdir={outdir}") return `--outdir=${outputDirectory(request)}`;
     if (argument === "--outfile={outfile}") return `--outfile=${request.outputs[0][0]}`;
+    if (argument === "--compile-executable-path={executable_path}") return `--compile-executable-path=${resolve(request.executable_path)}`;
     return argument;
   });
 }
@@ -261,6 +263,20 @@ function copyOutputs(request, root) {
   }
 }
 
+/**
+ * Completes compile mode (research R10): fails for an executable Bun did not write or one that
+ * holds the private directory's absolute path (`paths`, by default `S`), then copies the executable
+ * alone to the declared output, with its mode, ignoring any other file Bun wrote (research B3).
+ */
+export function finishCompile(request, S, platform, paths = [S]) {
+  const root = join(S, "root");
+  checkOutputsWritten(request, root);
+  const [[mirror, path]] = request.outputs;
+  checkAbsolutePaths(request.label, [join(root, mirror)], paths, platform);
+  copyFile(join(root, mirror), path);
+  chmodSync(path, statSync(join(root, mirror)).mode);
+}
+
 function writeOutput(output) {
   if (output.stdout) process.stdout.write(output.stdout);
   if (output.stderr) process.stderr.write(output.stderr);
@@ -283,6 +299,16 @@ export function main(requestPath, platform = process.platform) {
     const root = join(S, "root");
     layOut(request, root, platform);
     const output = runBun(request, S, platform);
+    if (request.mode === "compile") {
+      try {
+        finishCompile(request, S, platform, [...new Set([S, created])]);
+      } catch (error) {
+        writeOutput(output);
+        throw error;
+      }
+      writeOutput(output);
+      return;
+    }
     try {
       checkOutputsWritten(request, root);
       checkFileModeFiles(request, root);
