@@ -143,7 +143,9 @@ platform(
 
 # A Windows platform for which hermetic_launcher 0.0.16 registers no stub
 # template (it registers one for Windows on x86_64 only); the tests register a
-# Bun for it.
+# Bun for it. The bun_compile analysis tests (//bun/tests/build:build_test) use
+# it too, as a platform outside the seven bun_compile compiles for, because no
+# Bun is pinned for Windows on aarch64.
 platform(
     name = "no_stub",
     constraint_values = [
