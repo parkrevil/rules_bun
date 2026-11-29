@@ -228,3 +228,16 @@ bun_test(
     srcs = ["driver.test.ts"],
     data = ["//bun/private:build_driver.js"],
 )
+
+# Windows on aarch64 has no pinned Bun: this toolchain, registered only by the test that needs it,
+# lets bun_compile reach its check of the seven platforms (research R10).
+toolchain(
+    name = "no_stub_target_toolchain",
+    target_compatible_with = [
+        "@platforms//os:windows",
+        "@platforms//cpu:aarch64",
+    ],
+    toolchain = "//bun/tests/platforms:empty_test_toolchain",
+    toolchain_type = "//bun/toolchain:target_type",
+    visibility = ["//bun/tests:__subpackages__"],
+)
