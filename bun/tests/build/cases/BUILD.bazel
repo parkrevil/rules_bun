@@ -144,3 +144,182 @@ bun_binary(
     entry_point = "//bun/tests/build/fixtures/multi:multi_dir",
     tags = ["manual"],
 )
+
+bun_build(
+    name = "entry_naming_file",
+    entry_naming = "[name].[ext]",
+    entry_point = "main.ts",
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "chunk_naming_file",
+    chunk_naming = "[name].[ext]",
+    entry_point = "main.ts",
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "asset_naming_file",
+    asset_naming = "[name].[ext]",
+    entry_point = "main.ts",
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "entry_naming_absolute",
+    entry_naming = "/x/[name].[ext]",
+    entry_point = "main.ts",
+    output_dir = True,
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "entry_naming_drive",
+    entry_naming = "C:/x/[name].[ext]",
+    entry_point = "main.ts",
+    output_dir = True,
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "entry_naming_parent",
+    entry_naming = "../[name].[ext]",
+    entry_point = "main.ts",
+    output_dir = True,
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "asset_naming_parent",
+    asset_naming = "../[name].[ext]",
+    entry_point = "main.ts",
+    output_dir = True,
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "define_equals",
+    define = {"A=B": "1"},
+    entry_point = "main.ts",
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "loader_no_dot",
+    entry_point = "main.ts",
+    loader = {"txt": "text"},
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "loader_colon",
+    entry_point = "main.ts",
+    loader = {".t:x": "text"},
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "loader_value_dataurl",
+    entry_point = "main.ts",
+    loader = {".a": "dataurl"},
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "loader_value_binary",
+    entry_point = "main.ts",
+    loader = {".a": "binary"},
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "loader_value_base64",
+    entry_point = "main.ts",
+    loader = {".a": "base64"},
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "loader_value_copy",
+    entry_point = "main.ts",
+    loader = {".a": "copy"},
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "loader_value_empty",
+    entry_point = "main.ts",
+    loader = {".a": "empty"},
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "loader_value_sh",
+    entry_point = "main.ts",
+    loader = {".a": "sh"},
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "env_name",
+    entry_point = "main.ts",
+    env = {"1A": "x"},
+    env_mode = "inline",
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "env_mode_everything",
+    entry_point = "main.ts",
+    env = {"A": "x"},
+    env_mode = "everything",
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "env_mode_star",
+    entry_point = "main.ts",
+    env = {"A": "x"},
+    env_mode = "*",
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "define_env_conflict",
+    define = {"process.env.PUBLIC_A": "1"},
+    entry_point = "main.ts",
+    env = {"PUBLIC_A": "x"},
+    env_mode = "PUBLIC_*",
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "define_env_disabled",
+    define = {"process.env.PUBLIC_A": "1"},
+    entry_point = "main.ts",
+    env = {"PUBLIC_A": "x"},
+    env_mode = "disable",
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "splitting_file",
+    entry_point = "main.ts",
+    splitting = True,
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "splitting_css",
+    entry_point = "main.ts",
+    output_css = True,
+    splitting = True,
+    tags = ["manual"],
+)
+
+bun_binary(
+    name = "binary_of_sourcemap_files",
+    entry_point = "//bun/tests/build/fixtures/sourcemap:file_linked",
+    tags = ["manual"],
+)
