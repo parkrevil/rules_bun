@@ -1,0 +1,58 @@
+load("//bun:defs.bzl", "bun_build")
+
+package(default_visibility = ["//bun/tests:__subpackages__"])
+
+_ENV = {
+    "PUBLIC_A": "say \"hi\"\né",
+    "PUBLIC_B": "b",
+    "PUBLIC_URL": "https://api.example",
+    "PUBLIC_UNUSED": "u",
+    "OTHER": "o",
+}
+
+bun_build(
+    name = "env_inline",
+    entry_point = "main.ts",
+    env = _ENV,
+    env_mode = "inline",
+)
+
+bun_build(
+    name = "env_prefix",
+    entry_point = "main.ts",
+    env = _ENV,
+    env_mode = "PUBLIC_*",
+)
+
+bun_build(
+    name = "env_disable",
+    entry_point = "main.ts",
+    env = _ENV,
+    env_mode = "disable",
+)
+
+bun_build(
+    name = "env_unset",
+    entry_point = "main.ts",
+    env = _ENV,
+)
+
+bun_build(
+    name = "url_a",
+    entry_points = ["main.ts"],
+    env = dict(
+        _ENV,
+        PUBLIC_URL = "https://a.example",
+    ),
+    env_mode = "PUBLIC_*",
+)
+
+bun_build(
+    name = "url_b",
+    entry_points = ["main.ts"],
+    env = dict(
+        _ENV,
+        PUBLIC_URL = "https://b.example",
+    ),
+    env_mode = "PUBLIC_*",
+)
