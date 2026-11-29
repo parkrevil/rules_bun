@@ -55,6 +55,8 @@ for (const [target, specifier] of UNRESOLVED) {
       async () => {
         const output = await build(target, strategy);
         expect(output).toContain(`Could not resolve: "${specifier}"`);
+        // bun build does not install, so no install-cache error comes beside Bun's own (FR-040, E12).
+        if (target === "undeclared_package") expect(output).not.toContain("install cache");
         expectDriverLine(output, target);
       },
       INNER_TIMEOUT,
@@ -131,6 +133,24 @@ test(
   },
   INNER_TIMEOUT,
 );
+
+// The output holds the private directory's absolute path: the driver fails the build naming the
+// target and the output file (LD-1; research R9, E5, E41).
+for (const [target, why] of [
+  ["dirname", "the entry reads __dirname"],
+  ["xsqlite", "file mode writes the sqlite source's absolute path (E41)"],
+]) {
+  test(
+    `${target}: ${why}, so the output holds an absolute path`,
+    async () => {
+      const output = await build(target);
+      expect(output).toMatch(new RegExp(label(target)));
+      expect(output).toMatch(new RegExp(`/bin/app/${target}\\.js`));
+      expect(output).toContain("absolute path");
+    },
+    INNER_TIMEOUT,
+  );
+}
 
 // The targets of US2's tests (US2-5, US2-9; research R5, E14, E15, E16, E24, E25, E41, E53, E58):
 // each sets an attribute US2 adds, in the package //opts, apart from //app, so that their load
