@@ -13,3 +13,4 @@ missing `load`) does not count: the test is fixed and run again.
 | T003 | `//...` (root, 500 tests) | `bazel test //...` | linux-x64 (WSL2) | green | `Executed 0 out of 500 tests: 496 tests pass and 4 were skipped.` |
 | T003 | `//...` (`e2e/smoke`, 5 tests) | `cd e2e/smoke && bazel test //...` | linux-x64 (WSL2) | green | `Executed 0 out of 5 tests: 5 tests pass.` |
 | T004 | `//bun/tests/...` (499 tests) | `bazel test //bun/tests/...` | linux-x64 (WSL2) | green | `Executed 21 out of 499 tests: 495 tests pass and 4 were skipped.`; `git diff main --diff-filter=M -- bun/tests` empty |
+| T007 | `//bun/tests/build/fixtures:all` | `bazel build //bun/tests/build/fixtures:all` | linux-x64 (WSL2) | green | `Build completed successfully`; targets `node_modules/bundle-cjs`, `node_modules/bundle-esm` |

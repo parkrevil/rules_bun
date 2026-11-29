@@ -1,0 +1,20 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "build-fixtures",
+      "dependencies": {
+        "bundle-cjs": "1.0.0",
+        "bundle-esm": "1.0.0",
+      },
+    },
+  },
+  "packages": {
+    "bundle-cjs": ["bundle-cjs@1.0.0", "http://127.0.0.1:28761/bundle-cjs/-/bundle-cjs-1.0.0.tgz", {}, "sha512-/QveBeYNru/lt+Uo5d0IeUBcZx7vr8qeE+ERULa/RLVXgsI/q6X3vX4tc1nMA0AQUX79vjWtADuW8sVdycB15Q=="],
+
+    "bundle-dep": ["bundle-dep@1.0.0", "http://127.0.0.1:28761/bundle-dep/-/bundle-dep-1.0.0.tgz", {}, "sha512-FFe6TQXujL9TIJ745/znHpaWGHr8Ybg4+I3Sn7BHzYX1JUmvp+yO3uqlKiVydwH6v7u3V/8znZYy6ymCgZqslg=="],
+
+    "bundle-esm": ["bundle-esm@1.0.0", "http://127.0.0.1:28761/bundle-esm/-/bundle-esm-1.0.0.tgz", { "dependencies": { "bundle-dep": "1.0.0" } }, "sha512-Mbb3sfUr88P7cofud71bWaCk6MR0SV9TbXgdrNRo97UuwRKoBMd8gAkry73H7NVaTlw3z+8K+kUGOU59hsFgfg=="],
+  }
+}

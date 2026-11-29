@@ -1,0 +1,8 @@
+{
+  "name": "build-fixtures",
+  "private": true,
+  "dependencies": {
+    "bundle-esm": "1.0.0",
+    "bundle-cjs": "1.0.0"
+  }
+}

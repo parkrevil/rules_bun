@@ -415,7 +415,25 @@ npm.replace_package(
     package = "scheduler@0.27.0",
     replacement = "//bun/tests/npm/fixtures/jsx/archives:scheduler-0.27.0.tgz",
 )
-use_repo(npm, "npm_aix", "npm_any_platform", "npm_basic", "npm_bins_node", "npm_conformance_declared_nowhere", "npm_conformance_member_alias", "npm_conformance_platform", "npm_conformance_platform_edge", "npm_conformance_platform_peer", "npm_conformance_platform_rule", "npm_conformance_registry_to_workspace", "npm_conformance_unbound", "npm_conformance_unresolved", "npm_dependency_conflict", "npm_hoisted", "npm_jsx", "npm_missing_peer", "npm_overrides_top", "npm_platform_peer_1_4_2", "npm_platform_rule_raw", "npm_renamed", "npm_unsupported", "npm_workspace")
+
+# The fixtures of bun_build and bun_compile (feature 008), linked under //bun/tests/build/fixtures.
+npm.translate_lock(
+    name = "npm_build",
+    bun_lock = "//bun/tests/build/fixtures:bun.lock",
+)
+npm.replace_package(
+    package = "bundle-cjs@1.0.0",
+    replacement = "//bun/tests/npm/registry/archives:bundle-cjs@1.0.0.tgz",
+)
+npm.replace_package(
+    package = "bundle-dep@1.0.0",
+    replacement = "//bun/tests/npm/registry/archives:bundle-dep@1.0.0.tgz",
+)
+npm.replace_package(
+    package = "bundle-esm@1.0.0",
+    replacement = "//bun/tests/npm/registry/archives:bundle-esm@1.0.0.tgz",
+)
+use_repo(npm, "npm_aix", "npm_any_platform", "npm_basic", "npm_bins_node", "npm_build", "npm_conformance_declared_nowhere", "npm_conformance_member_alias", "npm_conformance_platform", "npm_conformance_platform_edge", "npm_conformance_platform_peer", "npm_conformance_platform_rule", "npm_conformance_registry_to_workspace", "npm_conformance_unbound", "npm_conformance_unresolved", "npm_dependency_conflict", "npm_hoisted", "npm_jsx", "npm_missing_peer", "npm_overrides_top", "npm_platform_peer_1_4_2", "npm_platform_rule_raw", "npm_renamed", "npm_unsupported", "npm_workspace")
 
 # The downloads the Bazel-in-Bazel tests serve to their inner builds (research
 # G5, G10), for the root module only.
