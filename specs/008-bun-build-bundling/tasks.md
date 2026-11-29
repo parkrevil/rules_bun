@@ -349,7 +349,7 @@ directories), V3's US1 cases.
 
 ### Tests for User Story 1 (write first, see them fail) ⚠️
 
-- [ ] T020 [P] [US1] Fixtures under `bun/tests/build/fixtures/` (data-model.md "Fixtures" rows
+- [X] T020 [P] [US1] Fixtures under `bun/tests/build/fixtures/` (data-model.md "Fixtures" rows
   `basic`, `mode`, `multi`, `generated`, and `assets`' `css_file`): `lib/BUILD.bazel`
   (`bun_library(name = "greet", srcs = ["greet.ts"])`, `greet.ts` exporting `greet(name)` returning
   `` `${name} world` ``, and `exports_files(["entry.ts"])` for an entry in another package);
@@ -375,7 +375,7 @@ directories), V3's US1 cases.
   whose `entry_point` is `//bun/tests/build/fixtures/lib:entry.ts`); `assets/` (`style.css`,
   `css.ts` importing it, and the file-mode target `css_file` with `output_css = True`, whose outputs
   are `css_file.js` and `css_file.css`, research R5, E53; T037 adds the rest of the group)
-- [ ] T021 [US1] Oracle test (after T020): create `bun/tests/build/fixtures.ts` with a `FIXTURES`
+- [X] T021 [US1] Oracle test (after T020): create `bun/tests/build/fixtures.ts` with a `FIXTURES`
   table, one row per fixture target: its label; its mode (`file` or `directory`); the rlocation
   paths of its declared outputs; its declared files and entries as `[mirror path, rlocation path]`;
   its produced input directories (`trees`); the oracle's option list and environment, written from
@@ -392,7 +392,7 @@ directories), V3's US1 cases.
   `bun/tests/build/fixtures/bun.lock`, below the workspace root, so a row fails if the rule lays out
   the store anywhere but `bun/tests/build/fixtures/node_modules/.bun/` in the mirror, where the
   oracle installs (research R3). Record red
-- [ ] T022 [US1] Consumers (after T021, same `bun/tests/build/BUILD.bazel`; US1-3, US1-4, FR-005):
+- [X] T022 [US1] Consumers (after T021, same `bun/tests/build/BUILD.bazel`; US1-3, US1-4, FR-005):
   `bun/tests/build/consumers.test.ts` and `bun_test(name = "consumers_test", data =
   ["//bun/tests/build/fixtures/basic:bundle", "//bun/tests/build/fixtures/basic:serve",
   ":basic_both_configs"], deps = ["//bun/tests/support:spawn"])`: imports `bundle.js` by a path
@@ -406,7 +406,7 @@ directories), V3's US1 cases.
   `//bun/tests/build/fixtures/basic:bundle` in `bun/tests/build/BUILD.bazel`; the test asserts that
   the two paths differ and imports both, each `greeting()` returning `hello world 4`. Record red
   (the load error naming `bun_build`)
-- [ ] T023 [US1] Produced directories in `data` (after T022; FR-008, research R11): in
+- [X] T023 [US1] Produced directories in `data` (after T022; FR-008, research R11): in
   `bun/tests/run_test.bzl` turn `_directory_library_test` and `_directory_binary_test` of
   `copy_tree_test_suite` (L522–L523, `//bun/tests:copy_tree`) into analysis-success tests, remove
   `directory_failure_test` (L481–L486), which no test uses then, and say in the suite's docstring
@@ -420,7 +420,7 @@ directories), V3's US1 cases.
   ["//bun/tests/build/fixtures/multi:multi_dir"])`: the test imports `x/main.js` from the directory
   by a path relative to `import.meta.dir` (the load guard admits it), and spawns `dir_data_bin`,
   which imports the same file and prints what it exports. Record red
-- [ ] T024 [US1] Analysis tests (after T023): `bun/tests/build/build_test.bzl` (skylib
+- [X] T024 [US1] Analysis tests (after T023): `bun/tests/build/build_test.bzl` (skylib
   `analysistest`, research B14, as `bun/tests/run_test.bzl`) with a `build_test_suite` macro and
   `build_test` in `bun/tests/build/BUILD.bazel`, the targets under test `manual` in a package of
   their own, `bun/tests/build/cases/`: `entry_point = "main.css"` fails naming `entry_point`, the
@@ -447,7 +447,7 @@ directories), V3's US1 cases.
   `[<name>.js, <name>.css]`, and a directory-mode target's one directory `<name>`; a `bun_binary`
   whose `entry_point` is `//bun/tests/build/fixtures/multi:multi_dir` still fails with
   `_check_entry_point`'s message. Record red
-- [ ] T025 [US1] Driver output checks (after T024; FR-004; contract "Build" errors):
+- [X] T025 [US1] Driver output checks (after T024; FR-004; contract "Build" errors):
   `bun/tests/build/driver.test.ts` and `bun_test(name = "driver_test", data =
   ["//bun/private:build_driver.js"])` in `bun/tests/build/BUILD.bazel`, importing the driver's
   exported checks from its runfiles path and running them on a temporary `S/root` holding the files
@@ -463,14 +463,14 @@ directories), V3's US1 cases.
   and `logo-<hash>.png` at the top, naming the PNG, and passes for exactly `web/app.js`; in
   directory mode a file under `S/root` outside the output directory is ignored (research R5, B3).
   Record red (the driver does not exist)
-- [ ] T026 [US1] Produced directories among the inputs (after T025; FR-008, research R3):
+- [X] T026 [US1] Produced directories among the inputs (after T025; FR-008, research R3):
   `bun/tests/build/fixtures/dir_input/` with `main.ts` importing `../multi/multi_dir/x/main.js` (a
   file of the produced directory `//bun/tests/build/fixtures/multi:multi_dir`) and printing what it
   exports; targets `from_srcs` (`srcs = ["//bun/tests/build/fixtures/multi:multi_dir"]`) and
   `from_data` (`deps = [":dir_lib"]`, with `bun_library(name = "dir_lib", data =
   ["//bun/tests/build/fixtures/multi:multi_dir"])`); rows in `bun/tests/build/fixtures.ts` with the
   directory in `trees`, and the targets in `oracle_test`'s `data`. Record red
-- [ ] T027 [US3] Declared configuration files take effect (after T026; FR-021, US3-4 second half;
+- [X] T027 [US3] Declared configuration files take effect (after T026; FR-021, US3-4 second half;
   written here because they need only US1's attributes, so they are red before the rule exists,
   research R15): `bun/tests/build/fixtures/tsconfig/` with a declared `tsconfig.json`
   (`"compilerOptions": {"paths": {"@lib/*": ["./lib/*"]}, "jsx": "react", "jsxFactory": "h"}`),
@@ -483,7 +483,7 @@ directories), V3's US1 cases.
   `package_json:declared`'s bundle holds `__commonJS` and `undeclared`'s does not, so the declared
   file is shown to take effect, not only to match the oracle. Record red (the load error naming
   `bun_build`)
-- [ ] T028 [P] [US1] Build failures (FR-003, US1-5, US1-6; research R15, LD-3): create the inner
+- [X] T028 [P] [US1] Build failures (FR-003, US1-5, US1-6; research R15, LD-3): create the inner
   workspace `bun/tests/integration/workspaces/build_failures/` (`MODULE.bazel` as `stale_link`'s;
   `package.json` depending on `bundle-esm`, `bundle-cjs`, `phantom-user` and `b`, so that `b` is in
   the workspace's `bun.lock` too; that `bun.lock` written by the pinned Bun's install against the
@@ -523,7 +523,7 @@ directories), V3's US1 cases.
 
 ### Implementation for User Story 1
 
-- [ ] T029 [US1] Create `bun/private/build.bzl` with `bun_build` (research R2, R3, R5, R7;
+- [X] T029 [US1] Create `bun/private/build.bzl` with `bun_build` (research R2, R3, R5, R7;
   data-model.md): private constants `_EXECUTION_TYPE = Label("//bun/toolchain:execution_type")` and
   `_TARGET_TYPE = Label("//bun/toolchain:target_type")`, as `bun/private/npm_package.bzl` L9 and
   `bun/private/run.bzl` L10 declare them; `toolchains = [_EXECUTION_TYPE]`; attributes `entry_point`
@@ -568,7 +568,7 @@ directories), V3's US1 cases.
   from `bun/defs.bzl` (a one-paragraph doc; the full doc is T075) and `build_driver.js` from
   `bun/private/BUILD.bazel` (`exports_files`, visible to `//bun/tests:__subpackages__`); run `bazel
   run //:gazelle`
-- [ ] T030 [US1] Create `bun/private/build_driver.js` (research R3, R5; data-model.md "The private
+- [X] T030 [US1] Create `bun/private/build_driver.js` (research R3, R5; data-model.md "The private
   directory `S`", "Bun's environment"), exported functions run by `if (import.meta.main)`: read the
   request (`process.argv[2]`); `S = realpathSync(mkdtempSync(join(os.tmpdir(), "rules_bun_build-")))`,
   canonical so that `/var` → `/private/var` or an 8.3 short name does not make Bun's working
@@ -595,7 +595,7 @@ directories), V3's US1 cases.
   the declared outputs' execroot paths, and nothing else; write Bun's captured output after these
   checks (before a failed check's error, else after the copy; data-model.md's check order); remove
   `S` in a `finally`
-- [ ] T031 [US1] Produced directories in `data` (FR-008, research R11): in `bun/private/library.bzl`
+- [X] T031 [US1] Produced directories in `data` (FR-008, research R11): in `bun/private/library.bzl`
   remove `check_no_directory` (L7) and its call in `_bun_library_impl` (L90), and in
   `bun/private/run.bzl` its call in `_bun_run_impl` (L612) and its name in the `load` (L7); in
   `run.bzl` copy each produced directory of the copy set (`File.is_directory`, research B17) with
@@ -610,7 +610,7 @@ directories), V3's US1 cases.
   "A directory in `data` fails analysis." (L109): each says that a directory a rule produced is
   copied with its files, which the load guard admits, and that a checked-in source directory is not
   supported, its files being passed with `glob(["<dir>/**"])`
-- [ ] T032 [US1] Green: `bazel test //bun/tests/build:oracle_test //bun/tests/build:consumers_test
+- [X] T032 [US1] Green: `bazel test //bun/tests/build:oracle_test //bun/tests/build:consumers_test
   //bun/tests/build:dir_data_test //bun/tests/build:build_test //bun/tests/build:driver_test
   //bun/tests:copy_tree //bun/tests/integration:build_failures_test`, then `bazel test
   //bun/tests/build:consumers_test --noenable_runfiles`, `bazel run

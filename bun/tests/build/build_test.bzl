@@ -78,7 +78,8 @@ _FAILURES = {
     "css_output_dir": ["css_output_dir", "output_css", "the directory holds the CSS bundle"],
     "entries_css": ["entries_css", "entry_points", _PKG + "main.css", _EXTENSIONS],
     "entry_css": ["entry_css", "entry_point", _PKG + "main.css", _EXTENSIONS],
-    "entry_two_files": ["entry_two_files", "must produce a single file"],
+    # Bazel's own check of allow_single_file names the label of the two files (research B10, E55).
+    "entry_two_files": ["//bun/tests/build/cases:two_files", "must produce a single file"],
     "file_root": ["file_root", "root", "directory mode"],
     "no_entry": ["no_entry", "entry_point", "entry_points"],
     "root_absolute": ["root_absolute", "root", "/x"],
@@ -98,7 +99,7 @@ _REQUESTS = {
 _OUTPUTS = {
     "directory_mode": ([_PKG + "directory_mode"], True),
     "file_mode": ([_PKG + "file_mode.js"], False),
-    "file_mode_css": ([_PKG + "file_mode.js", _PKG + "file_mode.css"], False),
+    "file_mode_css": ([_PKG + "file_mode_css.js", _PKG + "file_mode_css.css"], False),
 }
 
 def _test_name(name, case):
