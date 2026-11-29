@@ -1,0 +1,5 @@
+{
+  // a comment
+  "kind": "jsonc-loader",
+  "n": 42,
+}
