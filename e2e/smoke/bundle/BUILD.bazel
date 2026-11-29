@@ -1,0 +1,30 @@
+load("@rules_bun//bun:defs.bzl", "bun_build", "bun_compile", "bun_test")
+
+# bun_build and bun_compile in the consumer module (feature 008 US7, FR-044), through the public
+# API only.
+
+# File mode: one output, web.js, with its source map inline.
+bun_build(
+    name = "web",
+    entry_point = "main.ts",
+    sourcemap = "inline",
+    deps = ["//:node_modules/react"],
+)
+
+bun_test(
+    name = "web_test",
+    srcs = ["web.test.ts"],
+    data = [":web"],
+)
+
+# A standalone executable for the platform the test runs on.
+bun_compile(
+    name = "hello",
+    entry_point = "hello.ts",
+)
+
+bun_test(
+    name = "hello_test",
+    srcs = ["hello.test.ts"],
+    data = [":hello"],
+)

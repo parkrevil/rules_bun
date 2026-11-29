@@ -1314,7 +1314,7 @@ confirms them and names the platforms the documentation may claim.
 
 **Independent Test**: quickstart V9.
 
-- [ ] T073 [US7] Create `e2e/smoke/bundle/` (research R16): `BUILD.bazel` loading only
+- [X] T073 [US7] Create `e2e/smoke/bundle/` (research R16): `BUILD.bazel` loading only
   `@rules_bun//bun:defs.bzl` with `bun_build(name = "web", entry_point = "main.ts", deps =
   ["//:node_modules/react"], sourcemap = "inline")` (file mode, one output `web.js`), `bun_test(name
   = "web_test", srcs = ["web.test.ts"], data = [":web"])`, `bun_compile(name = "hello", entry_point
@@ -1326,7 +1326,7 @@ confirms them and names the platforms the documentation may claim.
   `hello.test.ts` spawning `hello a b` (`hello.exe` on Windows) found relative to `import.meta.dir`
   (if the copy is not executable, stop and report), expecting `a,b` on its standard output and exit
   status 0 (SC-007). Run `bazel test //...` in `e2e/smoke/` and record the result
-- [ ] T074 [US7] Check that `git diff main -- e2e/smoke/MODULE.bazel` is empty (constitution IV) and
+- [X] T074 [US7] Check that `git diff main -- e2e/smoke/MODULE.bazel` is empty (constitution IV) and
   that `grep -n "load(" e2e/smoke/bundle/BUILD.bazel` shows only `@rules_bun//bun:defs.bzl`
   (US7-2); record; commit as `test: bundle and compile in e2e/smoke (US7)`
 
