@@ -1,0 +1,27 @@
+load("//bun:defs.bzl", "bun_build")
+
+package(default_visibility = ["//bun/tests:__subpackages__"])
+
+[
+    bun_build(
+        name = "{}_{}".format(target, format),
+        srcs = ["local.ts"],
+        entry_point = "main.ts",
+        format = format,
+        target = target,
+        deps = [
+            "//bun/tests/build/fixtures:node_modules/bundle-cjs",
+            "//bun/tests/build/fixtures:node_modules/bundle-esm",
+        ],
+    )
+    for target in [
+        "browser",
+        "bun",
+        "node",
+    ]
+    for format in [
+        "esm",
+        "cjs",
+        "iife",
+    ]
+]
