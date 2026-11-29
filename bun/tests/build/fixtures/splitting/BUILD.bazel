@@ -1,0 +1,16 @@
+load("//bun:defs.bzl", "bun_build")
+
+package(default_visibility = ["//bun/tests:__subpackages__"])
+
+bun_build(
+    name = "split",
+    srcs = [
+        "lazy.ts",
+        "shared.ts",
+    ],
+    entry_points = [
+        "a.ts",
+        "b.ts",
+    ],
+    splitting = True,
+)

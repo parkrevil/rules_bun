@@ -17,3 +17,9 @@ bun_build(
     name = "nested/file",
     entry_point = "main.ts",
 )
+
+bun_build(
+    name = "entry_splitting",
+    entry_point = "main.ts",
+    splitting = True,
+)
