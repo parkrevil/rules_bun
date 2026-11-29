@@ -1,0 +1,11 @@
+{
+  "name": "bundle-esm",
+  "version": "1.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./index.js"
+  },
+  "dependencies": {
+    "bundle-dep": "1.0.0"
+  }
+}
