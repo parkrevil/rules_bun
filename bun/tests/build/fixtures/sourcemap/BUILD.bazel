@@ -1,0 +1,80 @@
+load("//bun:defs.bzl", "bun_build")
+
+package(default_visibility = ["//bun/tests:__subpackages__"])
+
+bun_build(
+    name = "file_none",
+    srcs = ["sub/b.ts"],
+    entry_point = "main.ts",
+    sourcemap = "none",
+)
+
+bun_build(
+    name = "file_linked",
+    srcs = ["sub/b.ts"],
+    entry_point = "main.ts",
+    sourcemap = "linked",
+)
+
+bun_build(
+    name = "file_external",
+    srcs = ["sub/b.ts"],
+    entry_point = "main.ts",
+    sourcemap = "external",
+)
+
+bun_build(
+    name = "file_inline",
+    srcs = ["sub/b.ts"],
+    entry_point = "main.ts",
+    sourcemap = "inline",
+)
+
+bun_build(
+    name = "file_linked_public",
+    srcs = ["sub/b.ts"],
+    entry_point = "main.ts",
+    public_path = "https://cdn.example/",
+    sourcemap = "linked",
+)
+
+bun_build(
+    name = "dir_none",
+    srcs = ["sub/b.ts"],
+    entry_point = "main.ts",
+    output_dir = True,
+    sourcemap = "none",
+)
+
+bun_build(
+    name = "dir_linked",
+    srcs = ["sub/b.ts"],
+    entry_point = "main.ts",
+    output_dir = True,
+    sourcemap = "linked",
+)
+
+bun_build(
+    name = "dir_external",
+    srcs = ["sub/b.ts"],
+    entry_point = "main.ts",
+    output_dir = True,
+    sourcemap = "external",
+)
+
+bun_build(
+    name = "dir_inline",
+    srcs = ["sub/b.ts"],
+    entry_point = "main.ts",
+    output_dir = True,
+    sourcemap = "inline",
+)
+
+bun_build(
+    name = "dir_linked_public",
+    srcs = ["sub/b.ts"],
+    entry_point = "main.ts",
+    output_dir = True,
+    public_path = "https://cdn.example/",
+    sourcemap = "linked",
+)
