@@ -1,0 +1,6 @@
+{
+  // a comment
+  kind: 'json5-loader',
+  n: 0x2a,
+  list: [1, 2,],
+}

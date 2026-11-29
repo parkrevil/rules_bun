@@ -1,0 +1,325 @@
+load("//bun:defs.bzl", "bun_build")
+
+package(default_visibility = ["//bun/tests:__subpackages__"])
+
+bun_build(
+    name = "loader_js",
+    srcs = [
+        "data.mjs",
+        "use_js.ts",
+    ],
+    entry_point = "use_js.ts",
+)
+
+bun_build(
+    name = "loader_jsx",
+    srcs = [
+        "data.jsx",
+        "use_jsx.ts",
+    ],
+    entry_point = "use_jsx.ts",
+    packages = "external",
+)
+
+bun_build(
+    name = "loader_ts",
+    srcs = [
+        "data.ts",
+        "use_ts.ts",
+    ],
+    entry_point = "use_ts.ts",
+)
+
+bun_build(
+    name = "loader_tsx",
+    srcs = [
+        "data.tsx",
+        "use_tsx.ts",
+    ],
+    entry_point = "use_tsx.ts",
+    packages = "external",
+)
+
+bun_build(
+    name = "loader_json",
+    srcs = [
+        "data.json",
+        "use_json.ts",
+    ],
+    entry_point = "use_json.ts",
+)
+
+bun_build(
+    name = "loader_jsonc",
+    srcs = [
+        "data.jsonc",
+        "use_jsonc.ts",
+    ],
+    entry_point = "use_jsonc.ts",
+)
+
+bun_build(
+    name = "loader_toml",
+    srcs = [
+        "data.toml",
+        "use_toml.ts",
+    ],
+    entry_point = "use_toml.ts",
+)
+
+bun_build(
+    name = "loader_yaml",
+    srcs = [
+        "data.yaml",
+        "use_yaml.ts",
+    ],
+    entry_point = "use_yaml.ts",
+)
+
+bun_build(
+    name = "loader_xml",
+    srcs = [
+        "data.xml",
+        "use_xml.ts",
+    ],
+    entry_point = "use_xml.ts",
+)
+
+bun_build(
+    name = "loader_text",
+    srcs = [
+        "data.txt",
+        "use_text.ts",
+    ],
+    entry_point = "use_text.ts",
+)
+
+bun_build(
+    name = "loader_json5",
+    srcs = [
+        "data.json5",
+        "use_json5.ts",
+    ],
+    entry_point = "use_json5.ts",
+)
+
+bun_build(
+    name = "loader_md",
+    srcs = [
+        "data.md",
+        "use_md.ts",
+    ],
+    entry_point = "use_md.ts",
+)
+
+bun_build(
+    name = "loader_markdown",
+    srcs = [
+        "data.markdown",
+        "use_markdown.ts",
+    ],
+    entry_point = "use_markdown.ts",
+)
+
+bun_build(
+    name = "loader_css",
+    srcs = [
+        "style.css",
+        "use_css.ts",
+    ],
+    entry_point = "use_css.ts",
+    output_dir = True,
+)
+
+bun_build(
+    name = "loader_file",
+    srcs = [
+        "logo.png",
+        "use_file.ts",
+    ],
+    entry_point = "use_file.ts",
+    output_dir = True,
+)
+
+bun_build(
+    name = "loader_napi",
+    srcs = [
+        "addon.node",
+        "use_napi.ts",
+    ],
+    entry_point = "use_napi.ts",
+    output_dir = True,
+    target = "bun",
+)
+
+bun_build(
+    name = "loader_html",
+    srcs = [
+        "page.html",
+        "page.ts",
+        "use_html.ts",
+    ],
+    entry_point = "use_html.ts",
+    output_dir = True,
+    target = "bun",
+)
+
+bun_build(
+    name = "loader_sqlite",
+    srcs = [
+        "my.db",
+        "use_sqlite.ts",
+    ],
+    entry_point = "use_sqlite.ts",
+    target = "bun",
+)
+
+bun_build(
+    name = "loader_sqlite_embed",
+    srcs = [
+        "my.db",
+        "use_sqlite_embed.ts",
+    ],
+    entry_point = "use_sqlite_embed.ts",
+    output_dir = True,
+    target = "bun",
+)
+
+bun_build(
+    name = "mapped_js",
+    srcs = [
+        "data.xjs",
+        "use_mapped_js.ts",
+    ],
+    entry_point = "use_mapped_js.ts",
+    loader = {".xjs": "js"},
+)
+
+bun_build(
+    name = "mapped_jsx",
+    srcs = [
+        "data.xjsx",
+        "use_mapped_jsx.ts",
+    ],
+    entry_point = "use_mapped_jsx.ts",
+    loader = {".xjsx": "jsx"},
+    packages = "external",
+)
+
+bun_build(
+    name = "mapped_ts",
+    srcs = [
+        "data.xts",
+        "use_mapped_ts.ts",
+    ],
+    entry_point = "use_mapped_ts.ts",
+    loader = {".xts": "ts"},
+)
+
+bun_build(
+    name = "mapped_tsx",
+    srcs = [
+        "data.xtsx",
+        "use_mapped_tsx.ts",
+    ],
+    entry_point = "use_mapped_tsx.ts",
+    loader = {".xtsx": "tsx"},
+    packages = "external",
+)
+
+bun_build(
+    name = "mapped_json",
+    srcs = [
+        "data.xjson",
+        "use_mapped_json.ts",
+    ],
+    entry_point = "use_mapped_json.ts",
+    loader = {".xjson": "json"},
+)
+
+bun_build(
+    name = "mapped_toml",
+    srcs = [
+        "data.xtoml",
+        "use_mapped_toml.ts",
+    ],
+    entry_point = "use_mapped_toml.ts",
+    loader = {".xtoml": "toml"},
+)
+
+bun_build(
+    name = "mapped_yaml",
+    srcs = [
+        "data.xyaml",
+        "use_mapped_yaml.ts",
+    ],
+    entry_point = "use_mapped_yaml.ts",
+    loader = {".xyaml": "yaml"},
+)
+
+bun_build(
+    name = "mapped_xml",
+    srcs = [
+        "data.xxml",
+        "use_mapped_xml.ts",
+    ],
+    entry_point = "use_mapped_xml.ts",
+    loader = {".xxml": "xml"},
+)
+
+bun_build(
+    name = "mapped_text",
+    srcs = [
+        "data.xtext",
+        "use_mapped_text.ts",
+    ],
+    entry_point = "use_mapped_text.ts",
+    loader = {".xtext": "text"},
+)
+
+bun_build(
+    name = "mapped_css",
+    srcs = [
+        "style.xcss",
+        "use_mapped_css.ts",
+    ],
+    entry_point = "use_mapped_css.ts",
+    loader = {".xcss": "css"},
+    output_dir = True,
+)
+
+bun_build(
+    name = "mapped_file",
+    srcs = [
+        "logo.xfile",
+        "use_mapped_file.ts",
+    ],
+    entry_point = "use_mapped_file.ts",
+    loader = {".xfile": "file"},
+    output_dir = True,
+)
+
+bun_build(
+    name = "mapped_napi",
+    srcs = [
+        "addon.xnapi",
+        "use_mapped_napi.ts",
+    ],
+    entry_point = "use_mapped_napi.ts",
+    loader = {".xnapi": "napi"},
+    output_dir = True,
+    target = "bun",
+)
+
+bun_build(
+    name = "mapped_html",
+    srcs = [
+        "page.ts",
+        "page.xhtml",
+        "use_mapped_html.ts",
+    ],
+    entry_point = "use_mapped_html.ts",
+    loader = {".xhtml": "html"},
+    output_dir = True,
+    target = "bun",
+)

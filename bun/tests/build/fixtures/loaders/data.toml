@@ -1,0 +1,2 @@
+kind = "toml-loader"
+n = 42
