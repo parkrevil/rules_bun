@@ -1,0 +1,72 @@
+load("//bun:defs.bzl", "bun_library", "bun_test")
+
+# Canaries of the Bun forms bun_build and bun_compile rely on (FR-042, research
+# Part 5): each pins one form against the pinned Bun and fails, naming the rule
+# behavior that relies on it, once it changes or under RULES_BUN_CANARY_RED=1.
+
+bun_library(
+    name = "support",
+    srcs = ["support.ts"],
+)
+
+# 576 builds: bazel.build allots a large test 900 seconds (research B25).
+bun_test(
+    name = "c_filemode_test",
+    size = "large",
+    srcs = ["c_filemode.test.ts"],
+    deps = [":support"],
+)
+
+# The sandbox links it pins exist on Linux and macOS (research B4).
+bun_test(
+    name = "c_symlink_test",
+    srcs = ["c_symlink.test.ts"],
+    target_compatible_with = select({
+        "@platforms//os:windows": ["@platforms//:incompatible"],
+        "//conditions:default": [],
+    }),
+    deps = [":support"],
+)
+
+bun_test(
+    name = "c_ancestor_test",
+    srcs = ["c_ancestor.test.ts"],
+    deps = [":support"],
+)
+
+bun_test(
+    name = "c_config_test",
+    srcs = ["c_config.test.ts"],
+    deps = [":support"],
+)
+
+bun_test(
+    name = "c_env_test",
+    srcs = ["c_env.test.ts"],
+    deps = [":support"],
+)
+
+bun_test(
+    name = "c_flags_test",
+    srcs = ["c_flags.test.ts"],
+    deps = [":support"],
+)
+
+bun_test(
+    name = "c_dirname_test",
+    srcs = ["c_dirname.test.ts"],
+    deps = [":support"],
+)
+
+# Its host builds use process.execPath; only the Windows target's base executable
+# is in data (plan.md's disk budget).
+bun_test(
+    name = "c_compile_test",
+    srcs = ["c_compile.test.ts"],
+    data = ["@bun_windows-x64//:bun.exe"],
+    target_compatible_with = ["@platforms//os:linux"],
+    deps = [
+        ":support",
+        "//bun/tests/support:spawn",
+    ],
+)
