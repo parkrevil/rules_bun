@@ -49,10 +49,16 @@ worked around.
 
 Material an upstream owner's documentation links to as the description of a format or behavior
 (for example a release blog post the docs point to) counts as that owner's documentation. A field
-of an upstream file format that this material does not describe MAY be read only when a test pins
-it against output the pinned upstream version itself produced, an FR-028-style canary fails when
-that output changes, and the feature's `research.md` records the field, the evidence and the
-user's approval; the first such approval, on 2026-10-18, covers `bun.lock`.
+of an upstream file format that this material does not describe MAY be read, and a form of an
+upstream tool's output or command-line behavior that it does not describe MAY be relied on, only
+when a test pins it against output the pinned upstream version itself produced, an FR-028-style
+canary fails when that output changes, and the feature's `research.md` records the field or form,
+the evidence and the user's approval; the first such approval, on 2026-10-18, covers `bun.lock`.
+The first approvals of such forms are feature 008's: D1, `--config=` and `--no-env-file` applying
+to `bun build` (2026-11-27); D2 (1), the `[ext]` of the entry naming template being `js` for the
+bundle (2026-11-27) and `css` for the CSS bundle of a CSS import (2026-11-29); and D2 (3), an
+executable built with `bun build --compile --splitting` running with its code-split chunks
+embedded (2026-11-29).
 
 A pattern or dependency from outside bazelbuild and bazel-contrib MAY be used only when the user
 approved it, and the feature's `research.md` MUST record its source, the approval, and why no
@@ -70,6 +76,10 @@ that finds its files with Bazel's runfiles library for Bash, as rules_python's b
 on Windows, where Bash is not guaranteed, through a native launcher (see V), so that no Windows
 build or run requires Bash. This repository's own tests that need a launcher MUST use a
 purpose-made rule from bazel-skylib or the ruleset's own executable and test rules.
+The launcher requirement covers programs that need an interpreter or runfiles at run time. An
+executable that a rule produces as one self-contained file, which embeds its runtime and reads no
+runfiles (the output of `bun build --compile`), is itself the program Bazel runs and needs no
+launcher, as the outputs of `go_binary` and `cc_binary` have none.
 
 ### VII. Releases Come From Tags
 
@@ -106,4 +116,4 @@ clarifications. Every plan records its Constitution Check, `speckit-analyze` tre
 a MUST principle as critical, and such a conflict blocks the change until either the change or this
 constitution is amended.
 
-**Version**: 2.3.0 | **Ratified**: 2026-09-20 | **Last Amended**: 2026-10-27
+**Version**: 2.4.0 | **Ratified**: 2026-09-20 | **Last Amended**: 2026-11-30
