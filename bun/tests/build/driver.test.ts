@@ -315,3 +315,32 @@ describe("finishCompile", () => {
     expect(text).toContain("app");
   });
 });
+
+describe("checkCommandLine", () => {
+  // Windows' limit of a command line, with its terminating null (research R13, W1).
+  const LIMIT = 32767;
+
+  test("on win32 fails for a command line over the limit, naming its length and the limit", () => {
+    const args = ["x".repeat(LIMIT)];
+    const text = message(() => driver.checkCommandLine("//p:app", args, "win32"));
+    expect(text).toStartWith("//p:app: ");
+    expect(text).toContain(String(LIMIT + 1));
+    expect(text).toContain("32,767");
+  });
+
+  test("on win32 passes a command line just under the limit whole", () => {
+    driver.checkCommandLine("//p:app", ["x".repeat(LIMIT - 1)], "win32");
+  });
+
+  test("on win32 counts the quotes Windows adds", () => {
+    // 32,764 characters and a space: 32,766 with the null unquoted, 32,768 with the two quotes.
+    const text = message(() => driver.checkCommandLine("//p:app", [`${"x".repeat(LIMIT - 3)} `], "win32"));
+    expect(text).toContain(String(LIMIT + 1));
+  });
+
+  for (const platform of ["linux", "darwin"]) {
+    test(`on ${platform} passes the same over-long command line`, () => {
+      driver.checkCommandLine("//p:app", ["x".repeat(2 * LIMIT)], platform);
+    });
+  }
+});

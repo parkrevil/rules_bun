@@ -51,7 +51,7 @@ async function check(fixture: Fixture): Promise<string[]> {
 
 describe("bun_build equals the oracle", () => {
   for (const fixture of ROWS) {
-    test(fixture.target, async () => {
+    test.skipIf(fixture.skipOn === process.platform)(fixture.target, async () => {
       await check(fixture);
     });
   }

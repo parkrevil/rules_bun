@@ -132,3 +132,13 @@ bun_build(
     tags = ["manual"],
     target = "bun",
 )
+
+# A define value of 33,000 characters: on Windows, Bun's command line is over the limit of 32,767
+# and the driver fails naming it (research R13); elsewhere the test skips it.
+bun_build(
+    name = "long_define",
+    srcs = ["long_define.ts"],
+    define = {"LONG": "\"" + "a" * 32998 + "\""},
+    entry_point = "long_define.ts",
+    tags = ["manual"],
+)

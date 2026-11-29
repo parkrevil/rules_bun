@@ -302,3 +302,13 @@ test(
   },
   INNER_TIMEOUT,
 );
+
+test.skipIf(process.platform !== "win32")(
+  "long_define: on Windows Bun's command line is over the limit and the driver names it (R13)",
+  async () => {
+    const output = await build("long_define");
+    expect(output).toMatch(new RegExp(label("long_define")));
+    expect(output).toContain("32,767");
+  },
+  INNER_TIMEOUT,
+);
