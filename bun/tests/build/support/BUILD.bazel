@@ -1,0 +1,25 @@
+load("//bun:defs.bzl", "bun_library")
+load(":bin_dir.bzl", "bin_dir")
+
+package(default_visibility = ["//bun/tests:__subpackages__"])
+
+# The oracle run of the bun_build and bun_compile tests (spec P1, research R15).
+bun_library(
+    name = "oracle_build",
+    srcs = ["oracle_build.ts"],
+    data = [
+        "//bun/private:isolated_bunfig.toml",
+        "//bun/tests/build/fixtures:bun.lock",
+        "//bun/tests/build/fixtures:package.json",
+        "//bun/tests/npm/registry/archives",
+    ],
+    deps = [
+        "//bun/tests/support:npm_registry",
+        "//bun/tests/support:spawn",
+    ],
+)
+
+bin_dir(
+    name = "bin_dir",
+    testonly = True,
+)
