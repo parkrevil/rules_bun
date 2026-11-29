@@ -121,7 +121,7 @@ dependencies follow); no task was added or renumbered.
 
 **Purpose**: the branch, the design documents committed, the TDD log, a green baseline.
 
-- [ ] T001 Confirm `git branch --show-current` prints `008-bun-build-bundling`, `git merge-base HEAD
+- [X] T001 Confirm `git branch --show-current` prints `008-bun-build-bundling`, `git merge-base HEAD
   main` is `6c419eb`, and `git status --short` shows only `specs/008-bun-build-bundling/` and
   `.specify/memory/constitution.md` (now 2.4.0, holding two amendments: 2.3.1, research Part 4,
   D3, and 2.4.0, research Part 4, the fifteenth analysis's finding C1); remove the Sync Impact
@@ -129,13 +129,13 @@ dependencies follow); no task was added or renumbered.
   leaves for review only, and commit that file first as
   `docs: amend constitution to v2.4.0 (self-contained executables, undocumented forms)`, then
   `specs/008-bun-build-bundling/` as `docs: specify and plan feature 008, bundling with bun build`
-- [ ] T002 Create `specs/008-bun-build-bundling/tdd-log.md`: title `# TDD Log: Feature 008`, one
+- [X] T002 Create `specs/008-bun-build-bundling/tdd-log.md`: title `# TDD Log: Feature 008`, one
   paragraph stating the rule (FR-040: every behavior's test recorded failing for the expected reason
   before the change; its three exceptions of research R15, each recorded green on its first run with
   its reason; FR-043: each hermeticity fixture's red state before its green; each canary green and
   then failing in its red mode; a red for another reason does not count), and the table header
   `| Task | Target | Command | Platform | Result | Excerpt |`
-- [ ] T003 Baseline on `main`'s code: run `bazel test //...` in the root and in `e2e/smoke/`; record
+- [X] T003 Baseline on `main`'s code: run `bazel test //...` in the root and in `e2e/smoke/`; record
   each as a green row in `specs/008-bun-build-bundling/tdd-log.md`. A failure: stop and report
   (AGENTS.md: do not widen the task)
 
@@ -150,7 +150,7 @@ oracle test uses (research R15).
 **⚠️ CRITICAL**: no user story but US6 can begin until this phase is complete. The canaries (US6,
 T010–T019) need only Setup: no rule code and nothing of this phase.
 
-- [ ] T004 Move the store layout computation out of `bun/private/run.bzl` into the new
+- [X] T004 Move the store layout computation out of `bun/private/run.bzl` into the new
   `bun/private/store_layout.bzl` (research R12): `_name_version`, `_store_path`, `_key`,
   `_resolved`, `_IDENTITY`, `_identity_value`, `_identity_difference`, `_equivalent`,
   `_check_unique`, `_link_dir`, `_display`, `_declared_members`, and the computation (not the
@@ -169,14 +169,14 @@ T010–T019) need only Setup: no rule code and nothing of this phase.
   `git diff main --diff-filter=M -- bun/tests` empty (no existing test file changed; the canaries of
   US6, if already written, are new files). Record green; commit as
   `refactor: move the store layout computation to store_layout.bzl (research R12)`
-- [ ] T005 [P] Fixture npm packages (after T004): add the sources of `bundle-esm@1.0.0`
+- [X] T005 [P] Fixture npm packages (after T004): add the sources of `bundle-esm@1.0.0`
   (`"type": "module"`, `"exports": {".": "./index.js"}`, `index.js` exporting `greet(name)`, which
   imports `PREFIX` from `bundle-dep` and returns `` `${PREFIX} ${name}` ``), `bundle-dep@1.0.0`
   (ESM, `index.js` exporting `const PREFIX = "hello"`) and `bundle-cjs@1.0.0` (CommonJS,
   `"main": "index.js"`, `module.exports = { double: (n) => n * 2 }`) under
   `bun/tests/npm/registry/packages/<name>@<version>/`, and pack them with
   `$B bun/tests/npm/registry/pack.ts` into `bun/tests/npm/registry/archives/`
-- [ ] T006 Fixture lockfile (after T005): add a project `build` to
+- [X] T006 Fixture lockfile (after T005): add a project `build` to
   `bun/tests/npm/registry/write_lockfiles.ts` with an optional destination field on `Project`
   (existing projects keep `bun/tests/npm/fixtures/<project>/`) set to `bun/tests/build/fixtures/`;
   its `package.json` is `{"name": "build-fixtures", "private": true, "dependencies":
@@ -184,7 +184,7 @@ T010–T019) need only Setup: no rule code and nothing of this phase.
   `$B bun/tests/npm/registry/write_lockfiles.ts build`; check that
   `bun/tests/build/fixtures/bun.lock` lists `bundle-esm`, `bundle-dep` and `bundle-cjs`; no existing
   project's lockfile changes (FR-050)
-- [ ] T007 The `npm_build` hub (after T006): in `MODULE.bazel` add
+- [X] T007 The `npm_build` hub (after T006): in `MODULE.bazel` add
   `npm.translate_lock(name = "npm_build", bun_lock = "//bun/tests/build/fixtures:bun.lock")`, one
   `npm.replace_package` per archive of T005 (`replacement =
   "//bun/tests/npm/registry/archives:<name>@<version>.tgz"`), both dev-only as the existing fixture
@@ -193,12 +193,12 @@ T010–T019) need only Setup: no rule code and nothing of this phase.
   `exports_files(["bun.lock", "package.json"])`; update `MODULE.bazel.lock` with
   `bazel mod deps --lockfile_mode=update`; `bazel build //bun/tests/build/fixtures:all` passes;
   record green
-- [ ] T008 [P] In `bun/tests/platforms/BUILD.bazel` add no platform: extend the comment of the
+- [X] T008 [P] In `bun/tests/platforms/BUILD.bazel` add no platform: extend the comment of the
   existing `no_stub` (L148; `@platforms//os:windows`, `@platforms//cpu:aarch64`) to say that the
   `bun_compile` analysis tests use it too, because no Bun is pinned for Windows on `aarch64` (FR-032;
   T063). The seven compile platforms are the existing `linux_x64`, `linux_aarch64`,
   `linux_x64_musl`, `linux_aarch64_musl`, `darwin_x64`, `darwin_aarch64` and `windows_x64`
-- [ ] T009 Oracle support (research R15, spec P1), after T007: create
+- [X] T009 Oracle support (research R15, spec P1), after T007: create
   `bun/tests/build/support/bin_dir.bzl` with a test-only rule `bin_dir` writing `ctx.bin_dir.path`
   to `<name>.txt`; `bun/tests/build/support/oracle_build.ts`; and
   `bun/tests/build/support/BUILD.bazel` (`bun_library(name = "oracle_build", srcs =
@@ -243,7 +243,7 @@ dropped or withdrawn (research Part 5) and are not written.
 `--test_env=RULES_BUN_CANARY_RED=1` fails for every canary, each naming its reliance (quickstart
 V5, SC-006).
 
-- [ ] T010 [US6] Create `bun/tests/canary/build/support.ts` (`red(alter)` as
+- [X] T010 [US6] Create `bun/tests/canary/build/support.ts` (`red(alter)` as
   `bun/tests/canary/npm/support.ts` L149–L151; `bunBuild(cwd, args, env)` spawning
   `process.execPath` with `--config=<empty file>` and `--no-env-file` before `build` unless the
   canary says otherwise, with an environment holding only `env` and fresh `TMPDIR`/`TMP`/`TEMP` and
@@ -260,7 +260,7 @@ V5, SC-006).
   `data` only `@bun_windows-x64//:bun.exe`, its host builds using `process.execPath` (T018;
   plan.md's disk budget); `c_symlink_test` is incompatible with
   `@platforms//os:windows` (the sandbox links it pins exist on Linux and macOS, research B4)
-- [ ] T011 [P] [US6] C-FILEMODE in `bun/tests/canary/build/c_filemode.test.ts` (research Part 5,
+- [X] T011 [P] [US6] C-FILEMODE in `bun/tests/canary/build/c_filemode.test.ts` (research Part 5,
   E52, E53, E62): with `--outdir=<d> --entry-naming=bundle.[ext]` (a name unlike the entry's stem),
   an entry `e.<ext>` importing `./sub/b.ts`, for each of the eight extensions `.ts .tsx .mts .cts
   .js .jsx .mjs .cjs`, each `--format` `esm`, `cjs`, `iife` and each `--target` `browser`, `bun`,
@@ -273,30 +273,30 @@ V5, SC-006).
   mode expects `<d>/e.js` and `<d>/e.css`, so it fails naming "D2 (1): file mode's
   --entry-naming=<name>.[ext] gives <name>.js, <name>.js.map and, with output_css, <name>.css
   (research R5)". Record green and red
-- [ ] T012 [P] [US6] C-SYMLINK in `bun/tests/canary/build/c_symlink.test.ts` (E4; research Part 5):
+- [X] T012 [P] [US6] C-SYMLINK in `bun/tests/canary/build/c_symlink.test.ts` (E4; research Part 5):
   Bun follows an entry point that is a symbolic link to a file elsewhere: with `--outdir=<d>`, no
   bundle is at `<d>/<stem>.js`, where the link's own path puts it, one bundle is elsewhere under
   `<d>`, and its comments name the link target, not the link. The test does not assert the `_.._`
   segments the pinned Bun writes that bundle under, since no rule behavior depends on where a
   followed entry's output lands (thirteenth analysis, finding K1). Red names "copies as regular
   files in the private directory (research R3)". Record green and red
-- [ ] T013 [P] [US6] C-ANCESTOR in `bun/tests/canary/build/c_ancestor.test.ts` (E9–E11): each of
+- [X] T013 [P] [US6] C-ANCESTOR in `bun/tests/canary/build/c_ancestor.test.ts` (E9–E11): each of
   `node_modules/leak`, `package.json` (`"type": "commonjs"`, `"sideEffects": false`),
   `tsconfig.json` (`jsx`, `jsxImportSource`) and `jsconfig.json` in an ancestor of the working
   directory changes the bundle compared with the same build without it. Red names "the ancestor
   check's list: node_modules, package.json, tsconfig.json, jsconfig.json (research R4)". Record
   green and red
-- [ ] T014 [P] [US6] C-CONFIG in `bun/tests/canary/build/c_config.test.ts` (E6, E7; D1, approved at
+- [X] T014 [P] [US6] C-CONFIG in `bun/tests/canary/build/c_config.test.ts` (E6, E7; D1, approved at
   the analysis gate): a working-directory `bunfig.toml` with `[define]` takes effect for `bun build`
   and `--config=<empty file>` replaces it (passed before `build`); a `.env` with `X=dotenv` is
   inlined under `--env=inline` and `--no-env-file` stops it. This canary spawns Bun itself, without
   `bunBuild`'s default options. Red names "D1: the rule-owned --config= and --no-env-file (research
   R4)". Record green and red
-- [ ] T015 [P] [US6] C-ENV in `bun/tests/canary/build/c_env.test.ts` (E8): `NODE_ENV=production` in
+- [X] T015 [P] [US6] C-ENV in `bun/tests/canary/build/c_env.test.ts` (E8): `NODE_ENV=production` in
   Bun's environment reaches `process.env.NODE_ENV` in the bundle without `--env`; `--env=inline`
   with `X=shell` in the environment gives the same bundle as `--define=process.env.X="shell"`. Red
   names "Bun's empty environment and inlining through define (research R8)". Record green and red
-- [ ] T016 [P] [US6] C-FLAGS in `bun/tests/canary/build/c_flags.test.ts` (E16, E50, E66):
+- [X] T016 [P] [US6] C-FLAGS in `bun/tests/canary/build/c_flags.test.ts` (E16, E50, E66):
   `--define=K=V` (bun.com's form) and `--loader=.ext:loader` are accepted in that form and take
   effect; `--define=process.env.PUBLIC_API="https://api.example"` inlines `"https://api.example"`,
   the value taken whole after the first `=`; for the host target (`--compile
@@ -309,10 +309,10 @@ V5, SC-006).
   `compile:run_test`, T062; plan.md's disk budget). Red names "the flag forms the rules pass, and
   exec_argv as one --compile-exec-argv whose elements hold no whitespace (research R6, R10)". Record
   green and red
-- [ ] T017 [P] [US6] C-DIRNAME in `bun/tests/canary/build/c_dirname.test.ts` (E5): `__filename` and
+- [X] T017 [P] [US6] C-DIRNAME in `bun/tests/canary/build/c_dirname.test.ts` (E5): `__filename` and
   `__dirname` are inlined as the build machine's absolute paths for `--target=browser` and `bun`.
   Red names "the absolute-path check, LD-1 (research R9)". Record green and red
-- [ ] T018 [P] [US6] C-COMPILE in `bun/tests/canary/build/c_compile.test.ts` (research Part 5, R10;
+- [X] T018 [P] [US6] C-COMPILE in `bun/tests/canary/build/c_compile.test.ts` (research Part 5, R10;
   E17–E22, E37, E56, E57, E66): each build with an empty `BUN_INSTALL_CACHE_DIR` that stays empty.
   `--compile --target=bun-windows-x64 --compile-executable-path=<the pinned bun.exe of T010's
   data> --outfile=…/app.exe` succeeds and writes `app.exe`, kept as named (E21). For the host's
@@ -328,7 +328,7 @@ V5, SC-006).
   once its assertions are done (conventions, disk). Every assertion goes through `red(alter)`.
   Red names "bun_compile's base executable, its .exe output, and the executable as its only output
   with sourcemap and splitting (research R10)". Record green and red
-- [ ] T019 [US6] Run `bazel test //bun/tests/canary/build:all` (green) and again with
+- [X] T019 [US6] Run `bazel test //bun/tests/canary/build:all` (green) and again with
   `--test_env=RULES_BUN_CANARY_RED=1` (every canary fails naming its reliance); record both; commit
   as `test: pin the Bun forms bun_build and bun_compile rely on (FR-042)`
 
