@@ -208,13 +208,22 @@ export class Inner {
   /**
    * Runs the inner Bazel: `bazel <startup> <command> <harness flags> <rest>`.
    * The harness flags are left out for commands that take none (`shutdown`,
-   * `info` when asked).
+   * `info` when asked). `env` is merged over the session's environment for this
+   * run only; `undefined` removes a variable.
    */
-  async run(args: string[], { flags = true }: { flags?: boolean } = {}): Promise<InnerResult> {
+  async run(
+    args: string[],
+    { flags = true, env = {} }: { flags?: boolean; env?: Record<string, string | undefined> } = {},
+  ): Promise<InnerResult> {
     const [command, ...rest] = args;
     const takesFlags = flags && !["shutdown", "version"].includes(command);
     const argv = [rlocation(readInputs().bazel), ...this.startup, command, ...(takesFlags ? this.flags : []), ...rest];
-    const child = Bun.spawn(argv, { cwd: this.dir, env: this.env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+    const runEnv: Record<string, string> = { ...this.env };
+    for (const [name, value] of Object.entries(env)) {
+      if (value === undefined) delete runEnv[name];
+      else runEnv[name] = value;
+    }
+    const child = Bun.spawn(argv, { cwd: this.dir, env: runEnv, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
     const [stdout, stderr, exitCode] = await Promise.all([
       new Response(child.stdout).text(),
       new Response(child.stderr).text(),
