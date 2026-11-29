@@ -1,0 +1,67 @@
+load("//bun:defs.bzl", "bun_library", "bun_test")
+load(":digests.bzl", "sha256_digests")
+load(":platforms.bzl", "compile_for_platforms")
+
+# The tests of bun_compile's executables (feature 008 US4; research R10, R15): the oracle compares
+# each executable through the SHA-256 of its bytes, which a build action writes, so no test but
+# run_test takes an executable in data (plan.md's disk budget).
+
+package(default_visibility = ["//bun/tests:__subpackages__"])
+
+exports_files(["sha256.js"])
+
+bun_library(
+    name = "sha256",
+    srcs = ["sha256.js"],
+)
+
+sha256_digests(
+    name = "host_digests",
+    testonly = True,
+    srcs = [
+        "//bun/tests/build/fixtures/compile:hello",
+        "//bun/tests/build/fixtures/compile:hello_off",
+    ],
+)
+
+# Cross-compiling is what bun_compile offers on every execution platform, so this builds on
+# every OS (research R15).
+compile_for_platforms(
+    name = "all_platforms",
+    testonly = True,
+    srcs = ["//bun/tests/build/fixtures/compile:hello"],
+)
+
+bun_test(
+    name = "oracle_test",
+    srcs = ["oracle.test.ts"],
+    data = [
+        ":all_platforms",
+        ":host_digests",
+        "//bun/tests/build/fixtures/compile:files",
+        "//bun/tests/build/fixtures/multi:multi_dir",
+        "@bun_darwin-aarch64//:bun",
+        "@bun_darwin-x64//:bun",
+        "@bun_linux-aarch64-musl//:bun",
+        "@bun_linux-aarch64//:bun",
+        "@bun_linux-x64-musl//:bun",
+        "@bun_linux-x64//:bun",
+        "@bun_windows-x64//:bun.exe",
+    ],
+    target_compatible_with = ["@platforms//os:linux"],
+    deps = [
+        ":sha256",
+        "//bun/tests/build/support:oracle_build",
+        "//bun/tests/support:spawn",
+    ],
+)
+
+bun_test(
+    name = "run_test",
+    srcs = ["run.test.ts"],
+    data = [
+        "//bun/tests/build/fixtures/compile:hello",
+        "//bun/tests/build/fixtures/compile:hello_off",
+    ],
+    deps = ["//bun/tests/support:spawn"],
+)

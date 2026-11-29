@@ -1,0 +1,5 @@
+// A JSON5 object.
+{
+  name: 'json5',
+  n: 0x10,
+}
