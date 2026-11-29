@@ -106,6 +106,15 @@ const RED: [string, (dir: string) => void, string, string[]][] = [
   ["app/bunfig.toml", (dir) => rmSync(join(dir, "app/bunfig.toml")), "app", ["main.tsx"]],
 ];
 
+// The control of the red records: the same files bundled in two directories give the same bytes,
+// so a difference below comes from the file, not from the directory.
+test("control: the pinned Bun's own bun build of the same files in two directories is identical", () => {
+  for (const cwd of [".", "app"]) {
+    const args = ["--packages=external", cwd === "." ? "app/main.tsx" : "main.tsx"];
+    expect(bunBuild(join(copyWorkspace(), cwd), args)).toBe(bunBuild(join(copyWorkspace(), cwd), args));
+  }
+});
+
 for (const [what, remove, cwd, args] of RED) {
   test(`red record: the pinned Bun's own bun build reads ${what}`, () => {
     const withFile = bunBuild(join(copyWorkspace(), cwd), ["--packages=external", ...args]);
@@ -168,6 +177,12 @@ const RED_COMPILE: [string, (dir: string) => void, string, string[]][] = [
   ["cli/.env", (dir) => rmSync(join(dir, "cli/.env")), "cli", ["--env=inline", "cli.ts"]],
   ["cli/bunfig.toml", (dir) => rmSync(join(dir, "cli/bunfig.toml")), "cli", ["cli.ts"]],
 ];
+
+// The control of the red records: the same files compiled in two directories give the same bytes
+// (research E19), so a difference below comes from the file, not from the directory.
+test("control: the pinned Bun's own bun build --compile of the same files in two directories is identical", () => {
+  expect(compileDiffers(join(copyWorkspace(), "."), join(copyWorkspace(), "."), ["cli/cli.ts"])).toBe(false);
+});
 
 for (const [what, remove, cwd, args] of RED_COMPILE) {
   test(`red record: the pinned Bun's own bun build --compile reads ${what}`, () => {
