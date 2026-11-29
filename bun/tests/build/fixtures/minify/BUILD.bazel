@@ -1,0 +1,61 @@
+load("//bun:defs.bzl", "bun_build")
+
+package(default_visibility = ["//bun/tests:__subpackages__"])
+
+bun_build(
+    name = "plain",
+    entry_point = "main.ts",
+)
+
+bun_build(
+    name = "minify",
+    entry_point = "main.ts",
+    minify = True,
+)
+
+bun_build(
+    name = "whitespace",
+    entry_point = "main.ts",
+    minify_whitespace = True,
+)
+
+bun_build(
+    name = "syntax",
+    entry_point = "main.ts",
+    minify_syntax = True,
+)
+
+bun_build(
+    name = "identifiers",
+    entry_point = "main.ts",
+    minify_identifiers = True,
+)
+
+bun_build(
+    name = "whitespace_syntax",
+    entry_point = "main.ts",
+    minify_syntax = True,
+    minify_whitespace = True,
+)
+
+bun_build(
+    name = "whitespace_identifiers",
+    entry_point = "main.ts",
+    minify_identifiers = True,
+    minify_whitespace = True,
+)
+
+bun_build(
+    name = "syntax_identifiers",
+    entry_point = "main.ts",
+    minify_identifiers = True,
+    minify_syntax = True,
+)
+
+bun_build(
+    name = "whitespace_syntax_identifiers",
+    entry_point = "main.ts",
+    minify_identifiers = True,
+    minify_syntax = True,
+    minify_whitespace = True,
+)
