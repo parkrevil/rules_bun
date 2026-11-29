@@ -1,0 +1,73 @@
+load("//bun:defs.bzl", "bun_compile", "bun_library")
+
+package(default_visibility = ["//bun/tests:__subpackages__"])
+
+# The bun_compile fixtures (data-model.md, `compile` row; research R10, R15): every executable
+# embeds the Bun runtime, about 100 MB, so two targets set every attribute between them and each
+# attribute value's flag is checked in the build request instead (//bun/tests/build:build_test).
+
+bun_library(
+    name = "tree_lib",
+    data = ["//bun/tests/build/fixtures/multi:multi_dir"],
+)
+
+# no-cache keeps its cross-compiled executables, which no test copies, out of the disk cache
+# (research B2, B7, E65, E66).
+bun_compile(
+    name = "hello",
+    srcs = [
+        "README.md",
+        "lazy.ts",
+        "logo.png",
+        "my.db",
+        "thrower.ts",
+        "//bun/tests/build/fixtures/multi:multi_dir",
+    ],
+    asset_naming = "[name].[ext]",
+    define = {"DEFINED": "\"defined\""},
+    entry_point = "hello.ts",
+    exec_argv = [
+        "--smol",
+        "--user-agent=MyBot",
+    ],
+    loader = {".md": "text"},
+    minify_identifiers = True,
+    minify_syntax = True,
+    minify_whitespace = True,
+    sourcemap = "linked",
+    splitting = True,
+    tags = ["no-cache"],
+    deps = ["//bun/tests/build/fixtures:node_modules/bundle-esm"],
+)
+
+bun_compile(
+    name = "hello_off",
+    srcs = [
+        "c.json5",
+        "doc.md",
+        "lib/util.ts",
+        "notes.markdown",
+        "package.json",
+        "side.ts",
+        "thrower.ts",
+        "tsconfig.json",
+    ],
+    autoload_bunfig = False,
+    autoload_dotenv = False,
+    autoload_package_json = True,
+    autoload_tsconfig = True,
+    entry_point = "hello_off.ts",
+    jit_policy = "8",
+    minify = True,
+    sourcemap = "inline",
+    deps = [":tree_lib"],
+)
+
+# The group's files, which the compile oracle copies into its oracle runs.
+filegroup(
+    name = "files",
+    srcs = glob(
+        ["**"],
+        exclude = ["BUILD.bazel"],
+    ),
+)
