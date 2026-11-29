@@ -1,0 +1,36 @@
+load("@rules_bun//bun:defs.bzl", "bun_build")
+
+# Each sets an attribute to a value outside its values: Bazel rejects it when it loads the package,
+# which puts the whole package in error (research R6, E69). Apart from //app and //opts.
+
+bun_build(
+    name = "bad_target",
+    srcs = ["main.ts"],
+    entry_point = "main.ts",
+    tags = ["manual"],
+    target = "bogus",
+)
+
+bun_build(
+    name = "bad_format",
+    srcs = ["main.ts"],
+    entry_point = "main.ts",
+    format = "bogus",
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "bad_sourcemap",
+    srcs = ["main.ts"],
+    entry_point = "main.ts",
+    sourcemap = "bogus",
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "bad_packages",
+    srcs = ["main.ts"],
+    entry_point = "main.ts",
+    packages = "bogus",
+    tags = ["manual"],
+)
