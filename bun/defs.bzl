@@ -1,6 +1,7 @@
 """Public API for rules_bun.
 
-`bun_library`, `bun_binary` and `bun_test` build, run and test a Bun project:
+`bun_library`, `bun_binary` and `bun_test` build, run and test a Bun project; `bun_build` bundles
+it with `bun build` and `bun_compile` compiles it to an executable:
 
     load("@rules_bun//bun:defs.bzl", "bun_binary", "bun_library", "bun_test")
 
@@ -25,8 +26,31 @@
         deps = [":greet"],
     )
 
+    load("@rules_bun//bun:defs.bzl", "bun_binary", "bun_build", "bun_compile", "bun_test")
+
+    bun_build(
+        name = "web",
+        entry_point = "main.ts",
+        srcs = ["util.ts", "tsconfig.json"],
+        deps = ["//lib:greet", "//:node_modules/is-odd"],
+        sourcemap = "inline",
+        env = {"PUBLIC_API": "https://api.example"},
+        env_mode = "PUBLIC_*",
+    )
+
+    bun_binary(name = "serve", entry_point = ":web")
+    bun_test(name = "web_test", srcs = ["web.test.ts"], data = [":web"])
+
+    bun_compile(name = "cli", entry_point = "cli.ts", deps = ["//:node_modules/is-odd"])
+
+`bun_build` in file mode, with one `entry_point`, writes `<name>.js`; `sourcemap` set to `linked` or
+`external` adds `<name>.js.map`, and `output_css = True` adds `<name>.css`. With `output_dir = True`,
+`entry_points` or `splitting = True` it is in directory mode and writes the directory `<name>`.
+`bun_compile` writes the executable `<name>`, or `<name>.exe` for a Windows target platform, and
+`bazel run` runs it. The documentation of each rule describes its attributes and outputs.
+
 npm packages come from the `npm` extension (`@rules_bun//bun:extensions.bzl`): its
-`:node_modules/<package>` targets go in `deps` of all three rules, and `bun_library` passes them on
+`:node_modules/<package>` targets go in `deps` of these rules, and `bun_library` passes them on
 to the targets that depend on it. The documentation of `bun_binary` and `bun_test` describes the
 package layout, peers, the load guard with packages and the platforms tested.
 
