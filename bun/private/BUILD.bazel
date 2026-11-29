@@ -59,6 +59,7 @@ bzl_library(
     deps = [
         ":library",
         ":providers",
+        ":store_layout",
         "@bazel_lib//lib:copy_directory",
         "@bazel_lib//lib:copy_file",
         "@bazel_skylib//lib:shell",
@@ -226,6 +227,15 @@ bzl_library(
     deps = [
         ":bun_install_types",
         ":bun_semver",
+    ],
+)
+
+bzl_library(
+    name = "store_layout",
+    srcs = ["store_layout.bzl"],
+    deps = [
+        ":library",
+        ":providers",
     ],
 )
 

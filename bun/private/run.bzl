@@ -5,7 +5,8 @@ load("@bazel_lib//lib:copy_file.bzl", "COPY_FILE_TOOLCHAINS", "copy_file_action"
 load("@bazel_skylib//lib:shell.bzl", "shell")
 load("@hermetic_launcher//launcher:lib.bzl", "launcher")
 load(":library.bzl", "SOURCE_EXTENSIONS", "check_no_directory", "declared_targets_aspect", "library_info", "library_runfiles", "packages_of")
-load(":providers.bzl", "BunDeclaredTargetsInfo", "BunLibraryInfo")
+load(":providers.bzl", "BunLibraryInfo")
+load(":store_layout.bzl", "name_version", "store_key", "store_layout", "store_path")
 
 _TARGET_TYPE = Label("//bun/toolchain:target_type")
 _WINDOWS_LAUNCHER_TYPE = Label("//bun/private/windows_launcher:toolchain_type")
@@ -194,225 +195,18 @@ def _directory_link(ctx, root, path, target):
     )
     return link
 
-def _name_version(instance):
-    return "{}@{}".format(instance.package, instance.store_name[len(instance.package.replace("/", "+")) + 1:])
-
-def _store_path(instance):
-    """An instance's store directory, as Bun's isolated store names an entry (feature 006 BC-11).
-
-    `<name>@<version>`, with `+<peer hash>` for an entry whose transitive peers bind
-    (`fmt_store_path`, Bun's src/install/isolated_install/Store.rs L450-L466 at bun-v1.4.4), so
-    a package version reached under different peer bindings is one directory per binding.
-    """
-    return instance.store_name + ("+" + instance.peer_hash if instance.peer_hash else "")
-
-def _key(instance, instance_id = None):
-    """The identity of `instance`, or of the instance its edge names, across hubs (US9)."""
-    return str(instance.label.same_package_label(instance_id or instance.id))
-
-def _resolved(instances, instance, alias):
-    """What `alias` of `instance` resolves to: package version and, if ordinary, `bun.lock` key."""
-    target = instance.edges.get(alias)
-    key = _key(instance, target) if target != None else None
-    text = _name_version(instances[key]) if key in instances else (target or "nothing")
-    dependency_key = instance.dependency_keys.get(alias)
-    return text if dependency_key == None else '{} (bun.lock key "{}")'.format(text, dependency_key)
-
-# The content identity of an instance (feature 005 research R1), in the order differences are
-# reported: field, name in the error.
-_IDENTITY = [("integrity", "integrity"), ("source", "source"), ("exclude", "exclusion policy")]
-
-def _identity_value(instance, field):
-    value = getattr(instance, field)
-    return json.encode(value) if type(value) == "list" else value
-
-def _identity_difference(first, second):
-    """The first content-identity property two instances differ in, or `None`."""
-    for field, what in _IDENTITY:
-        if _identity_value(first, field) != _identity_value(second, field):
-            return struct(field = field, what = what)
-    return None
-
-def _equivalent(instances, first, second):
-    """Whether two instances of one package version come from different hubs and lay out alike.
-
-    They lay out alike when their content identity (integrity, source, exclusion policy) is equal
-    and every edge reaches the same package version; the uniqueness check holds the instances
-    those edges reach to the same rule.
-    """
-    if first.label.repo_name == second.label.repo_name and first.hub == second.hub:
-        return False
-    if _identity_difference(first, second):
-        return False
-    if sorted(first.edges.keys()) != sorted(second.edges.keys()) or sorted(first.peers) != sorted(second.peers):
-        return False
-    if first.members != second.members:
-        return False
-    for alias in first.edges.keys():
-        a = instances.get(_key(first, first.edges[alias]))
-        b = instances.get(_key(second, second.edges[alias]))
-        if (a == None) != (b == None) or (a != None and _store_path(a) != _store_path(b)):
-            return False
-    return True
-
-def _check_unique(ctx, instances):
-    """Picks one instance per store directory and fails when two differ (FR-003, FR-017, US5-4).
-
-    Instance IDs are unique within one hub only, so `instances` is keyed by `_key`. One hub gives
-    the store entries of one package version different directories when their peer bindings
-    differ (`_store_path`, feature 006 BC-11). Instances of different hubs (several lockfiles)
-    with one directory and one content identity whose edges reach the same directories lay out
-    alike and are carried once; any other two instances with one directory fail. The error names
-    the first content-identity property that differs, else the first dependency whose
-    resolutions differ in version or `bun.lock` key; when two instances differ only through
-    instances below them, those are reported instead.
-
-    Returns:
-        Key -> the key of the instance carried in its place.
-    """
-    groups = {}
-    for key in sorted(instances.keys()):
-        groups.setdefault(_store_path(instances[key]), []).append(key)
-    carried = {}
-    conflicts = []
-    for directory in sorted(groups.keys()):
-        classes = []
-        for key in groups[directory]:
-            match = [c for c in classes if _equivalent(instances, instances[c], instances[key])]
-            if not match:
-                classes.append(key)
-            carried[key] = match[0] if match else key
-        if len(classes) > 1:
-            conflicts.append((instances[classes[0]], instances[classes[1]]))
-    for first, second in conflicts:
-        difference = _identity_difference(first, second)
-        if difference:
-            fail("{}: the npm package {} comes from the hubs {} ({}) and {} ({}) with different {}: {} and {}; one instance per package version and peer bindings is carried only when both hubs describe the same content".format(
-                ctx.label,
-                _name_version(first),
-                first.hub,
-                first.lockfile,
-                second.hub,
-                second.lockfile,
-                difference.what,
-                _identity_value(first, difference.field),
-                _identity_value(second, difference.field),
-            ))
-    for first, second in conflicts:
-        for alias in sorted({a: True for a in first.edges.keys() + second.edges.keys()}.keys()):
-            if _resolved(instances, first, alias) == _resolved(instances, second, alias):
-                continue
-            fail('{}: the npm package {} would be carried twice, because its {} "{}" resolves to {} and to {}; a target holds one instance of each package version and peer bindings, so its dependencies must agree on it'.format(
-                ctx.label,
-                _name_version(first),
-                "peer" if alias in first.peers or alias in second.peers else "dependency",
-                alias,
-                _resolved(instances, first, alias),
-                _resolved(instances, second, alias),
-            ))
-    if conflicts:
-        first, second = conflicts[0]
-        fail("{}: the npm package {} would be carried as the two instances {} and {}; a target holds one instance of each package version and peer bindings".format(
-            ctx.label,
-            _name_version(first),
-            _key(first),
-            _key(second),
-        ))
-    return carried
-
-def _link_dir(label):
-    """The runfiles path of a label's package, where the copy tree holds that package's files."""
-    return "/".join([p for p in [label.repo_name or "_main", label.package] if p])
-
-def _display(label):
-    """A label as its BUILD files write it: `//pkg:name` in the main repository."""
-    return "//{}:{}".format(label.package, label.name) if not label.repo_name else str(label)
-
-def _declared_members(deps, copied):
-    """The workspace members a target declares, by label and by `package.json` (feature 006 BC-4).
-
-    A target collected by `declared_targets_aspect` counts only where every source and data file
-    of its `BunLibraryInfo` is in the copy tree (T124, T140). Bazel reports a target reached through
-    an `alias` under the label of the target the alias names, and no API gives the alias's label,
-    so a member whose target is an alias is recognized by its `package.json`, the source file
-    `<member package>:package.json`, among the files of such a target (T146).
-
-    Args:
-        deps: The targets whose `BunDeclaredTargetsInfo` is searched.
-        copied: Dict whose keys are the `File`s copied into the copy tree.
-
-    Returns:
-        `struct(labels, manifests)`: the labels of the counted targets, and the labels of the
-        `package.json` source files among their files, each as a dict from its string.
-    """
-    labels = {}
-    manifests = {}
-    targets = depset(transitive = [d[BunDeclaredTargetsInfo].targets for d in deps if BunDeclaredTargetsInfo in d])
-    for target in targets.to_list():
-        if str(target.label) in labels:
-            continue
-        files = target.srcs.to_list() + target.data.to_list()
-        if not all([f in copied for f in files]):
-            continue
-        labels[str(target.label)] = True
-        for f in files:
-            if f.is_source and f.basename == "package.json":
-                manifests[str(f.owner)] = True
-    return struct(labels = labels, manifests = manifests)
-
-def _member_links(ctx, root, deps, instances, kept, copied):
-    """Links each carried instance's dependencies on workspace members (feature 006 BC-4).
-
-    The hub links such a dependency by path only, to the member's package, where the files of the
-    member's target are copied; the target must declare the member's target (in its `deps`,
-    directly or through other targets, built by any rule, that pass its `BunLibraryInfo` on), else
-    analysis fails naming it. A member counts as declared only where every source and data file of
-    its `BunLibraryInfo` (its `package.json` among them) is in the copy tree, which holds what the
-    program's `BunLibraryInfo` carries; `declared_targets_aspect` finds the member's target and its
-    files through any attribute, and the attributes walked decide nothing (T124, T140). A target
-    whose files hold the member's `package.json` counts as the member's target too, which is how
-    the target an `alias` names counts (`_declared_members`, T146).
-
-    Args:
-        ctx: The rule context.
-        root: The copy tree's directory, relative to the target's package.
-        deps: The targets whose `BunDeclaredTargetsInfo` is searched.
-        instances: Instance key (`_key`) -> `NpmInstanceInfo`.
-        kept: The keys of the carried instances.
-        copied: Dict whose keys are the `File`s copied into the copy tree.
-
-    Returns:
-        `(outputs, paths)`: the links and their paths relative to the copy-tree root.
-    """
-    outputs = []
-    paths = []
-    declared = None
-    for key in kept:
-        instance = instances[key]
-        for alias, member in sorted(instance.members.items()):
-            if declared == None:
-                declared = _declared_members(deps, copied)
-            if str(member) not in declared.labels and str(member.same_package_label("package.json")) not in declared.manifests:
-                fail('{}: the npm package {} links its dependency "{}" to the workspace member {}, which this target does not declare; add {} to its deps, or a target that carries {}'.format(
-                    ctx.label,
-                    _name_version(instance),
-                    alias,
-                    _display(member),
-                    _display(member),
-                    _display(member.same_package_label("package.json")),
-                ))
-            path = ".store/{}/node_modules/{}".format(_store_path(instance), alias)
-            outputs.append(_directory_link(ctx, root, path, _link_dir(member)))
-            paths.append(path)
-    return outputs, paths
+def _store_target(target):
+    """The copy-tree path of a `store_layout` link target: a store entry under `.store/`, or a member's package."""
+    return ".store/" + target.path if target.kind == "store" else target.path
 
 def _package_layout(ctx, root, deps, copied):
     """Lays out the packages of `deps` in the copy tree as a strict store (research R5).
 
-    Each instance tree is copied once to `.store/<store directory>/node_modules/<package>`; each
-    dependency edge is a directory link next to it, and each link record a direct link in its
-    workspace package's `node_modules`, to a store entry or, for a workspace member, to the
-    member's package, where the member target's files are copied.
+    `store_layout` decides the entries and links (feature 008 R12). Each instance tree is copied
+    once to `.store/<store directory>/node_modules/<package>`; each dependency edge is a directory
+    link next to it, and each link record a direct link in its workspace package's `node_modules`,
+    to a store entry or, for a workspace member, to the member's package, where the member target's
+    files are copied.
 
     Args:
         ctx: The rule context.
@@ -423,70 +217,30 @@ def _package_layout(ctx, root, deps, copied):
     Returns:
         `struct(outputs, checks, directories, links, stores)`: the copies and links, the
         replacement stamps of the carried instances, the store-entry and link paths relative to
-        the copy-tree root, and instance key (`_key`) -> its store entry's tree artifact.
+        the copy-tree root, and instance key (`store_key`) -> its store entry's tree artifact.
     """
-    records = depset(transitive = [packages_of(d[BunLibraryInfo]) for d in deps]).to_list()
-    instances = {}
-    record_roots = []
-    for record in records:
-        root_key = None
-        for instance in record.instances.to_list():
-            instances.setdefault(_key(instance), instance)
-            if instance.id == record.root:
-                root_key = _key(instance)
-        record_roots.append(root_key)
-    if not records:
-        return struct(outputs = [], checks = [], directories = [], links = [], stores = {})
-    carried = _check_unique(ctx, instances)
-
-    copy_directory_bin = ctx.toolchains[_COPY_DIRECTORY_TOOLCHAIN].copy_directory_info.bin
-    entries = {}
-    stores = {}
+    layout = store_layout(ctx, deps, copied)
+    copy_directory_bin = ctx.toolchains[_COPY_DIRECTORY_TOOLCHAIN].copy_directory_info.bin if layout.entries else None
+    copies = {}
     outputs = []
-    link_paths = []
-    kept = sorted([k for k in instances.keys() if carried[k] == k])
-    for key in kept:
-        instance = instances[key]
-        path = ".store/{}/node_modules/{}".format(_store_path(instance), instance.package)
-        copy = ctx.actions.declare_directory("{}/{}".format(root, path))
-        copy_directory_bin_action(ctx, src = instance.tree, dst = copy, copy_directory_bin = copy_directory_bin, hardlink = "auto")
-        entries[key] = path
-        stores[key] = copy
+    for entry in layout.entries:
+        copy = ctx.actions.declare_directory("{}/.store/{}".format(root, entry.path))
+        copy_directory_bin_action(ctx, src = entry.tree, dst = copy, copy_directory_bin = copy_directory_bin, hardlink = "auto")
+        copies[entry.path] = copy
         outputs.append(copy)
-    for key in instances.keys():
-        entries[key] = entries[carried[key]]
-        stores[key] = stores[carried[key]]
-    for key in kept:
-        instance = instances[key]
-        for alias, target in sorted(instance.edges.items()):
-            target = _key(instance, target)
-            if alias == instance.package or target not in entries:
-                continue
-            path = ".store/{}/node_modules/{}".format(_store_path(instance), alias)
-            outputs.append(_directory_link(ctx, root, path, entries[target]))
-            link_paths.append(path)
-    member_outputs, member_paths = _member_links(ctx, root, deps, instances, kept, copied)
-    outputs.extend(member_outputs)
-    link_paths.extend(member_paths)
-    links = {}
-    for record, root_key in zip(records, record_roots):
-        path = "{}/node_modules/{}".format(record.link_dir, record.alias)
-        if record.workspace_target != None:
-            # A workspace member: the member target's files are copied to its package (R5).
-            links.setdefault(path, record.workspace_target)
-
-        # A platform-restricted optional root is absent on other platforms (research R8).
-        if root_key in entries:
-            links.setdefault(path, entries[root_key])
-    for path in sorted(links.keys()):
-        outputs.append(_directory_link(ctx, root, path, links[path]))
+    link_paths = []
+    for path, target in layout.edges:
+        outputs.append(_directory_link(ctx, root, ".store/" + path, _store_target(target)))
+        link_paths.append(".store/" + path)
+    for path, target in layout.links:
+        outputs.append(_directory_link(ctx, root, path, _store_target(target)))
         link_paths.append(path)
     return struct(
         outputs = outputs,
-        checks = [instances[k].check for k in kept if instances[k].check],
-        directories = [entries[k] for k in kept],
+        checks = layout.checks,
+        directories = [".store/" + entry.path for entry in layout.entries],
         links = link_paths,
-        stores = stores,
+        stores = {key: copies[path] for key, path in layout.paths.items()},
     )
 
 def _required_toolchain(ctx, toolchain_type):
@@ -574,7 +328,7 @@ def _check_bin(ctx):
         fail('{}: the bin entry "{}" of the npm package {} is the file {}, which is not a JavaScript program for Node or Bun: {}'.format(
             ctx.label,
             ctx.attr.entry,
-            _name_version(root),
+            name_version(root),
             ctx.attr.path,
             reason,
         ))
@@ -627,8 +381,8 @@ def _bun_run_impl(ctx, mode):
         # The entry point is a file of the package's store entry.
         _, instance = _bin_record(ctx)
         config["bunfig"] = _rlocation_path(ctx.file._bunfig)
-        config["entry_point"] = _rlocation_path(packages.stores[_key(instance)]) + "/" + ctx.attr.path
-        config["entry_point_tree"] = ".store/{}/node_modules/{}/{}".format(_store_path(instance), instance.package, ctx.attr.path)
+        config["entry_point"] = _rlocation_path(packages.stores[store_key(instance)]) + "/" + ctx.attr.path
+        config["entry_point_tree"] = ".store/{}/node_modules/{}/{}".format(store_path(instance), instance.package, ctx.attr.path)
     elif mode == "binary":
         config["bunfig"] = _rlocation_path(ctx.file._bunfig)
         config["entry_point"] = main_copies[0]
