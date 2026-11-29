@@ -634,48 +634,48 @@ map for `linked` and `external`; every file Bun writes in directory mode is in t
 
 ### Tests for User Story 2 (write first, see them fail) ⚠️
 
-- [ ] T033 [P] [US2] `bun/tests/build/fixtures/formats/`: one `main.ts` (imports `bundle-esm`,
+- [X] T033 [P] [US2] `bun/tests/build/fixtures/formats/`: one `main.ts` (imports `bundle-esm`,
   `bundle-cjs` and a local module) and nine file-mode targets `<target>_<format>` for `target` in
   `browser`, `bun`, `node` and `format` in `esm`, `cjs`, `iife` (FR-010, US2-1)
-- [ ] T034 [P] [US2] `bun/tests/build/fixtures/minify/`: one `main.ts` with long names, a temporary
+- [X] T034 [P] [US2] `bun/tests/build/fixtures/minify/`: one `main.ts` with long names, a temporary
   and a dead branch; file-mode targets `plain`, `minify`, `whitespace`, `syntax`, `identifiers`,
   `whitespace_syntax`, `whitespace_identifiers`, `syntax_identifiers`,
   `whitespace_syntax_identifiers` (FR-011, US2-2)
-- [ ] T035 [P] [US2] `bun/tests/build/fixtures/sourcemap/`: `main.ts` importing `./sub/b.ts`;
+- [X] T035 [P] [US2] `bun/tests/build/fixtures/sourcemap/`: `main.ts` importing `./sub/b.ts`;
   file-mode targets `file_none`, `file_linked`, `file_external`, `file_inline` and
   `file_linked_public` (`sourcemap = "linked"`, `public_path = "https://cdn.example/"`), the
   `linked` and `external` ones declaring `<name>.js.map`; directory-mode targets `dir_none`,
   `dir_linked`, `dir_external`, `dir_inline` and `dir_linked_public` (`output_dir = True`) (FR-012,
   FR-017, US2-3; research R5, G2)
-- [ ] T036 [P] [US2] `bun/tests/build/fixtures/splitting/`: `a.ts` and `b.ts` sharing `shared.ts`,
+- [X] T036 [P] [US2] `bun/tests/build/fixtures/splitting/`: `a.ts` and `b.ts` sharing `shared.ts`,
   `a.ts` importing `./lazy.ts` dynamically; target `split` with `entry_points` both and `splitting =
   True` (FR-013, US2-4); and in `bun/tests/build/fixtures/mode/BUILD.bazel` the target
   `entry_splitting` (`entry_point = "main.ts"`, `splitting = True`), a directory (research R5)
-- [ ] T037 [P] [US2] Add to `bun/tests/build/fixtures/assets/`, which T020 created with `css_file`
+- [X] T037 [P] [US2] Add to `bun/tests/build/fixtures/assets/`, which T020 created with `css_file`
   (US2-5; research E13, E25, E45, E53): directory mode `assets_dir` (`output_dir = True`; the entry
   imports `style.css`, a valid `logo.png` and `notes.txt` with `loader = {".txt": "file"}`),
   `native_bun` and `native_node` (`output_dir = True`, `target` `bun` and `node`; the entry imports
   `mod.wasm` and requires `addon.node`, a few arbitrary bytes each, never loaded); file mode
   `css_file_linked` (`css_file`'s entry with `output_css = True` and `sourcemap = "linked"`; outputs
   `css_file_linked.js`, `css_file_linked.css` and `css_file_linked.js.map`)
-- [ ] T038 [P] [US2] `bun/tests/build/fixtures/external/`: `main.ts` importing `bundle-esm` and
+- [X] T038 [P] [US2] `bun/tests/build/fixtures/external/`: `main.ts` importing `bundle-esm` and
   `bundle-cjs` and printing `external: hello world 4`; file-mode targets `external_exact`
   (`external = ["bundle-cjs"]`), `external_wildcard` (`external = ["bundle-*"]`),
   `packages_external` (`packages = "external"`) and `packages_bundle` (`packages = "bundle"`)
   (FR-014, US2-6); `bun_binary` targets `run_external` (`entry_point = ":packages_external"`, `deps`
   the hub's `bundle-esm` and `bundle-cjs`) and `run_external_nodeps` (no `deps`)
-- [ ] T039 [P] [US2] `bun/tests/build/fixtures/define/` (FR-015, US2-7; spec Edge Cases):
+- [X] T039 [P] [US2] `bun/tests/build/fixtures/define/` (FR-015, US2-7; spec Edge Cases):
   directory-mode targets with `entry_points = ["main.ts", "other.ts"]`: `define_a` and `define_b`
   with `define = {"A": "\"x\"", "nested.flag": "true"}` written in opposite key orders, `loader_a`
   and `loader_b` with `loader = {".data": "text", ".cfg": "json"}` in opposite orders (the entries
   import `x.data` and `y.cfg`), and `define_not_json` with `define = {"A": "not json", "B":
   "foo.bar"}` (E24: inlined as a string and as an expression)
-- [ ] T040 [P] [US2] `bun/tests/build/fixtures/naming/` (FR-016, FR-017, US2-8; research E16, E61):
+- [X] T040 [P] [US2] `bun/tests/build/fixtures/naming/` (FR-016, FR-017, US2-8; research E16, E61):
   directory-mode target `templates` with `entry_points` in two directories, `splitting = True`, an
   imported PNG, `entry_naming = "[dir]/e-[name]-[hash].[ext]"`, `chunk_naming =
   "c-[name]-[hash].[ext]"`, `asset_naming = "a/[name]-[hash].[ext]"` and `public_path =
   "https://cdn.example/"`
-- [ ] T041 [P] [US2] `bun/tests/build/fixtures/loaders/` (FR-015, FR-041; research R6, E28, E40,
+- [X] T041 [P] [US2] `bun/tests/build/fixtures/loaders/` (FR-015, FR-041; research R6, E28, E40,
   E41, E43), each target importing a non-empty file in the usage bun.com/docs/bundler/loaders
   documents: by default extension in file mode `loader_js` (`data.mjs`), `loader_jsx`, `loader_ts`,
   `loader_tsx` (`jsx` and `tsx` with `packages = "external"`, E27), `loader_json`, `loader_jsonc`
@@ -692,7 +692,7 @@ map for `linked` and `external`; every file Bun writes in directory mode is in t
   extensions `mapped_<loader>` with `loader = {".x<loader>": "<loader>"}` for `js`, `jsx`, `ts`,
   `tsx`, `json`, `toml`, `yaml`, `xml`, `text` (file mode) and `css`, `file`, `napi`, `html`
   (directory mode), and none for `jsonc`, `sqlite`, `.json5`, `.md` and `.markdown` (research R6)
-- [ ] T042 [P] [US2] `bun/tests/build/fixtures/env/` (FR-018; research R8, R15, LD-2): `main.ts`
+- [X] T042 [P] [US2] `bun/tests/build/fixtures/env/` (FR-018; research R8, R15, LD-2): `main.ts`
   reading `process.env.PUBLIC_A`, `PUBLIC_B`, `PUBLIC_URL` and `OTHER`; `env = {"PUBLIC_A":
   <a value holding ", a newline and é>, "PUBLIC_B": "b", "PUBLIC_URL": "https://api.example",
   "PUBLIC_UNUSED": "u", "OTHER": "o"}` (`PUBLIC_UNUSED` read by no source); file-mode targets
@@ -700,7 +700,7 @@ map for `linked` and `external`; every file Bun writes in directory mode is in t
   `url_a` and `url_b`, directory-mode targets (`entry_points = ["main.ts"]`, so that their requests'
   `arguments` hold no target name), `env_mode = "PUBLIC_*"`, the same `env` but for the value of
   `PUBLIC_URL`
-- [ ] T043 [US2] After T033–T042: add their rows (and `mode:entry_splitting`) to
+- [X] T043 [US2] After T033–T042: add their rows (and `mode:entry_splitting`) to
   `bun/tests/build/fixtures.ts` and their targets to `oracle_test`'s `data` in
   `bun/tests/build/BUILD.bazel`; the `env` rows give the oracle Bun's own `--env=<mode>` (nothing
   for `env_unset`) and an environment holding exactly the declared variables that mode selects,
@@ -715,7 +715,7 @@ map for `linked` and `external`; every file Bun writes in directory mode is in t
   writes (data-model.md `sourcemap` row); `run_external`, printing `external: hello world 4`; and
   `run_external_nodeps`, exiting non-zero with an error naming `bundle-esm` (contract "Documentation
   obligations"). Run `oracle_test` and `consumers_test`; record red (unknown attributes)
-- [ ] T044 [P] [US2] Add to `bun/tests/build/build_test.bzl` and `bun/tests/build/cases/`
+- [X] T044 [P] [US2] Add to `bun/tests/build/build_test.bzl` and `bun/tests/build/cases/`
   (FR-015, FR-016, FR-018; research R6–R8): in file mode each of `entry_naming`, `chunk_naming`
   and `asset_naming` fails naming the attribute and saying that directory mode accepts it; in
   directory mode each template `/x/[name].[ext]`, `C:/x/[name].[ext]` and `../[name].[ext]` fails
@@ -733,7 +733,7 @@ map for `linked` and `external`; every file Bun writes in directory mode is in t
   `--define=process.env.PUBLIC_URL=<JSON>` (FR-018); a `bun_binary` whose `entry_point` is
   `//bun/tests/build/fixtures/sourcemap:file_linked` (two files) fails with `_check_entry_point`'s
   message. Record red
-- [ ] T045 [P] [US2] Add the package `bun/tests/integration/workspaces/build_failures/opts/`, apart
+- [X] T045 [P] [US2] Add the package `bun/tests/integration/workspaces/build_failures/opts/`, apart
   from `app/`, so that its load error before T046 leaves T028's checks of `app/` green (thirteenth
   analysis, finding I3), and add `.../build_failures/opts` to `--deleted_packages` in `.bazelrc`;
   add to `opts/` and to `bun/tests/integration/build_failures.test.ts` (US2-5, US2-9; research R5,
@@ -769,7 +769,7 @@ map for `linked` and `external`; every file Bun writes in directory mode is in t
 
 ### Implementation for User Story 2
 
-- [ ] T046 [US2] In `bun/private/build.bzl` add the attributes and flags of data-model.md
+- [X] T046 [US2] In `bun/private/build.bzl` add the attributes and flags of data-model.md
   "`bun_build` attributes" (`target`, `format`, `minify`, `minify_whitespace`, `minify_syntax`,
   `minify_identifiers`, `sourcemap`, `splitting`, `external` sorted and de-duplicated, `packages`,
   `define` and `loader` sorted by key, `entry_naming`, `chunk_naming`, `asset_naming`,
@@ -779,7 +779,7 @@ map for `linked` and `external`; every file Bun writes in directory mode is in t
   `external` declare `<name>.js.map`, added to `outputs`; the naming templates fail in file mode;
   R7's path checks on the templates; R6's checks on `define` and `loader` keys and the six rejected
   `loader` values with their bun.com pages, as T044 states
-- [ ] T047 [US2] In `bun/private/build.bzl` add `env` (`string_dict`, as `env` of `bun_binary` and
+- [X] T047 [US2] In `bun/private/build.bzl` add `env` (`string_dict`, as `env` of `bun_binary` and
   `bun_test`) and `env_mode` (research R8): an `env` name that is not a JavaScript identifier and an
   `env_mode` other than `inline`, `<PREFIX>*` (non-empty prefix) and `disable` fail analysis, and
   `env_mode = "*"` fails saying to use `env_mode = "inline"`; the names `env_mode` selects (all for
@@ -787,7 +787,7 @@ map for `linked` and `external`; every file Bun writes in directory mode is in t
   `--define=process.env.<NAME>=<json.encode(value)>`, sorted by name; `--env` is never passed; a
   `define` key `process.env.<NAME>` for a selected name fails analysis naming `define`, `env` and the
   key
-- [ ] T048 [US2] Green: `bazel test //bun/tests/build:oracle_test //bun/tests/build:build_test
+- [X] T048 [US2] Green: `bazel test //bun/tests/build:oracle_test //bun/tests/build:build_test
   //bun/tests/build:consumers_test //bun/tests/integration:build_failures_test`, and `bazel run
   //bun/tests/build/fixtures/external:run_external`; record each; commit as
   `feat: add the bundling options of bun_build (US2)`

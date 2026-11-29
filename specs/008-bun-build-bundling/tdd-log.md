@@ -54,3 +54,8 @@ missing `load`) does not count: the test is fixed and run again.
 | T043 | `//bun/tests/build:consumers_test` (`file_linked`'s map, `run_external`, `run_external_nodeps`) | `bazel test //bun/tests/build:consumers_test` | linux-x64 (WSL2) | red | `//bun/tests/build/fixtures/external:external_exact: no such attribute 'external' in 'bun_build' rule` |
 | T044 | `//bun/tests/build:build_test` (US2 cases) | `bazel test //bun/tests/build:build_test` | linux-x64 (WSL2) | red | `//bun/tests/build/fixtures/env:url_a: no such attribute 'env_mode' in 'bun_build' rule`; the `cases` package: `no such attribute 'entry_naming' in 'bun_build' rule` |
 | T045 | `//bun/tests/integration:build_failures_test` (`opts/`, `values/`) | `bazel test //bun/tests/integration:build_failures_test` | linux-x64 (WSL2) | red | 17 pass (T028's `app/`), 19 fail: `//opts:html_bun: no such attribute 'target' in 'bun_build' rule` |
+| T048 | `//bun/tests/build:oracle_test` | `bazel test //bun/tests/build:oracle_test` | linux-x64 (WSL2) | green | 99 pass, 0 fail (every US1 and US2 row and the `naming:templates` assertion) |
+| T048 | `//bun/tests/build:build_test` | `bazel test //bun/tests/build:build_test` | linux-x64 (WSL2) | green | `Executed 30 out of 49 tests: 49 tests pass.` |
+| T048 | `//bun/tests/build:consumers_test` | `bazel test //bun/tests/build:consumers_test` | linux-x64 (WSL2) | green | 6 pass |
+| T048 | `//bun/tests/integration:build_failures_test` | `bazel test //bun/tests/integration:build_failures_test` | linux-x64 (WSL2) | green | 36 pass, 0 fail |
+| T048 | `//bun/tests/build/fixtures/external:run_external` | `bazel run //bun/tests/build/fixtures/external:run_external` | linux-x64 (WSL2) | green | `external: hello world 4` |
