@@ -23,6 +23,8 @@ export interface Fixture {
   options: string[];
   /** The oracle's environment (the env group passes Bun's own `--env` with these, research R15). */
   env?: Record<string, string>;
+  /** An OS (`process.platform`) where the target is incompatible and the row is skipped. */
+  skipOn?: string;
 }
 
 /** Declared files of the fixture tree, by path relative to FIXTURES. */
@@ -226,6 +228,10 @@ const DEFINE: Fixture[] = [
   directory("define:loader_b", DEFINE_FILES, DEFINE_ENTRIES, ["--loader=.cfg:json", "--loader=.data:text"]),
   // Values that are not JSON (research E24).
   directory("define:define_not_json", DEFINE_FILES, DEFINE_ENTRIES, ["--define=A=not json", "--define=B=foo.bar"]),
+  // A JSON string literal of 30,000 characters, and of 33,000, over Windows' command-line limit
+  // (research R13): the rule passes it whole on Linux and macOS.
+  directory("define:define_30000", DEFINE_FILES, DEFINE_ENTRIES, [`--define=A="${"a".repeat(29998)}"`]),
+  { ...directory("define:define_33000", DEFINE_FILES, DEFINE_ENTRIES, [`--define=A="${"a".repeat(32998)}"`]), skipOn: "win32" },
 ];
 
 const NAMING: Fixture[] = [

@@ -81,3 +81,6 @@ missing `load`) does not count: the test is fixed and run again.
 | T069 | `//bun/tests/build:build_test`, `//bun/tests/build:driver_test` | `bazel test //bun/tests/build:build_test //bun/tests/build:driver_test` | linux-x64 (WSL2) | green | `Executed 44 out of 93 tests: 93 tests pass.` |
 | T069 | `build_hermetic_test`, `build_reproducible_test`, `build_failures_test` | `bazel test ...` | linux-x64 (WSL2) | green | 21, 4 and 50 pass |
 | T069 | `//bun/tests/build/fixtures/compile:hello` | `bazel run //bun/tests/build/fixtures/compile:hello -- a b`; `... -- --exit=3` | linux-x64 (WSL2) | green | first line `a,b`; exit status 3 |
+| T070 | `//bun/tests/build:driver_test` (`checkCommandLine`) | `bazel test //bun/tests/build:driver_test` | linux-x64 (WSL2) | red | 5 fail: `driver.checkCommandLine is not a function` |
+| T070 | `//bun/tests/build:oracle_test` (`define:define_30000`, `define:define_33000`) | `bazel test //bun/tests/build:oracle_test` | linux-x64 (WSL2) | green with its reason | FR-040's second exception (research R15): they need US2's `define`, and T030's driver already passes the command line whole on Linux and macOS |
+| T070 | `//bun/tests/integration:build_failures_test` (`long_define`) | `bazel test //bun/tests/integration:build_failures_test` | linux-x64 (WSL2) | skipped | runs on Windows only; the Windows CI jobs record it (T079) |

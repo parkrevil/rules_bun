@@ -166,7 +166,11 @@ bun_test(
         "{}/{}:files".format(_FIXTURES, group)
         for group in _US2_TARGETS.keys()
         if group != "mode"
-    ],
+    ] + [_FIXTURES + "/define:define_30000"] + select({
+        # Over Windows' command-line limit; incompatible there (research R13).
+        "@platforms//os:windows": [],
+        "//conditions:default": [_FIXTURES + "/define:define_33000"],
+    }),
     deps = [
         ":fixtures",
         "//bun/tests/build/support:oracle_build",
