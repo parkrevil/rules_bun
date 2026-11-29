@@ -1,0 +1,20 @@
+load("//bun:defs.bzl", "bun_build")
+
+package(default_visibility = ["//bun/tests:__subpackages__"])
+
+bun_build(
+    name = "templates",
+    srcs = [
+        "logo.png",
+        "shared.ts",
+    ],
+    asset_naming = "a/[name]-[hash].[ext]",
+    chunk_naming = "c-[name]-[hash].[ext]",
+    entry_naming = "[dir]/e-[name]-[hash].[ext]",
+    entry_points = [
+        "pages/home.ts",
+        "admin/panel.ts",
+    ],
+    public_path = "https://cdn.example/",
+    splitting = True,
+)
