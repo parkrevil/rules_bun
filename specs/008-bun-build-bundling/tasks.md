@@ -1532,3 +1532,10 @@ Task: "T042 bun/tests/build/fixtures/env/: inline, PUBLIC_*, disable, unset, and
 - Pushing and the PR (T079, T080) wait for the user's approval.
 - The documentation claims only platforms whose CI jobs passed (constitution II), and network denial
   only on Linux and macOS (research R14).
+
+---
+
+## Phase 11: Convergence
+
+- [X] T081 In `bun/private/build.bzl`, extend the "**Out of scope.**" paragraph of the `doc` of both `bun_build` and `bun_compile` with the other `bun build` options that spec.md's Assumptions puts out of scope and the rules do not accept (FR-019): `--watch`, `--app`, `--no-bundle`, `--metafile`, `--banner`, `--footer`, `--drop`, `--conditions`, `--keep-names`, `--css-chunking`, `--check`, the JSX and React options, and `bun compile` (`--aot`), keeping the FR-035 options already listed; do this before T079's push per FR-051 and contracts/public-api.md "Documentation obligations" (partial)
+- [X] T082 In `bun/private/build.bzl`, reword the "**Run time.**" paragraph of `bun_compile`'s `doc` so that `exec_argv` is no longer among the attributes "documented only as the flag each passes": it reaches the program as `process.execArgv`, as its attribute `doc` states and `compile:run_test` checks, while `autoload_tsconfig`, `autoload_package_json` and `jit_policy` stay described only as their flags (FR-031); then run `bazel run //:gazelle`, `prek run --all-files`, `bazel test //...` in the root and in `e2e/smoke/`, record the result in `tdd-log.md`, and commit T081 and T082 as `docs: complete the out-of-scope options and the run-time paragraph (FR-051)` per US4-8 and contracts/public-api.md "Documentation obligations" (contradicts)
