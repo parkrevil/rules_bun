@@ -59,3 +59,12 @@ bun_build(
     minify_syntax = True,
     minify_whitespace = True,
 )
+
+# The group's files, which oracle_test copies into its oracle run.
+filegroup(
+    name = "files",
+    srcs = glob(
+        ["**"],
+        exclude = ["BUILD.bazel"],
+    ),
+)

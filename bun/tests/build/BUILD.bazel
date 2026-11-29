@@ -8,6 +8,105 @@ load(":build_test.bzl", "build_test_suite")
 
 _FIXTURES = "//bun/tests/build/fixtures"
 
+# The fixture targets of US2 (FR-010–FR-018) that oracle_test compares, by group.
+_US2_TARGETS = {
+    "assets": [
+        "assets_dir",
+        "css_file_linked",
+        "native_bun",
+        "native_node",
+    ],
+    "define": [
+        "define_a",
+        "define_b",
+        "define_not_json",
+        "loader_a",
+        "loader_b",
+    ],
+    "env": [
+        "env_disable",
+        "env_inline",
+        "env_prefix",
+        "env_unset",
+        "url_a",
+        "url_b",
+    ],
+    "external": [
+        "external_exact",
+        "external_wildcard",
+        "packages_bundle",
+        "packages_external",
+    ],
+    "formats": [t + "_" + f for t in [
+        "browser",
+        "bun",
+        "node",
+    ] for f in [
+        "esm",
+        "cjs",
+        "iife",
+    ]],
+    "loaders": ["loader_" + n for n in [
+        "js",
+        "jsx",
+        "ts",
+        "tsx",
+        "json",
+        "jsonc",
+        "toml",
+        "yaml",
+        "xml",
+        "text",
+        "json5",
+        "md",
+        "markdown",
+        "css",
+        "file",
+        "napi",
+        "html",
+        "sqlite",
+        "sqlite_embed",
+    ]] + ["mapped_" + n for n in [
+        "js",
+        "jsx",
+        "ts",
+        "tsx",
+        "json",
+        "toml",
+        "yaml",
+        "xml",
+        "text",
+        "css",
+        "file",
+        "napi",
+        "html",
+    ]],
+    "minify": [
+        "plain",
+        "minify",
+        "whitespace",
+        "syntax",
+        "identifiers",
+        "whitespace_syntax",
+        "whitespace_identifiers",
+        "syntax_identifiers",
+        "whitespace_syntax_identifiers",
+    ],
+    "mode": ["entry_splitting"],
+    "naming": ["templates"],
+    "sourcemap": [m + "_" + v for m in [
+        "file",
+        "dir",
+    ] for v in [
+        "none",
+        "linked",
+        "external",
+        "inline",
+        "linked_public",
+    ]],
+    "splitting": ["split"],
+}
+
 bun_library(
     name = "fixtures",
     srcs = ["fixtures.ts"],
@@ -59,6 +158,14 @@ bun_test(
         _FIXTURES + "/package_json:package.json",
         _FIXTURES + "/package_json:side.ts",
         _FIXTURES + "/package_json:undeclared",
+    ] + [
+        "{}/{}:{}".format(_FIXTURES, group, target)
+        for group, targets in _US2_TARGETS.items()
+        for target in targets
+    ] + [
+        "{}/{}:files".format(_FIXTURES, group)
+        for group in _US2_TARGETS.keys()
+        if group != "mode"
     ],
     deps = [
         ":fixtures",
@@ -82,6 +189,9 @@ bun_test(
         ":basic_both_configs",
         _FIXTURES + "/basic:bundle",
         _FIXTURES + "/basic:serve",
+        _FIXTURES + "/external:run_external",
+        _FIXTURES + "/external:run_external_nodeps",
+        _FIXTURES + "/sourcemap:file_linked",
     ],
     deps = ["//bun/tests/support:spawn"],
 )

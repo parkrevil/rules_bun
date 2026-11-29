@@ -28,3 +28,29 @@ test("the bundle built in the target and the exec configuration lies at two path
     expect(bundle.greeting(), config).toBe("hello world 4");
   }
 });
+
+test("a file-mode linked map lies beside its bundle, with the sources the oracle writes", async () => {
+  const dir = join(import.meta.dir, "fixtures", "sourcemap");
+  const bundle = readFileSync(join(dir, "file_linked.js"), "utf8");
+  expect(bundle.trimEnd().split("\n").pop()).toBe("//# sourceMappingURL=file_linked.js.map");
+  const map = JSON.parse(readFileSync(join(dir, "file_linked.js.map"), "utf8")) as { sources: string[] };
+  // Relative to the output directory <bin dir>/<package>, as the oracle writes them (data-model.md,
+  // sourcemap row; research E64): no absolute path, one source per declared module.
+  expect(map.sources.every((source) => source.startsWith("../"))).toBe(true);
+  expect(map.sources.map((source) => source.replace(/^(\.\.\/)+/, "")).sort()).toEqual([
+    "bun/tests/build/fixtures/sourcemap/main.ts",
+    "bun/tests/build/fixtures/sourcemap/sub/b.ts",
+  ]);
+});
+
+test("a bundle with external packages runs with the packages in deps", async () => {
+  const result = await spawnTarget("_main/bun/tests/build/fixtures/external/run_external");
+  expect(result.exitCode, result.stderr).toBe(0);
+  expect(result.stdout).toBe("external: hello world 4\n");
+});
+
+test("a bundle with external packages fails without them, naming the package", async () => {
+  const result = await spawnTarget("_main/bun/tests/build/fixtures/external/run_external_nodeps");
+  expect(result.exitCode).not.toBe(0);
+  expect(result.stdout + result.stderr).toContain("bundle-esm");
+});

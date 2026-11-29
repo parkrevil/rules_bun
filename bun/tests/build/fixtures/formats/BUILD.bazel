@@ -25,3 +25,12 @@ package(default_visibility = ["//bun/tests:__subpackages__"])
         "iife",
     ]
 ]
+
+# The group's files, which oracle_test copies into its oracle run.
+filegroup(
+    name = "files",
+    srcs = glob(
+        ["**"],
+        exclude = ["BUILD.bazel"],
+    ),
+)

@@ -137,3 +137,184 @@ export const ROWS: Fixture[] = [
     options: [],
   },
 ];
+
+// US2: the bundling options (FR-010–FR-018), each value of each option as data-model.md's
+// "Passed as" column writes it.
+
+function file(target: string, paths: string[], entry: string, options: string[], outputs?: string[]): Fixture {
+  return { target, mode: "file", files: files(...paths), entries: entries(entry), options, outputs };
+}
+
+function directory(target: string, paths: string[], entryPaths: string[], options: string[], env?: Record<string, string>): Fixture {
+  return { target, mode: "directory", files: files(...paths), entries: entries(...entryPaths), options, env };
+}
+
+const FORMATS: Fixture[] = ["browser", "bun", "node"].flatMap((target) =>
+  ["esm", "cjs", "iife"].map((format) =>
+    file(`formats:${target}_${format}`, ["formats/main.ts", "formats/local.ts"], "formats/main.ts", [
+      `--target=${target}`,
+      `--format=${format}`,
+    ]),
+  ),
+);
+
+const MINIFY_FLAGS: Record<string, string[]> = {
+  plain: [],
+  minify: ["--minify"],
+  whitespace: ["--minify-whitespace"],
+  syntax: ["--minify-syntax"],
+  identifiers: ["--minify-identifiers"],
+  whitespace_syntax: ["--minify-whitespace", "--minify-syntax"],
+  whitespace_identifiers: ["--minify-whitespace", "--minify-identifiers"],
+  syntax_identifiers: ["--minify-syntax", "--minify-identifiers"],
+  whitespace_syntax_identifiers: ["--minify-whitespace", "--minify-syntax", "--minify-identifiers"],
+};
+const MINIFY: Fixture[] = Object.entries(MINIFY_FLAGS).map(([name, flags]) =>
+  file(`minify:${name}`, ["minify/main.ts"], "minify/main.ts", flags),
+);
+
+const SOURCEMAP_FILES = ["sourcemap/main.ts", "sourcemap/sub/b.ts"];
+const PUBLIC_PATH = "--public-path=https://cdn.example/";
+const SOURCEMAP: Fixture[] = [
+  file("sourcemap:file_none", SOURCEMAP_FILES, "sourcemap/main.ts", ["--sourcemap=none"]),
+  file("sourcemap:file_linked", SOURCEMAP_FILES, "sourcemap/main.ts", ["--sourcemap=linked"], [".js", ".js.map"]),
+  file("sourcemap:file_external", SOURCEMAP_FILES, "sourcemap/main.ts", ["--sourcemap=external"], [".js", ".js.map"]),
+  file("sourcemap:file_inline", SOURCEMAP_FILES, "sourcemap/main.ts", ["--sourcemap=inline"]),
+  file("sourcemap:file_linked_public", SOURCEMAP_FILES, "sourcemap/main.ts", ["--sourcemap=linked", PUBLIC_PATH], [".js", ".js.map"]),
+  directory("sourcemap:dir_none", SOURCEMAP_FILES, ["sourcemap/main.ts"], ["--sourcemap=none"]),
+  directory("sourcemap:dir_linked", SOURCEMAP_FILES, ["sourcemap/main.ts"], ["--sourcemap=linked"]),
+  directory("sourcemap:dir_external", SOURCEMAP_FILES, ["sourcemap/main.ts"], ["--sourcemap=external"]),
+  directory("sourcemap:dir_inline", SOURCEMAP_FILES, ["sourcemap/main.ts"], ["--sourcemap=inline"]),
+  directory("sourcemap:dir_linked_public", SOURCEMAP_FILES, ["sourcemap/main.ts"], ["--sourcemap=linked", PUBLIC_PATH]),
+];
+
+const SPLITTING: Fixture[] = [
+  directory(
+    "splitting:split",
+    ["splitting/a.ts", "splitting/b.ts", "splitting/shared.ts", "splitting/lazy.ts"],
+    ["splitting/a.ts", "splitting/b.ts"],
+    ["--splitting"],
+  ),
+  directory("mode:entry_splitting", ["mode/main.ts"], ["mode/main.ts"], ["--splitting"]),
+];
+
+const ASSETS: Fixture[] = [
+  directory(
+    "assets:assets_dir",
+    ["assets/assets.ts", "assets/logo.png", "assets/notes.txt", "assets/style.css"],
+    ["assets/assets.ts"],
+    ["--loader=.txt:file"],
+  ),
+  directory("assets:native_bun", ["assets/native.ts", "assets/addon.node", "assets/mod.wasm"], ["assets/native.ts"], ["--target=bun"]),
+  directory("assets:native_node", ["assets/native.ts", "assets/addon.node", "assets/mod.wasm"], ["assets/native.ts"], ["--target=node"]),
+  file("assets:css_file_linked", ["assets/css.ts", "assets/style.css"], "assets/css.ts", ["--sourcemap=linked"], [".js", ".css", ".js.map"]),
+];
+
+const EXTERNAL: Fixture[] = [
+  file("external:external_exact", ["external/main.ts"], "external/main.ts", ["--external=bundle-cjs"]),
+  file("external:external_wildcard", ["external/main.ts"], "external/main.ts", ["--external=bundle-*"]),
+  file("external:packages_external", ["external/main.ts"], "external/main.ts", ["--packages=external"]),
+  file("external:packages_bundle", ["external/main.ts"], "external/main.ts", ["--packages=bundle"]),
+];
+
+const DEFINE_FILES = ["define/main.ts", "define/other.ts", "define/x.data", "define/y.cfg"];
+const DEFINE_ENTRIES = ["define/main.ts", "define/other.ts"];
+const DEFINE: Fixture[] = [
+  directory("define:define_a", DEFINE_FILES, DEFINE_ENTRIES, ['--define=A="x"', "--define=nested.flag=true"]),
+  directory("define:define_b", DEFINE_FILES, DEFINE_ENTRIES, ['--define=A="x"', "--define=nested.flag=true"]),
+  directory("define:loader_a", DEFINE_FILES, DEFINE_ENTRIES, ["--loader=.cfg:json", "--loader=.data:text"]),
+  directory("define:loader_b", DEFINE_FILES, DEFINE_ENTRIES, ["--loader=.cfg:json", "--loader=.data:text"]),
+  // Values that are not JSON (research E24).
+  directory("define:define_not_json", DEFINE_FILES, DEFINE_ENTRIES, ["--define=A=not json", "--define=B=foo.bar"]),
+];
+
+const NAMING: Fixture[] = [
+  directory(
+    "naming:templates",
+    ["naming/pages/home.ts", "naming/admin/panel.ts", "naming/shared.ts", "naming/logo.png"],
+    ["naming/pages/home.ts", "naming/admin/panel.ts"],
+    [
+      "--splitting",
+      "--entry-naming=[dir]/e-[name]-[hash].[ext]",
+      "--chunk-naming=c-[name]-[hash].[ext]",
+      "--asset-naming=a/[name]-[hash].[ext]",
+      PUBLIC_PATH,
+    ],
+  ),
+];
+
+// Loaders in the usage bun.com/docs/bundler/loaders documents (research R6, E28, E41, E43):
+// name, imported files, file or directory mode, further flags.
+const LOADER_TABLE: [string, string[], "file" | "directory", string[]][] = [
+  ["js", ["data.mjs"], "file", []],
+  ["jsx", ["data.jsx"], "file", ["--packages=external"]],
+  ["ts", ["data.ts"], "file", []],
+  ["tsx", ["data.tsx"], "file", ["--packages=external"]],
+  ["json", ["data.json"], "file", []],
+  ["jsonc", ["data.jsonc"], "file", []],
+  ["toml", ["data.toml"], "file", []],
+  ["yaml", ["data.yaml"], "file", []],
+  ["xml", ["data.xml"], "file", []],
+  ["text", ["data.txt"], "file", []],
+  ["json5", ["data.json5"], "file", []],
+  ["md", ["data.md"], "file", []],
+  ["markdown", ["data.markdown"], "file", []],
+  ["css", ["style.css"], "directory", []],
+  ["file", ["logo.png"], "directory", []],
+  ["napi", ["addon.node"], "directory", ["--target=bun"]],
+  ["html", ["page.html", "page.ts"], "directory", ["--target=bun"]],
+  ["sqlite", ["my.db"], "file", ["--target=bun"]],
+  ["sqlite_embed", ["my.db"], "directory", ["--target=bun"]],
+];
+// Mapped extensions where the mapping takes effect as documented (none for jsonc, sqlite,
+// .json5, .md and .markdown).
+const MAPPED_TABLE: [string, string[], "file" | "directory", string[]][] = [
+  ["js", ["data.xjs"], "file", []],
+  ["jsx", ["data.xjsx"], "file", ["--packages=external"]],
+  ["ts", ["data.xts"], "file", []],
+  ["tsx", ["data.xtsx"], "file", ["--packages=external"]],
+  ["json", ["data.xjson"], "file", []],
+  ["toml", ["data.xtoml"], "file", []],
+  ["yaml", ["data.xyaml"], "file", []],
+  ["xml", ["data.xxml"], "file", []],
+  ["text", ["data.xtext"], "file", []],
+  ["css", ["style.xcss"], "directory", []],
+  ["file", ["logo.xfile"], "directory", []],
+  ["napi", ["addon.xnapi"], "directory", ["--target=bun"]],
+  ["html", ["page.xhtml", "page.ts"], "directory", ["--target=bun"]],
+];
+
+function loaderRow(target: string, entry: string, imported: string[], mode: "file" | "directory", options: string[]): Fixture {
+  const paths = [entry, ...imported].map((path) => `loaders/${path}`);
+  return mode === "file"
+    ? file(`loaders:${target}`, paths, `loaders/${entry}`, options)
+    : directory(`loaders:${target}`, paths, [`loaders/${entry}`], options);
+}
+
+const LOADERS: Fixture[] = [
+  ...LOADER_TABLE.map(([name, imported, mode, options]) => loaderRow(`loader_${name}`, `use_${name}.ts`, imported, mode, options)),
+  ...MAPPED_TABLE.map(([name, imported, mode, options]) =>
+    loaderRow(`mapped_${name}`, `use_mapped_${name}.ts`, imported, mode, [...options, `--loader=.${imported[0].split(".").pop()}:${name}`]),
+  ),
+];
+
+// env: the oracle passes Bun's own --env=<mode> with exactly the declared variables that mode
+// selects in its environment, never the rule's --define=process.env.… (research R15, LD-2).
+const ENV_ALL: Record<string, string> = {
+  PUBLIC_A: 'say "hi"\né',
+  PUBLIC_B: "b",
+  PUBLIC_URL: "https://api.example",
+  PUBLIC_UNUSED: "u",
+  OTHER: "o",
+};
+const publicOf = (env: Record<string, string>) => Object.fromEntries(Object.entries(env).filter(([name]) => name.startsWith("PUBLIC_")));
+const ENV: Fixture[] = [
+  { ...file("env:env_inline", ["env/main.ts"], "env/main.ts", ["--env=inline"]), env: ENV_ALL },
+  { ...file("env:env_prefix", ["env/main.ts"], "env/main.ts", ["--env=PUBLIC_*"]), env: publicOf(ENV_ALL) },
+  { ...file("env:env_disable", ["env/main.ts"], "env/main.ts", ["--env=disable"]), env: {} },
+  file("env:env_unset", ["env/main.ts"], "env/main.ts", []),
+  directory("env:url_a", ["env/main.ts"], ["env/main.ts"], ["--env=PUBLIC_*"], publicOf({ ...ENV_ALL, PUBLIC_URL: "https://a.example" })),
+  directory("env:url_b", ["env/main.ts"], ["env/main.ts"], ["--env=PUBLIC_*"], publicOf({ ...ENV_ALL, PUBLIC_URL: "https://b.example" })),
+];
+
+ROWS.push(...FORMATS, ...MINIFY, ...SOURCEMAP, ...SPLITTING, ...ASSETS, ...EXTERNAL, ...DEFINE, ...NAMING, ...LOADERS, ...ENV);

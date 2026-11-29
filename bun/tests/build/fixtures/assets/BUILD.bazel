@@ -50,3 +50,12 @@ bun_build(
     output_dir = True,
     target = "node",
 )
+
+# The group's files, which oracle_test copies into its oracle run.
+filegroup(
+    name = "files",
+    srcs = glob(
+        ["**"],
+        exclude = ["BUILD.bazel"],
+    ),
+)

@@ -56,3 +56,12 @@ bun_build(
     ),
     env_mode = "PUBLIC_*",
 )
+
+# The group's files, which oracle_test copies into its oracle run.
+filegroup(
+    name = "files",
+    srcs = glob(
+        ["**"],
+        exclude = ["BUILD.bazel"],
+    ),
+)
