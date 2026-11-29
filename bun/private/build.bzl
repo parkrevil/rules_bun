@@ -538,7 +538,7 @@ The build fails, naming the file or value, when: an ancestor of the private dire
 
 A bundle built with `packages = "external"` needs those packages in the `deps` of whatever runs it.
 
-**Out of scope.** `--bytecode`, `--bytecode-order`, `--asset`, `--windows-*`, `--trim`, `--disallow-code-generation-from-strings` and HTML entry points.
+**Out of scope.** `--watch`, `--app`, `--no-bundle`, `--metafile`, `--banner`, `--footer`, `--drop`, `--conditions`, `--keep-names`, `--css-chunking`, `--check`, the JSX and React options, `bun compile` (`--aot`), `--bytecode`, `--bytecode-order`, `--asset`, `--windows-*`, `--trim`, `--disallow-code-generation-from-strings` and HTML entry points.
 
 **Network.** The action runs on the execution platform's Bun with no network requirement. It was shown to need no network by tests run with network denied in Bazel's Linux and macOS sandboxes; where Bazel has no sandbox that denies the network, only the rules' own checks hold and network denial is unverified.
 """,
@@ -605,7 +605,7 @@ Bun runs in a private directory outside the execution root, holding a regular-fi
 
 **Target platforms.** The target platform must have a `//bun/toolchain:target_type` toolchain and be one of seven, each embedding the matching `--target`: Linux on x86_64 and aarch64, each with glibc (`bun-linux-x64`, `bun-linux-arm64`) or musl (`bun-linux-x64-musl`, `bun-linux-arm64-musl`; `//bun/platforms/libc:musl`), macOS on x86_64 and aarch64 (`bun-darwin-x64`, `bun-darwin-arm64`), and Windows on x86_64 (`bun-windows-x64`). Windows on aarch64 is not supported. This lists the targets the rule accepts, not where its tests ran. Signing a macOS executable is the consumer's step.
 
-**Run time.** The executable reads `.env` and `bunfig.toml` of its working directory unless `autoload_dotenv` or `autoload_bunfig` is `False`. `autoload_tsconfig`, `autoload_package_json`, `exec_argv` and `jit_policy` are documented only as the flag each passes; for `autoload_tsconfig` and `autoload_package_json` no claim is made about their effect at run time.
+**Run time.** The executable reads `.env` and `bunfig.toml` of its working directory unless `autoload_dotenv` or `autoload_bunfig` is `False`. `exec_argv` reaches the program as `process.execArgv`. `autoload_tsconfig`, `autoload_package_json` and `jit_policy` are documented only as the flag each passes, with no claim about their effect at run time.
 
 **Differences from running `bun build --compile` by hand.**
 
@@ -615,7 +615,7 @@ Bun runs in a private directory outside the execution root, holding a regular-fi
 
 **Errors.** Analysis fails naming the target, the attribute and the value for: an `entry_point` that is not exactly one file with one of the extensions `.ts .tsx .mts .cts .js .jsx .mjs .cjs`; an `asset_naming` that is absolute or holds `..`; a `loader` value or key, or a `define` key, the attribute docs reject; an `exec_argv` element that is empty or holds whitespace; a target platform without a `//bun/toolchain:target_type` toolchain, or outside the seven above (each with its own message, also when a toolchain is registered for the platform). Bazel rejects a `sourcemap` value outside the list below when it loads the `BUILD` file. The build fails, naming the file or value, when an ancestor of the private directory holds `node_modules`, `package.json`, `tsconfig.json` or `jsconfig.json`, when Bun fails (its diagnostic is shown, plus a line saying the private root stands for the workspace root), when the executable is missing after Bun succeeds, when the executable holds the private directory's absolute path, or when Bun writes to its install cache. On a Windows execution platform it also fails when Bun's command line exceeds 32,767 characters.
 
-**Out of scope.** `--bytecode`, `--bytecode-order`, `--asset`, `--windows-*`, `--trim`, `--disallow-code-generation-from-strings`, HTML entry points and `bun-windows-arm64`.
+**Out of scope.** `--watch`, `--app`, `--no-bundle`, `--metafile`, `--banner`, `--footer`, `--drop`, `--conditions`, `--keep-names`, `--css-chunking`, `--check`, the JSX and React options, `bun compile` (`--aot`), `--bytecode`, `--bytecode-order`, `--asset`, `--windows-*`, `--trim`, `--disallow-code-generation-from-strings`, HTML entry points and `bun-windows-arm64`.
 
 **Network.** The action runs on the execution platform's Bun with no network requirement. It was shown to need no network by tests run with network denied in Bazel's Linux and macOS sandboxes; where Bazel has no sandbox that denies the network, only the rules' own checks hold and network denial is unverified.
 """,
