@@ -1337,7 +1337,7 @@ confirms them and names the platforms the documentation may claim.
 **Purpose**: documentation (FR-051), the public surface (FR-050, SC-008), the reliance check
 (US6-3), the gates, CI on every job (US5, FR-022's evidence), the PR.
 
-- [ ] T075 [P] Write the `doc` of `bun_build` and `bun_compile` and every attribute's `doc` in
+- [X] T075 [P] Write the `doc` of `bun_build` and `bun_compile` and every attribute's `doc` in
   `bun/private/build.bzl` per contracts/public-api.md "Documentation obligations", every item it
   lists, each claim tied to the test the contract names, and made in a rule's `doc` only where the
   contract names a test of that rule (constitution II): for `bun_compile`, the claims on declared
@@ -1353,9 +1353,9 @@ confirms them and names the platforms the documentation may claim.
   `bun_library`'s doc in `bun/private/library.bzl`): no text says that every directory in `data`
   fails analysis; they state what T023 tests, that a checked-in directory is not supported and its
   files are passed with `glob`; `bun_binary`'s `entry_point` doc is unchanged (research R5)
-- [ ] T076 [P] In `bun/defs.bzl` add `bun_build` and `bun_compile` to the module docstring with the
+- [X] T076 [P] In `bun/defs.bzl` add `bun_build` and `bun_compile` to the module docstring with the
   example of contracts/public-api.md "New symbols"
-- [ ] T077 Public surface (FR-019, FR-050, SC-008): `git diff main -- bun/defs.bzl
+- [X] T077 Public surface (FR-019, FR-050, SC-008): `git diff main -- bun/defs.bzl
   bun/extensions.bzl bun/toolchain bun/platforms` shows only additions; `git diff main --
   bun/private/run.bzl bun/private/library.bzl` removes no attribute of `bun_binary`, `bun_test` or
   `bun_library` and changes no `default` or `mandatory`, their attributes changing only in `doc =`
@@ -1370,7 +1370,7 @@ confirms them and names the platforms the documentation may claim.
   in `bun/private/build.bzl`, apart from `_driver` and `_bunfig`, are exactly the rows of
   data-model.md's two attribute tables, so no other option, a free-form argument list among them, is
   accepted; a difference: stop and report; record
-- [ ] T078 Compare research Part 5 with the final `bun/private/build.bzl` and
+- [X] T078 Compare research Part 5 with the final `bun/private/build.bzl` and
   `bun/private/build_driver.js` (US6-3, FR-042): every output name or location they predict at
   analysis time (file mode's `<name>.js`, `<name>.js.map`, `<name>.css`; the executable and its
   `.exe`) and every flag form they pass whose spelling bun.com and `--help` give differently or whose
