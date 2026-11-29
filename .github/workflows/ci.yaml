@@ -42,6 +42,9 @@ jobs:
         run: bazel run //bun/tests/npm/fixtures/jsx:render
       - if: matrix.folder == '.'
         run: bazel run //bun/tests/npm/fixtures/basic:node_modules/single-bin/bin/single-bin -- x
+      # A bun_compile executable for the runner's platform (feature 008 US4-1).
+      - if: matrix.folder == '.'
+        run: bazel run //bun/tests/build/fixtures/compile:hello -- a b
       - if: matrix.folder == 'e2e/smoke'
         run: bazel run //jsx:render
       # The npm extension's repositories, compared across OSes by mod-compare.
