@@ -24,7 +24,7 @@ import {
   symlinkSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 
 /** The line added to Bun's own diagnostics when it fails (contracts/public-api.md "Errors"). */
 const PRIVATE_ROOT_NOTE =
@@ -147,6 +147,64 @@ export function checkFileModeFiles(request, root) {
   throw new Error(`${request.label}: in file mode Bun wrote files the target does not declare: ${extra.join(", ")}; ${reasons.join("; ")}`);
 }
 
+/** The files Bun reads from an ancestor of its working directory (research R4, C-ANCESTOR). */
+const ANCESTOR_FILES = ["node_modules", "package.json", "tsconfig.json", "jsconfig.json"];
+
+/**
+ * Fails naming the first path where an ancestor of `dir` holds `node_modules`, `package.json`,
+ * `tsconfig.json` or `jsconfig.json`, which Bun would read for a build in `dir` (research R4, G1).
+ */
+export function checkAncestors(dir) {
+  for (let parent = dirname(dir); ; parent = dirname(parent)) {
+    for (const name of ANCESTOR_FILES) {
+      const path = join(parent, name);
+      if (existsSync(path)) {
+        throw new Error(
+          `the private directory ${dir} lies below ${path}, which Bun would read for the build; ` +
+            "give the action a temporary directory (TMPDIR, or TMP and TEMP on Windows) without such an ancestor",
+        );
+      }
+    }
+    if (dirname(parent) === parent) return;
+  }
+}
+
+/** The forms an absolute path takes in an output: with "/", and on Windows with single and doubled "\\". */
+function pathForms(path, platform) {
+  const slashed = path.replaceAll("\\", "/");
+  if (platform !== "win32") return [slashed];
+  const native = slashed.replaceAll("/", "\\");
+  return [slashed, native, native.replaceAll("\\", "\\\\")];
+}
+
+/**
+ * Fails naming the first of `files` whose bytes hold one of `paths`, the private directory's
+ * absolute paths, in "/" form and, for `win32`, with single and doubled "\\" (research R9, LD-1).
+ */
+export function checkAbsolutePaths(label, files, paths, platform) {
+  const forms = [...new Set(paths.flatMap((path) => pathForms(path, platform)))].map((form) => Buffer.from(form));
+  for (const file of files) {
+    const bytes = readFileSync(file);
+    const found = forms.find((form) => bytes.includes(form));
+    if (found === undefined) continue;
+    let shown = file;
+    for (const path of paths) {
+      const root = join(path, "root") + sep;
+      if (file.startsWith(root)) shown = file.slice(root.length).split(sep).join("/");
+    }
+    throw new Error(
+      `${label}: the output ${shown} holds ${found.toString()}, the absolute path of the private directory Bun ran in, ` +
+        "as __filename, __dirname or an embedded source path writes it; such an output would depend on the machine that built it (LD-1)",
+    );
+  }
+}
+
+/** Fails naming `cacheDir` when it holds anything: `bun build` is not to install (research R14). */
+export function checkCache(label, cacheDir) {
+  if (readdirSync(cacheDir).length === 0) return;
+  throw new Error(`${label}: Bun wrote to its install cache ${cacheDir}; bun build must not install packages`);
+}
+
 /** Bun's environment: exactly data-model.md's table, nothing of the action's but SYSTEMROOT on Windows. */
 function bunEnvironment(S, platform) {
   const tmp = join(S, "tmp");
@@ -166,7 +224,8 @@ function bunEnvironment(S, platform) {
  * in an `S` its caller has laid out, with Bun's stdout and stderr captured. On a non-zero exit it
  * throws an Error holding Bun's captured output and the line that `S/root` stands for the
  * workspace root; otherwise it returns the captured output, which the driver writes after the
- * checks that follow.
+ * checks that follow. As soon as Bun exits, whatever its status, it checks that Bun's install
+ * cache `S/cache` stayed empty; that error comes first in the message it throws.
  */
 export function runBun(request, S, platform) {
   const result = Bun.spawnSync(
@@ -174,10 +233,24 @@ export function runBun(request, S, platform) {
     { cwd: join(S, "root"), env: bunEnvironment(S, platform), stdin: "ignore", stdout: "pipe", stderr: "pipe" },
   );
   const output = { stdout: result.stdout.toString(), stderr: result.stderr.toString() };
-  if (result.exitCode !== 0) {
-    throw new Error(`${output.stdout}${output.stderr}${request.label}: ${PRIVATE_ROOT_NOTE}`);
+  let cacheError = "";
+  try {
+    checkCache(request.label, join(S, "cache"));
+  } catch (error) {
+    cacheError = `${error.message}\n`;
   }
+  if (result.exitCode !== 0) {
+    throw new Error(`${cacheError}${output.stdout}${output.stderr}${request.label}: ${PRIVATE_ROOT_NOTE}`);
+  }
+  if (cacheError) throw new Error(`${cacheError}${output.stdout}${output.stderr}`.trimEnd());
   return output;
+}
+
+/** The files of the declared outputs under `root`: every file of the directory in directory mode. */
+function outputFiles(request, root) {
+  return request.outputs.flatMap(([mirror]) =>
+    request.mode === "directory" ? listFiles(join(root, mirror)).map((file) => join(root, mirror, file)) : [join(root, mirror)],
+  );
 }
 
 /** Copies the declared outputs, and nothing else, from `S/root` to the target's outputs. */
@@ -198,8 +271,14 @@ export function main(requestPath, platform = process.platform) {
   const request = JSON.parse(readFileSync(requestPath, "utf8"));
   // Canonical, so that /var -> /private/var or an 8.3 short name does not make Bun's working
   // directory and S's paths disagree (research R3).
-  const S = realpathSync(mkdtempSync(join(tmpdir(), "rules_bun_build-")));
+  const created = mkdtempSync(join(tmpdir(), "rules_bun_build-"));
+  const S = realpathSync(created);
   try {
+    try {
+      checkAncestors(S);
+    } catch (error) {
+      throw new Error(`${request.label}: ${error.message}`);
+    }
     for (const dir of ["tmp", "cache", "root"]) mkdirSync(join(S, dir));
     const root = join(S, "root");
     layOut(request, root, platform);
@@ -207,6 +286,7 @@ export function main(requestPath, platform = process.platform) {
     try {
       checkOutputsWritten(request, root);
       checkFileModeFiles(request, root);
+      checkAbsolutePaths(request.label, outputFiles(request, root), [...new Set([S, created])], platform);
     } catch (error) {
       writeOutput(output);
       throw error;

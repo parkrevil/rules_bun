@@ -87,11 +87,34 @@ jobs:
       - run: >-
           bazel run //bun/tests/integration:compare_mod_output -- ${{ runner.temp }}/mod-output/mod-output-reproducible-ubuntu-latest ${{ runner.temp }}/mod-output/mod-output-reproducible-macos-latest ${{ runner.temp }}/mod-output/mod-output-reproducible-windows-latest
   network-denied:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest, macos-latest]
         folder: [".", "e2e/smoke"]
+        # The sandbox strategy is named so that Bazel fails instead of falling back to a
+        # strategy where --nosandbox_default_allow_network takes no effect; bazel-lib's
+        # no-sandbox copy actions run locally (feature 008 FR-022, research R14, E46).
+        include:
+          - os: ubuntu-latest
+            sandbox: linux-sandbox
+          - os: macos-latest
+            sandbox: darwin-sandbox
+          - os: ubuntu-latest
+            folder: "."
+            patterns: //...
+          - os: ubuntu-latest
+            folder: e2e/smoke
+            patterns: //...
+          # macOS runs feature 008's tests only (research R14).
+          - os: macos-latest
+            folder: "."
+            patterns: >-
+              //bun/tests/build/... //bun/tests/canary/build/... //bun/tests:copy_tree //bun/tests/integration:build_failures_test //bun/tests/integration:build_hermetic_test //bun/tests/integration:build_reproducible_test
+          - os: macos-latest
+            folder: e2e/smoke
+            patterns: //bundle/...
     defaults:
       run:
         working-directory: ${{ matrix.folder }}
@@ -103,8 +126,21 @@ jobs:
           bazelisk-cache: true
           repository-cache: true
           bazelrc: ${{ matrix.folder == '.' && 'common --config=ci' || '' }}
+      # Lets Bazel's linux-sandbox run on the GitHub-hosted Ubuntu runner, which restricts
+      # unprivileged user namespaces: Ubuntu's per-application AppArmor profile (feature 008
+      # research R14, G3; U1-U3). A server started before the profile was loaded keeps the
+      # fallback, so the step ends with bazel shutdown.
+      - if: runner.os == 'Linux'
+        run: |
+          sysctl kernel.apparmor_restrict_unprivileged_userns
+          install_base="$(bazel info install_base)"
+          printf 'abi <abi/4.0>,\ninclude <tunables/global>\n\n%s/linux-sandbox flags=(unconfined) {\n  userns,\n}\n' \
+            "$install_base" | sudo tee /etc/apparmor.d/bazel-linux-sandbox
+          sudo apparmor_parser -r /etc/apparmor.d/bazel-linux-sandbox
+          bazel shutdown
       - run: bazel fetch //...
-      - run: bazel test //... --nosandbox_default_allow_network
+      - run: >-
+          bazel test ${{ matrix.patterns }} --nosandbox_default_allow_network --spawn_strategy=${{ matrix.sandbox }} --strategy=CopyFile=local --strategy=CopyDirectory=local --strategy=CopyToDirectory=local
   manifest-only:
     runs-on: ubuntu-latest
     strategy:

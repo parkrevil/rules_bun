@@ -809,7 +809,7 @@ FR-020–FR-022).
 T027, this story's test that declared configuration files take effect, runs among US1's tests,
 before the rule exists.
 
-- [ ] T049 [US3] Inner workspace `bun/tests/integration/workspaces/build_hermetic/` (`MODULE.bazel`
+- [X] T049 [US3] Inner workspace `bun/tests/integration/workspaces/build_hermetic/` (`MODULE.bazel`
   as `stale_link`'s; `package.json` and its Bun-written `bun.lock` as T028's): in the root and in
   the package `app/`, an undeclared `.env` (`LEAK=dotenv`, `NODE_ENV=production`) and `bunfig.toml`
   (`[define]` `LEAKED = "\"bunfig\""`; no `preload`, which `bun build` does not use, E6); in the
@@ -835,7 +835,7 @@ before the rule exists.
   `bzl_library` that loads `@bazel_lib//:bzl_library.bzl` (the root `BUILD.bazel` L5 maps
   `bzl_library` to it, and the inner `MODULE.bazel`, as `stale_link`'s, declares no `bazel_lib`),
   remove it and add `# gazelle:exclude probe.bzl` to that `BUILD.bazel`
-- [ ] T050 [US3] `bun/tests/integration/build_hermetic.test.ts` and its `bun_test` in
+- [X] T050 [US3] `bun/tests/integration/build_hermetic.test.ts` and its `bun_test` in
   `bun/tests/integration/BUILD.bazel` (pattern of `stale_link_test`), building by name
   `//app:env_inline`, `//app:env_shell`, `//app:env_disable`, `//app:env_unset` and
   `//app:declared_config`, never `//...`. In `bun/tests/integration/support/inner.ts` add to
@@ -883,7 +883,7 @@ before the rule exists.
   declared files, run from that copy's root without `--config=` and `--no-env-file`, writes
   `"bunfig"`, `"dotenv"` and `"production"`; then `declared_config`'s bundle holds none of them and
   keeps `process.env.NODE_ENV` at `"development"`. Record the red rows, then the result
-- [ ] T051 [P] [US3] Add to `bun/tests/build/driver.test.ts` (`driver_test`, T025) the US3 checks
+- [X] T051 [P] [US3] Add to `bun/tests/build/driver.test.ts` (`driver_test`, T025) the US3 checks
   (research R4, R9, R14): `checkAncestors` fails naming the path for each of `node_modules`,
   `package.json`, `tsconfig.json` and `jsconfig.json` placed in an ancestor of a temporary `S`, and
   passes without them; `checkAbsolutePaths` fails naming the first output holding `S`'s path in `/`
@@ -897,7 +897,7 @@ before the rule exists.
   then Bun's diagnostic naming `bad.ts`, then the driver's "bun build failed" line (research E65:
   the pinned Bun exits 1 for that entry and leaves the cache's file in place). Record red:
   `checkCache` is not exported, and `runBun`, which T030 exports, has no cache check before T056
-- [ ] T052 [P] [US3] Add to `bun/tests/integration/workspaces/build_failures/app/` and
+- [X] T052 [P] [US3] Add to `bun/tests/integration/workspaces/build_failures/app/` and
   `bun/tests/integration/build_failures.test.ts`: `dirname` (a source reading `__dirname`: the
   driver's LD-1 error naming the output file) and `xsqlite` (`my.xsqlite` mapped with `loader =
   {".xsqlite": "sqlite"}`, `target = "bun"`: Bun writes the source's absolute path into the bundle,
@@ -906,7 +906,7 @@ before the rule exists.
   error; record it green on its first run with its reason, FR-040's third exception (research R15):
   `bun build` does not install (E12), so no cache error can appear before T056 adds the check, whose
   own red is T051's `driver_test` case
-- [ ] T053 [US3] `bun/tests/integration/build_reproducible.test.ts` and its `bun_test` in
+- [X] T053 [US3] `bun/tests/integration/build_reproducible.test.ts` and its `bun_test` in
   `bun/tests/integration/BUILD.bazel` (quickstart V8): build every target of `build_hermetic` but
   the `manual` probe under two `--output_base`s and compare the outputs byte for byte, checking that
   none holds either output base or the inner workspace's path (US3-6, FR-007); then with one
@@ -919,21 +919,21 @@ before the rule exists.
 
 ### Implementation for User Story 3
 
-- [ ] T054 [US3] In `bun/private/build_driver.js` add `checkAncestors` (research R4, G1), run
+- [X] T054 [US3] In `bun/private/build_driver.js` add `checkAncestors` (research R4, G1), run
   before copying: walk from `S`'s parent to the file-system root and fail naming the first path
   where `node_modules`, `package.json`, `tsconfig.json` or `jsconfig.json` exists
-- [ ] T055 [US3] In `bun/private/build_driver.js` add `checkAbsolutePaths` (research R9, LD-1),
+- [X] T055 [US3] In `bun/private/build_driver.js` add `checkAbsolutePaths` (research R9, LD-1),
   with the platform as a parameter, which the driver passes as `process.platform`: search every
   output's bytes for `S`'s absolute path (the canonical one and, where it differs, the one
   `mkdtempSync` returned) in `/` form and, for `win32`, with single `\` and with doubled `\`, and fail
   naming the first output file that holds one; run it after `runBun` returns and the file-mode
   check, before the copy
-- [ ] T056 [US3] In `bun/private/build_driver.js` add `checkCache` (research R14) and call it in
+- [X] T056 [US3] In `bun/private/build_driver.js` add `checkCache` (research R14) and call it in
   `runBun` as soon as Bun exits, whatever its status: when `S/cache` is not empty, its error naming
   `S/cache` comes first in the message `runBun` throws, before Bun's captured output and, on a
   non-zero exit, the "bun build failed" line, and `S` is removed after it (data-model.md check
   order); green for T051's `checkCache` and `runBun` cases
-- [ ] T057 [US3] In `.github/workflows/ci.yaml` change the `network-denied` job (L89–L107; FR-022,
+- [X] T057 [US3] In `.github/workflows/ci.yaml` change the `network-denied` job (L89–L107; FR-022,
   SC-004; research R14, G3, E46, E47): matrix `os: [ubuntu-latest, macos-latest]` × `folder: [".",
   "e2e/smoke"]`, `runs-on: ${{ matrix.os }}`; the test patterns as a matrix value (`include`):
   `ubuntu-latest` keeps `//...` in both folders, `macos-latest` runs in the root
@@ -948,7 +948,7 @@ before the rule exists.
   `/etc/apparmor.d/bazel-linux-sandbox` for `$(bazel info install_base)/linux-sandbox` with
   `flags=(unconfined)` and `userns,`, `sudo apparmor_parser -r`, `bazel shutdown`), verbatim. The
   other tests of features 001–007 are not added to the macOS leg (AGENTS.md)
-- [ ] T058 [US3] Green: `bazel test //bun/tests/build:oracle_test //bun/tests/build:driver_test
+- [X] T058 [US3] Green: `bazel test //bun/tests/build:oracle_test //bun/tests/build:driver_test
   //bun/tests/integration:build_hermetic_test //bun/tests/integration:build_reproducible_test
   //bun/tests/integration:build_failures_test`; then on this Linux host, in the root, quickstart
   V7's Linux command over `//bun/tests/build/... //bun/tests/canary/build/... //bun/tests:copy_tree
