@@ -58,7 +58,7 @@ the execution platform the toolchain was resolved for:
     my_rule = rule(implementation = _impl, toolchains = [BUN_TOOLCHAIN_TYPE])
 """
 
-load("//bun/private:build.bzl", _bun_build = "bun_build")
+load("//bun/private:build.bzl", _bun_build = "bun_build", _bun_compile = "bun_compile")
 load("//bun/private:library.bzl", _bun_library = "bun_library")
 load("//bun/private:providers.bzl", _BunInfo = "BunInfo", _BunLibraryInfo = "BunLibraryInfo")
 load("//bun/private:run.bzl", _bun_binary = "bun_binary", _bun_test = "bun_test")
@@ -72,5 +72,6 @@ BunLibraryInfo = _BunLibraryInfo
 
 bun_binary = _bun_binary
 bun_build = _bun_build
+bun_compile = _bun_compile
 bun_library = _bun_library
 bun_test = _bun_test

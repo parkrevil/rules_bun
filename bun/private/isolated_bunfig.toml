@@ -1,8 +1,9 @@
 # The configuration file of the first Bun process of a bun_binary or bun_test on
 # Linux and macOS, which the shell launcher passes with --config=, and the only
 # one the second Bun process of a bun_binary reads on every OS (FR-018, FR-018a).
-# The BunBuild action of bun_build passes it with --config= to the Bun that runs
-# its driver and to the Bun that runs bun build (feature 008 research R2, R4).
+# The BunBuild action of bun_build and the BunCompile action of bun_compile pass
+# it with --config= to the Bun that runs their driver and to the Bun that runs
+# bun build (feature 008 research R2, R4).
 # --config= takes the place of a bunfig.toml of the working directory.
 
 # Load no .env file.
