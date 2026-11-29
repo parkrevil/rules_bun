@@ -1,0 +1,10 @@
+load("//bun:defs.bzl", "bun_build")
+
+package(default_visibility = ["//bun/tests:__subpackages__"])
+
+bun_build(
+    name = "css_file",
+    srcs = ["style.css"],
+    entry_point = "css.ts",
+    output_css = True,
+)
