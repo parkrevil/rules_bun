@@ -1,0 +1,32 @@
+load("@npm//:defs.bzl", "npm_link_all_packages")
+load("@rules_bun//bun:defs.bzl", "bun_binary")
+load(":probe.bzl", "shell_env_probe")
+
+# The hermeticity workspace of bun_build (feature 008 US3; build_hermetic_test,
+# build_reproducible_test). The root .env, bunfig.toml, tsconfig.json and the
+# package.json additions ("type", "sideEffects") are declared by no target but
+# //app:declared_config, which declares the root bunfig.toml and .env.
+
+exports_files(
+    [
+        ".env",
+        "bunfig.toml",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+npm_link_all_packages()
+
+# The probe (research R15): an action with the default shell environment writes
+# SHELL_ONLY_VAR, which shows that the shell variable reached the inner Bazel.
+bun_binary(
+    name = "write_env",
+    entry_point = "write_env.ts",
+    tags = ["manual"],
+)
+
+shell_env_probe(
+    name = "shell_env",
+    tags = ["manual"],
+    tool = ":write_env",
+)

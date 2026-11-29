@@ -1,0 +1,49 @@
+load("@rules_bun//bun:defs.bzl", "bun_build")
+
+# Targets whose outputs must not depend on undeclared files or the environment (feature 008
+# US3): each env_mode value, and declared_config, which declares the root bunfig.toml and .env.
+
+_SRCS = ["side.ts"]
+
+bun_build(
+    name = "env_inline",
+    srcs = _SRCS,
+    entry_point = "main.tsx",
+    env_mode = "inline",
+    packages = "external",
+)
+
+bun_build(
+    name = "env_shell",
+    srcs = _SRCS,
+    entry_point = "main.tsx",
+    env_mode = "SHELL_*",
+    packages = "external",
+)
+
+bun_build(
+    name = "env_disable",
+    srcs = _SRCS,
+    entry_point = "main.tsx",
+    env_mode = "disable",
+    packages = "external",
+)
+
+bun_build(
+    name = "env_unset",
+    srcs = _SRCS,
+    entry_point = "main.tsx",
+    packages = "external",
+)
+
+# The root bunfig.toml and .env land in Bun's working directory, where they take no effect
+# (FR-020).
+bun_build(
+    name = "declared_config",
+    srcs = _SRCS + [
+        "//:.env",
+        "//:bunfig.toml",
+    ],
+    entry_point = "main.tsx",
+    packages = "external",
+)
