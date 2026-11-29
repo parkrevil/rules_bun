@@ -1,5 +1,5 @@
-// Writes the npm fixture projects under bun/tests/npm/fixtures/<project>/ and
-// their bun.lock files (research R14). Run by hand with the pinned Bun from the
+// Writes the npm fixture projects under bun/tests/npm/fixtures/<project>/, or under a
+// project's own destination, and their bun.lock files (research R14). Run by hand with the pinned Bun from the
 // repository root, after pack.ts:
 //
 //   $(bazel info output_base)/external/+bun+bun_linux-x64/bun bun/tests/npm/registry/write_lockfiles.ts [project...]
@@ -30,12 +30,18 @@ export { NOT_APPLICABLE_1_4_2 };
 const here = import.meta.dir;
 const archivesDir = join(here, "archives");
 const fixtures = join(here, "..", "fixtures");
+const repositoryRoot = join(here, "..", "..", "..", "..");
 const BUN_1_4_2_FLAG = "--bun-1-4-2";
 const bun142 = join(here, "..", "conformance", "bun_1_4_2");
 
 type Files = Record<string, string | Uint8Array>;
 
 interface Project {
+  /**
+   * The directory the project is written to, relative to the repository root; default
+   * bun/tests/npm/fixtures/<project>/, which also gets a conformance BUILD file.
+   */
+  destination?: string;
   /** Files of the project, given the loopback registry's URL. */
   files: (registry: string) => Files;
   /** Integrity algorithm the registry publishes; default sha512. */
@@ -207,6 +213,20 @@ function overrideRulesProject(name: string, rules: Record<string, unknown>, expe
 }
 
 const projects: Record<string, Project> = {
+  // The fixtures of bun_build and bun_compile (feature 008 T006), linked by the hub npm_build.
+  build: {
+    destination: "bun/tests/build/fixtures",
+    files: () => ({
+      "package.json": json({
+        name: "build-fixtures",
+        private: true,
+        dependencies: { "bundle-esm": "1.0.0", "bundle-cjs": "1.0.0" },
+      }),
+    }),
+    check(lock) {
+      keys(lock, ["bundle-esm", "bundle-dep", "bundle-cjs"]);
+    },
+  },
   basic: {
     files: () => ({
       "package.json": json({ name: "basic", private: true, dependencies: BASIC_DEPS, trustedDependencies: ["scripted"] }),
@@ -1379,7 +1399,7 @@ async function generate(name: string, project: Project, forBun142 = false) {
     }
     project.check(lock());
 
-    const out = join(fixtures, name);
+    const out = project.destination ? join(repositoryRoot, project.destination) : join(fixtures, name);
     // A checked-in BUILD file holds the fixture's targets; the stub is only for Bun.
     writeFiles(
       out,
@@ -1391,7 +1411,7 @@ async function generate(name: string, project: Project, forBun142 = false) {
       rmSync(join(out, kept), { recursive: true, force: true });
       cpSync(join(dir, kept), join(out, kept), { recursive: true });
     }
-    if (!existsSync(join(out, "BUILD.bazel"))) {
+    if (!project.destination && !existsSync(join(out, "BUILD.bazel"))) {
       writeFileSync(join(out, "BUILD.bazel"), `${CONFORMANCE_LOAD}\nexports_files([\n    "bun.lock",\n    "package.json",\n])\n\nconformance_files()\n`);
     }
     console.log(`${name}: lockfileVersion ${lock().lockfileVersion}`);

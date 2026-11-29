@@ -1,0 +1,12 @@
+load("@npm_build//:defs.bzl", "npm_link_all_packages")
+
+# The npm packages of the bun_build and bun_compile fixtures (feature 008, data-model.md
+# "Fixtures"): bun.lock is written by write_lockfiles.ts and linked by the hub npm_build.
+package(default_visibility = ["//bun/tests:__subpackages__"])
+
+exports_files([
+    "bun.lock",
+    "package.json",
+])
+
+npm_link_all_packages()
