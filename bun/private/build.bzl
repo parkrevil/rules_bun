@@ -105,7 +105,7 @@ def _root_argument(ctx, entries):
 
 def _check_file_mode(ctx):
     """Fails for what only directory mode accepts (research R5, E49)."""
-    for attribute in ["root"]:
+    for attribute in ["entry_naming", "chunk_naming", "asset_naming", "root"]:
         value = getattr(ctx.attr, attribute)
         if value:
             fail("{}: {} {}: file mode, one entry_point without output_dir, takes no {}; directory mode (output_dir = True) accepts it".format(
@@ -119,6 +119,129 @@ def _check_file_mode(ctx):
             ctx.label,
             ctx.label.name,
         ))
+
+# The loader values bun.com documents as unavailable in the bundler, and the page that does
+# (research R6, S8, S11, E40).
+_UNAVAILABLE_LOADERS = {
+    "base64": "bun.com/docs/bundler/esbuild, where esbuild's base64 loader is not implemented",
+    "binary": "bun.com/docs/bundler/esbuild, where esbuild's binary loader is not implemented",
+    "copy": "bun.com/docs/bundler/esbuild, where esbuild's copy loader is not implemented",
+    "dataurl": "bun.com/docs/bundler/esbuild, where esbuild's dataurl loader is not implemented",
+    "empty": "bun.com/docs/bundler/esbuild, where esbuild's empty loader is not implemented",
+    "sh": "bun.com/docs/bundler/loaders, where the sh loader is not available in the bundler",
+}
+
+_IDENTIFIER_START = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_$"
+_IDENTIFIER_PART = _IDENTIFIER_START + "0123456789"
+
+def _is_identifier(name):
+    if not name or name[0] not in _IDENTIFIER_START:
+        return False
+    for c in name.elems():
+        if c not in _IDENTIFIER_PART:
+            return False
+    return True
+
+def _check_template(ctx, attribute):
+    """A naming template must stay inside the output directory (research R7)."""
+    value = getattr(ctx.attr, attribute)
+    if value and (_is_absolute(value) or ".." in value.replace("\\", "/").split("/")):
+        fail("{}: {} {}: a naming template must be a relative path inside the output directory, without .. segments".format(
+            ctx.label,
+            attribute,
+            value,
+        ))
+
+def _define_flags(ctx):
+    """`--define=<K>=<V>` per `define` entry, sorted by key (research R6)."""
+    flags = []
+    for key in sorted(ctx.attr.define.keys()):
+        if "=" in key:
+            fail("{}: define {}: a define key cannot hold =, which separates the key from the value".format(ctx.label, key))
+        flags.append("--define={}={}".format(key, ctx.attr.define[key]))
+    return flags
+
+def _loader_flags(ctx):
+    """`--loader=<.ext>:<loader>` per `loader` entry, sorted by key (research R6)."""
+    flags = []
+    for key in sorted(ctx.attr.loader.keys()):
+        value = ctx.attr.loader[key]
+        if not key.startswith(".") or ":" in key:
+            fail("{}: loader {}: a loader key must be a file extension starting with . and holding no :".format(ctx.label, key))
+        if value in _UNAVAILABLE_LOADERS:
+            fail("{}: loader {}: the {} loader is not available in Bun's bundler ({})".format(ctx.label, value, value, _UNAVAILABLE_LOADERS[value]))
+        flags.append("--loader={}:{}".format(key, value))
+    return flags
+
+def _env_flags(ctx):
+    """`--define=process.env.<NAME>=<JSON>` for each `env` name `env_mode` selects, sorted (R8).
+
+    Bun's `--env` reads Bun's own process environment, which the driver empties; the rule
+    inlines the declared values through `define`, as bun.com documents `--env` (research R8).
+    """
+    for name in ctx.attr.env.keys():
+        if not _is_identifier(name):
+            fail("{}: env {}: an env name must be a JavaScript identifier, as process.env.<NAME> reads it".format(ctx.label, name))
+    mode = ctx.attr.env_mode
+    if mode == "*":
+        fail("{}: env_mode *: an empty prefix selects every variable; use env_mode = \"inline\"".format(ctx.label))
+    if mode in ("", "disable"):
+        selected = []
+    elif mode == "inline":
+        selected = sorted(ctx.attr.env.keys())
+    elif mode.endswith("*") and "*" not in mode[:-1]:
+        selected = sorted([name for name in ctx.attr.env.keys() if name.startswith(mode[:-1])])
+    else:
+        fail("{}: env_mode {}: env_mode must be inline, <PREFIX>* with a non-empty prefix, or disable".format(ctx.label, mode))
+    for name in selected:
+        key = "process.env." + name
+        if key in ctx.attr.define:
+            fail("{}: define {}: env_mode {} also inlines env's {} as {}; set the value in env or in define, not in both".format(
+                ctx.label,
+                key,
+                mode,
+                name,
+                key,
+            ))
+    return ["--define=process.env.{}={}".format(name, json.encode(ctx.attr.env[name])) for name in selected]
+
+def _option_flags(ctx, root):
+    """Bun's flags for the options a target sets, in data-model.md's order; unset is absent (P2)."""
+    flags = []
+    for attribute, flag in [("target", "--target"), ("format", "--format")]:
+        if getattr(ctx.attr, attribute):
+            flags.append("{}={}".format(flag, getattr(ctx.attr, attribute)))
+    for attribute, flag in [
+        ("minify", "--minify"),
+        ("minify_whitespace", "--minify-whitespace"),
+        ("minify_syntax", "--minify-syntax"),
+        ("minify_identifiers", "--minify-identifiers"),
+    ]:
+        if getattr(ctx.attr, attribute):
+            flags.append(flag)
+    if ctx.attr.sourcemap:
+        flags.append("--sourcemap=" + ctx.attr.sourcemap)
+    if ctx.attr.splitting:
+        flags.append("--splitting")
+    flags.extend(["--external=" + p for p in sorted({p: True for p in ctx.attr.external}.keys())])
+    if ctx.attr.packages:
+        flags.append("--packages=" + ctx.attr.packages)
+    flags.extend(_define_flags(ctx))
+    flags.extend(_loader_flags(ctx))
+    for attribute, flag in [
+        ("entry_naming", "--entry-naming"),
+        ("chunk_naming", "--chunk-naming"),
+        ("asset_naming", "--asset-naming"),
+    ]:
+        _check_template(ctx, attribute)
+        if getattr(ctx.attr, attribute):
+            flags.append("{}={}".format(flag, getattr(ctx.attr, attribute)))
+    if root:
+        flags.append(root)
+    if ctx.attr.public_path:
+        flags.append("--public-path=" + ctx.attr.public_path)
+    flags.extend(_env_flags(ctx))
+    return flags
 
 def _inputs(ctx, entries, deps):
     """The files and produced directories to copy, and the npm layout, of a target (research R3).
@@ -190,7 +313,7 @@ def _run_driver(ctx, mode, mnemonic, progress_message, inputs, arguments, output
 def _bun_build_impl(ctx):
     entry_files = _entry_files(ctx)
     entries = [_mirror_path(f) for f in entry_files]
-    directory = ctx.attr.output_dir or len(ctx.attr.entry_points) > 0
+    directory = ctx.attr.output_dir or ctx.attr.splitting or len(ctx.attr.entry_points) > 0
     name = ctx.label.name
 
     if directory:
@@ -201,13 +324,13 @@ def _bun_build_impl(ctx):
     else:
         _check_file_mode(ctx)
         outputs = [ctx.actions.declare_file(name + ".js")]
+        if ctx.attr.sourcemap in ("linked", "external"):
+            outputs.append(ctx.actions.declare_file(name + ".js.map"))
         if ctx.attr.output_css:
             outputs.append(ctx.actions.declare_file(name + ".css"))
         arguments = ["--outdir={outdir}", "--entry-naming={}.[ext]".format(name)]
 
-    root = _root_argument(ctx, entries)
-    if root:
-        arguments.append(root)
+    arguments.extend(_option_flags(ctx, _root_argument(ctx, entries)))
     arguments.extend(entries)
 
     _run_driver(
@@ -220,6 +343,28 @@ def _bun_build_impl(ctx):
         outputs = outputs,
     )
     return [DefaultInfo(files = depset(outputs), runfiles = ctx.runfiles(outputs))]
+
+# Options bun_build shares with bun_compile (data-model.md; research R6, R10).
+_SHARED_OPTION_ATTRS = {
+    "asset_naming": attr.string(
+        doc = "Bun's `--asset-naming` template for files an import makes Bun write, relative to the output directory.",
+    ),
+    "define": attr.string_dict(
+        doc = "Bun's `--define`, one flag per entry, sorted by key: the key is replaced by the value, which Bun parses as JSON or else as an expression.",
+    ),
+    "loader": attr.string_dict(
+        doc = "Bun's `--loader`, one flag per entry, sorted by key: file extension (with its leading `.`) to loader.",
+    ),
+    "minify": attr.bool(doc = "Bun's `--minify`."),
+    "minify_identifiers": attr.bool(doc = "Bun's `--minify-identifiers`."),
+    "minify_syntax": attr.bool(doc = "Bun's `--minify-syntax`."),
+    "minify_whitespace": attr.bool(doc = "Bun's `--minify-whitespace`."),
+    "sourcemap": attr.string(
+        doc = "Bun's `--sourcemap`.",
+        values = ["linked", "inline", "external", "none", ""],
+    ),
+    "splitting": attr.bool(doc = "Bun's `--splitting`."),
+}
 
 _COMMON_ATTRS = {
     "deps": attr.label_list(
@@ -249,7 +394,37 @@ File mode (one `entry_point`): the bundle `<name>.js`, and with `output_css = Tr
 `<name>.css`. Directory mode (`entry_points`, or `output_dir = True`): one directory `<name>`
 holding every file Bun writes. Bun runs in a private copy of the declared files.
 """,
-    attrs = _COMMON_ATTRS | {
+    attrs = _COMMON_ATTRS | _SHARED_OPTION_ATTRS | {
+        "chunk_naming": attr.string(
+            doc = "Directory mode: Bun's `--chunk-naming` template, relative to the output directory.",
+        ),
+        "entry_naming": attr.string(
+            doc = "Directory mode: Bun's `--entry-naming` template, relative to the output directory.",
+        ),
+        "env": attr.string_dict(
+            doc = "Environment variables, name to literal value, inlined as `env_mode` selects them; they never enter Bun's environment.",
+        ),
+        "env_mode": attr.string(
+            doc = "Which names of `env` are inlined: `inline` (all), `<PREFIX>*`, `disable` or unset (none).",
+        ),
+        "external": attr.string_list(
+            doc = "Bun's `--external`, one flag per pattern, sorted and de-duplicated.",
+        ),
+        "format": attr.string(
+            doc = "Bun's `--format`.",
+            values = ["esm", "cjs", "iife", ""],
+        ),
+        "packages": attr.string(
+            doc = "Bun's `--packages`.",
+            values = ["external", "bundle", ""],
+        ),
+        "public_path": attr.string(
+            doc = "Bun's `--public-path`.",
+        ),
+        "target": attr.string(
+            doc = "Bun's `--target`.",
+            values = ["browser", "bun", "node", ""],
+        ),
         "entry_point": attr.label(
             doc = "The one entry point of file mode (`.ts .tsx .mts .cts .js .jsx .mjs .cjs`).",
             allow_single_file = True,
