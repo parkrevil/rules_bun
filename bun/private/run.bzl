@@ -4,7 +4,7 @@ load("@bazel_lib//lib:copy_directory.bzl", "copy_directory_bin_action")
 load("@bazel_lib//lib:copy_file.bzl", "COPY_FILE_TOOLCHAINS", "copy_file_action")
 load("@bazel_skylib//lib:shell.bzl", "shell")
 load("@hermetic_launcher//launcher:lib.bzl", "launcher")
-load(":library.bzl", "SOURCE_EXTENSIONS", "check_no_directory", "declared_targets_aspect", "library_info", "library_runfiles", "packages_of")
+load(":library.bzl", "SOURCE_EXTENSIONS", "declared_targets_aspect", "library_info", "library_runfiles", "packages_of")
 load(":providers.bzl", "BunLibraryInfo")
 load(":store_layout.bzl", "name_version", "store_key", "store_layout", "store_path")
 
@@ -17,8 +17,9 @@ _FILES_DOC = """
 Files: the target copies its {main}, sources, {preload}and data files, including those of its
 `deps`, into its own directory `<name>.bun/` next to its outputs, and Bun runs those copies. A file
 the target does not declare, even one next to a declared file in the source tree, is not there, so
-importing it fails with Bun's module-not-found error. A `bun_library` or a target whose `data`
-holds a directory fails analysis.
+importing it fails with Bun's module-not-found error. A directory a rule produced, in `data` or in
+the `data` of a `bun_library`, is copied with its files, which the load guard admits; a checked-in
+source directory is not supported, so pass its files with `glob(["<dir>/**"])`.
 
 Load guard: if Bun is about to load a module file outside the declared copies (a copy left from an
 earlier build, a file reached by a `../` import, `package.json` `"imports"` or `node_modules`, or
@@ -156,23 +157,34 @@ def _check_embedded_arguments(ctx, files):
 def _copy_tree(ctx, root, files):
     """Copies each file once to `<root>/<rlocation path>`.
 
+    A directory a rule produced (`File.is_directory`, feature 008 research B17) is copied with its
+    files by `copy_directory_bin_action`, as store entries are (research R11).
+
     Args:
         ctx: The rule context.
         root: The copy tree's directory, relative to the target's package (`<name>.bun`).
         files: List of `File`s, possibly with duplicates.
 
     Returns:
-        A dict from the rlocation path of each original to its copy.
+        `(copies, directories)`: dicts from the rlocation path of each original file, and of each
+        original directory, to its copy.
     """
     copies = {}
+    directories = {}
     for f in files:
         path = _rlocation_path(f)
-        if path in copies:
+        if path in copies or path in directories:
             continue
-        copy = ctx.actions.declare_file("{}/{}".format(root, path))
-        copy_file_action(ctx, f, copy)
-        copies[path] = copy
-    return copies
+        if f.is_directory:
+            copy = ctx.actions.declare_directory("{}/{}".format(root, path))
+            copy_directory_bin = ctx.toolchains[_COPY_DIRECTORY_TOOLCHAIN].copy_directory_info.bin
+            copy_directory_bin_action(ctx, src = f, dst = copy, copy_directory_bin = copy_directory_bin, hardlink = "auto")
+            directories[path] = copy
+        else:
+            copy = ctx.actions.declare_file("{}/{}".format(root, path))
+            copy_file_action(ctx, f, copy)
+            copies[path] = copy
+    return copies, directories
 
 def _relative(from_dir, to):
     """The relative path from the directory `from_dir` to `to`, both relative to one root."""
@@ -363,9 +375,8 @@ def _bun_run_impl(ctx, mode):
     info = library_info(sources, data, deps)
     preloads = ctx.files.preload if mode == "test" else []
     to_copy = info.srcs.to_list() + preloads + info.data.to_list()
-    check_no_directory(ctx.label, to_copy)
     originals = {_rlocation_path(f): f for f in to_copy}
-    copies = _copy_tree(ctx, root, to_copy)
+    copies, data_directories = _copy_tree(ctx, root, to_copy)
     packages = _package_layout(ctx, root, deps, {f: True for f in to_copy})
 
     config = {
@@ -376,6 +387,8 @@ def _bun_run_impl(ctx, mode):
     if packages.links:
         config["directories"] = packages.directories
         config["links"] = packages.links
+    if data_directories:
+        config["data_directories"] = sorted(data_directories.keys())
     main_copies = [_rlocation_path(copies[_rlocation_path(f)]) for f in main_files]
     if mode == "bin":
         # The entry point is a file of the package's store entry.
@@ -405,7 +418,7 @@ def _bun_run_impl(ctx, mode):
 
     runfiles = library_runfiles(
         ctx,
-        buninfo.tool_files + rule_files + copies.values() + packages.outputs + packages.checks,
+        buninfo.tool_files + rule_files + copies.values() + data_directories.values() + packages.outputs + packages.checks,
         data,
         deps,
     )
@@ -431,7 +444,8 @@ _COMMON_ATTRS = {
     "data": attr.label_list(
         doc = """Files needed at run time. Each file is copied into `<name>.bun/` and is read
 relative to `import.meta.dir` of the file that reads it, with the same relative path as in the
-source tree. A directory fails analysis.""",
+source tree. A directory a rule produced is copied with its files, which the load guard admits; a
+checked-in source directory is not supported, so pass its files with `glob(["<dir>/**"])`.""",
         allow_files = True,
     ),
     "deps": attr.label_list(

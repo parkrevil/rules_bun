@@ -1,0 +1,228 @@
+// The driver of bun_build's one action (feature 008 research R2, R3, R5; data-model.md "The
+// private directory S", "Bun's environment"). The execution platform's Bun runs it with the rule's
+// --config= and --no-env-file, given the build request the rule wrote:
+//
+//   bun --config=<isolated_bunfig.toml> --no-env-file build_driver.js <name>.bun_build.json
+//
+// It copies every declared file as a regular file into a private directory S outside the
+// execution root, at its workspace-relative ("mirror") path under S/root, lays out npm packages
+// as the pinned Bun's isolated install does, runs `bun build` there with S/root as the working
+// directory, checks what Bun wrote, and copies the declared outputs to the target's outputs. Every
+// diagnostic is English and starts with the target's label; each check is an exported function
+// that throws an Error whose message is the diagnostic.
+
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, relative, resolve } from "node:path";
+
+/** The line added to Bun's own diagnostics when it fails (contracts/public-api.md "Errors"). */
+const PRIVATE_ROOT_NOTE =
+  "bun build failed; Bun ran in a private copy of the declared files, so the paths it prints lie under that copy's root, which stands for the workspace root";
+
+/** The target name of a request's label (`@@//pkg:name` -> `name`). */
+function targetName(request) {
+  return request.label.slice(request.label.lastIndexOf(":") + 1);
+}
+
+/**
+ * The output directory Bun writes into, by mirror path: in file mode the package's output
+ * directory `<bin dir>/<package>`, the bundle's path less `/<name>.js` (for a name holding "/" not
+ * the bundle's parent, research R5, E64); in directory mode the declared directory itself.
+ */
+export function outputDirectory(request) {
+  const first = request.outputs[0][0];
+  if (request.mode !== "file") return first;
+  const suffix = `/${targetName(request)}.js`;
+  if (!first.endsWith(suffix)) throw new Error(`${request.label}: the request's bundle ${first} does not end in ${suffix}`);
+  return first.slice(0, -suffix.length);
+}
+
+/** Bun's arguments after `build`: the request's, with the output placeholders replaced. */
+export function bunArguments(request) {
+  return request.arguments.map((argument) => {
+    if (argument === "--outdir={outdir}") return `--outdir=${outputDirectory(request)}`;
+    if (argument === "--outfile={outfile}") return `--outfile=${request.outputs[0][0]}`;
+    return argument;
+  });
+}
+
+function copyFile(from, to) {
+  mkdirSync(dirname(to), { recursive: true });
+  copyFileSync(from, to);
+}
+
+/** Copies the files under `from` recursively as regular files, following links (research R3). */
+function copyTree(from, to) {
+  mkdirSync(to, { recursive: true });
+  for (const name of readdirSync(from)) {
+    const source = join(from, name);
+    if (statSync(source).isDirectory()) copyTree(source, join(to, name));
+    else copyFile(source, join(to, name));
+  }
+}
+
+/** A directory link `link` -> `target` (research R3): relative, or a junction on Windows. */
+function directoryLink(link, target, platform) {
+  mkdirSync(dirname(link), { recursive: true });
+  if (platform === "win32") symlinkSync(target, link, "junction");
+  else symlinkSync(relative(dirname(link), target), link, "dir");
+}
+
+/** Lays out the request's files, produced directories, npm store entries and links under `root`. */
+export function layOut(request, root, platform) {
+  for (const [mirror, path] of request.files) copyFile(path, join(root, mirror));
+  for (const [mirror, path] of request.trees) copyTree(path, join(root, mirror));
+  for (const [link, target] of request.links) directoryLink(join(root, link), join(root, target), platform);
+}
+
+/** The files under `dir`, by path relative to it with "/" separators, at every depth. */
+function listFiles(dir) {
+  const found = [];
+  const visit = (path, prefix) => {
+    for (const entry of readdirSync(path, { withFileTypes: true })) {
+      const child = join(path, entry.name);
+      if (statSync(child).isDirectory()) visit(child, `${prefix}${entry.name}/`);
+      else found.push(`${prefix}${entry.name}`);
+    }
+  };
+  visit(dir, "");
+  return found.sort();
+}
+
+/**
+ * Fails naming each declared output Bun did not write where it was to write it (research R5):
+ * a file in file and compile mode, the output directory in directory mode.
+ */
+export function checkOutputsWritten(request, root) {
+  const missing = request.outputs
+    .map(([mirror]) => mirror)
+    .filter((mirror) => {
+      const path = join(root, mirror);
+      if (!existsSync(path)) return true;
+      return request.mode === "directory" ? !statSync(path).isDirectory() : !statSync(path).isFile();
+    });
+  if (missing.length === 0) return;
+  const css = request.mode === "file" ? `${outputDirectory(request)}/${targetName(request)}.css` : undefined;
+  const lines = missing.map((mirror) =>
+    mirror === css
+      ? `${mirror}, which output_css = True declares; Bun writes it only for an entry point that imports CSS`
+      : mirror,
+  );
+  throw new Error(`${request.label}: Bun did not write the declared output ${lines.join("; nor ")}`);
+}
+
+/**
+ * In file mode, fails naming each file Bun wrote into the output directory, at any depth, beyond
+ * the declared bundle, map and CSS bundle (research R5, E53, E64); the directory is listed with
+ * the driver's own file-system calls. Outside file mode it checks nothing: other files Bun writes
+ * are ignored (research B3).
+ */
+export function checkFileModeFiles(request, root) {
+  if (request.mode !== "file") return;
+  const outdir = outputDirectory(request);
+  const dir = join(root, outdir);
+  if (!existsSync(dir)) return;
+  const declared = new Set(request.outputs.map(([mirror]) => mirror));
+  const extra = listFiles(dir)
+    .map((file) => `${outdir}/${file}`)
+    .filter((mirror) => !declared.has(mirror));
+  if (extra.length === 0) return;
+  const css = `${outdir}/${targetName(request)}.css`;
+  const reasons = [];
+  if (extra.includes(css)) reasons.push(`set output_css = True to declare the CSS bundle ${css}`);
+  if (extra.some((mirror) => mirror !== css)) {
+    reasons.push("imports that make Bun write further files (assets, HTML, .node, .wasm, embedded databases) need directory mode (output_dir = True)");
+  }
+  throw new Error(`${request.label}: in file mode Bun wrote files the target does not declare: ${extra.join(", ")}; ${reasons.join("; ")}`);
+}
+
+/** Bun's environment: exactly data-model.md's table, nothing of the action's but SYSTEMROOT on Windows. */
+function bunEnvironment(S, platform) {
+  const tmp = join(S, "tmp");
+  const env = {
+    TMPDIR: tmp,
+    TMP: tmp,
+    TEMP: tmp,
+    BUN_INSTALL_CACHE_DIR: join(S, "cache"),
+    BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0",
+  };
+  if (platform === "win32" && process.env.SYSTEMROOT !== undefined) env.SYSTEMROOT = process.env.SYSTEMROOT;
+  return env;
+}
+
+/**
+ * Runs `bun --config=<config> --no-env-file build <arguments>` with working directory `S/root`,
+ * in an `S` its caller has laid out, with Bun's stdout and stderr captured. On a non-zero exit it
+ * throws an Error holding Bun's captured output and the line that `S/root` stands for the
+ * workspace root; otherwise it returns the captured output, which the driver writes after the
+ * checks that follow.
+ */
+export function runBun(request, S, platform) {
+  const result = Bun.spawnSync(
+    [process.execPath, `--config=${resolve(request.config)}`, "--no-env-file", "build", ...bunArguments(request)],
+    { cwd: join(S, "root"), env: bunEnvironment(S, platform), stdin: "ignore", stdout: "pipe", stderr: "pipe" },
+  );
+  const output = { stdout: result.stdout.toString(), stderr: result.stderr.toString() };
+  if (result.exitCode !== 0) {
+    throw new Error(`${output.stdout}${output.stderr}${request.label}: ${PRIVATE_ROOT_NOTE}`);
+  }
+  return output;
+}
+
+/** Copies the declared outputs, and nothing else, from `S/root` to the target's outputs. */
+function copyOutputs(request, root) {
+  for (const [mirror, path] of request.outputs) {
+    if (request.mode === "directory") copyTree(join(root, mirror), path);
+    else copyFile(join(root, mirror), path);
+  }
+}
+
+function writeOutput(output) {
+  if (output.stdout) process.stdout.write(output.stdout);
+  if (output.stderr) process.stderr.write(output.stderr);
+}
+
+/** Runs one build request: lays out S, runs Bun, checks and copies the outputs; removes S. */
+export function main(requestPath, platform = process.platform) {
+  const request = JSON.parse(readFileSync(requestPath, "utf8"));
+  // Canonical, so that /var -> /private/var or an 8.3 short name does not make Bun's working
+  // directory and S's paths disagree (research R3).
+  const S = realpathSync(mkdtempSync(join(tmpdir(), "rules_bun_build-")));
+  try {
+    for (const dir of ["tmp", "cache", "root"]) mkdirSync(join(S, dir));
+    const root = join(S, "root");
+    layOut(request, root, platform);
+    const output = runBun(request, S, platform);
+    try {
+      checkOutputsWritten(request, root);
+      checkFileModeFiles(request, root);
+    } catch (error) {
+      writeOutput(output);
+      throw error;
+    }
+    copyOutputs(request, root);
+    writeOutput(output);
+  } finally {
+    rmSync(S, { recursive: true, force: true });
+  }
+}
+
+if (import.meta.main) {
+  try {
+    main(process.argv[2]);
+  } catch (error) {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+    process.exit(1);
+  }
+}

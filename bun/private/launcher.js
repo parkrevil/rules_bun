@@ -181,11 +181,12 @@ function copyTreeRoot(config, rlocation) {
 }
 
 // The declared real paths of a target and the real-path prefixes of its package
-// store entries (research R6): `<copy-tree root>/<directory>/`, under which
-// every path is a file of a tree artifact the target produced.
+// store entries (research R6) and of the copies of the directories rules produced
+// in its data (feature 008 research R11): `<copy-tree root>/<directory>/`, under
+// which every path is a file of a tree artifact the target produced.
 function declaredSet(config, rlocation) {
   const paths = config.copies.map(([copy]) => realpathSync(rlocation(copy)));
-  const directories = config.directories ?? [];
+  const directories = [...(config.directories ?? []), ...(config.data_directories ?? [])];
   if (directories.length === 0) return { paths, prefixes: [] };
   const root = copyTreeRoot(config, rlocation);
   return { paths, prefixes: directories.map((d) => root + sep + d.split("/").join(sep) + sep) };
