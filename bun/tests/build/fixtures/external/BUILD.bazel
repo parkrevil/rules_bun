@@ -1,0 +1,47 @@
+load("//bun:defs.bzl", "bun_binary", "bun_build")
+
+package(default_visibility = ["//bun/tests:__subpackages__"])
+
+_DEPS = [
+    "//bun/tests/build/fixtures:node_modules/bundle-cjs",
+    "//bun/tests/build/fixtures:node_modules/bundle-esm",
+]
+
+bun_build(
+    name = "external_exact",
+    entry_point = "main.ts",
+    external = ["bundle-cjs"],
+    deps = _DEPS,
+)
+
+bun_build(
+    name = "external_wildcard",
+    entry_point = "main.ts",
+    external = ["bundle-*"],
+    deps = _DEPS,
+)
+
+bun_build(
+    name = "packages_external",
+    entry_point = "main.ts",
+    packages = "external",
+    deps = _DEPS,
+)
+
+bun_build(
+    name = "packages_bundle",
+    entry_point = "main.ts",
+    packages = "bundle",
+    deps = _DEPS,
+)
+
+bun_binary(
+    name = "run_external",
+    entry_point = ":packages_external",
+    deps = _DEPS,
+)
+
+bun_binary(
+    name = "run_external_nodeps",
+    entry_point = ":packages_external",
+)
