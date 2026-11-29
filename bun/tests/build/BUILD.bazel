@@ -1,0 +1,120 @@
+load("//bun:defs.bzl", "bun_binary", "bun_library", "bun_test")
+load("//bun/tests/build/support:configs.bzl", "both_configs")
+load(":build_test.bzl", "build_test_suite")
+
+# The tests of bun_build and bun_compile (feature 008): oracle equality (FR-041), consumers of the
+# outputs, produced directories in data (FR-008), the rules' analysis errors and build requests,
+# and the driver's checks.
+
+_FIXTURES = "//bun/tests/build/fixtures"
+
+bun_library(
+    name = "fixtures",
+    srcs = ["fixtures.ts"],
+)
+
+bun_test(
+    name = "oracle_test",
+    srcs = ["oracle.test.ts"],
+    data = [
+        "//bun/tests/build/support:bin_dir",
+        # basic
+        _FIXTURES + "/basic:bundle",
+        _FIXTURES + "/basic:main.ts",
+        _FIXTURES + "/lib:greet.ts",
+        # mode
+        _FIXTURES + "/mode:dir_flag",
+        _FIXTURES + "/mode:dir_list",
+        _FIXTURES + "/mode:main.ts",
+        _FIXTURES + "/mode:nested/file",
+        # multi
+        _FIXTURES + "/multi:app/shared.ts",
+        _FIXTURES + "/multi:app/x/main.ts",
+        _FIXTURES + "/multi:app/y/index.mts",
+        _FIXTURES + "/multi:multi_dir",
+        _FIXTURES + "/multi:multi_root",
+        _FIXTURES + "/multi:multi_root_workspace",
+        # generated
+        _FIXTURES + "/generated:gen",
+        _FIXTURES + "/generated:gen.ts",
+        _FIXTURES + "/generated:other_pkg",
+        _FIXTURES + "/lib:entry.ts",
+        # assets
+        _FIXTURES + "/assets:css.ts",
+        _FIXTURES + "/assets:css_file",
+        _FIXTURES + "/assets:style.css",
+        # dir_input
+        _FIXTURES + "/dir_input:from_data",
+        _FIXTURES + "/dir_input:from_srcs",
+        _FIXTURES + "/dir_input:main.ts",
+        # tsconfig
+        _FIXTURES + "/tsconfig:declared",
+        _FIXTURES + "/tsconfig:lib/util.ts",
+        _FIXTURES + "/tsconfig:main.tsx",
+        _FIXTURES + "/tsconfig:tsconfig.json",
+        # package_json
+        _FIXTURES + "/package_json:declared",
+        _FIXTURES + "/package_json:lib.ts",
+        _FIXTURES + "/package_json:main.ts",
+        _FIXTURES + "/package_json:package.json",
+        _FIXTURES + "/package_json:side.ts",
+        _FIXTURES + "/package_json:undeclared",
+    ],
+    deps = [
+        ":fixtures",
+        "//bun/tests/build/support:oracle_build",
+        "//bun/tests/support:spawn",
+    ],
+)
+
+# One bundle target in the target and the exec configuration (spec Edge Cases).
+both_configs(
+    name = "basic_both_configs",
+    testonly = True,
+    exec = _FIXTURES + "/basic:bundle",
+    target = _FIXTURES + "/basic:bundle",
+)
+
+bun_test(
+    name = "consumers_test",
+    srcs = ["consumers.test.ts"],
+    data = [
+        ":basic_both_configs",
+        _FIXTURES + "/basic:bundle",
+        _FIXTURES + "/basic:serve",
+    ],
+    deps = ["//bun/tests/support:spawn"],
+)
+
+# A produced directory in data (FR-008, research R11).
+bun_library(
+    name = "dir_data_lib",
+    data = [_FIXTURES + "/multi:multi_dir"],
+)
+
+bun_binary(
+    name = "dir_data_bin",
+    data = [_FIXTURES + "/multi:multi_dir"],
+    entry_point = "dir_data_bin.ts",
+)
+
+bun_test(
+    name = "dir_data_test",
+    srcs = ["dir_data.test.ts"],
+    data = [
+        ":dir_data_bin",
+        _FIXTURES + "/multi:multi_dir",
+    ],
+    deps = [
+        ":dir_data_lib",
+        "//bun/tests/support:spawn",
+    ],
+)
+
+build_test_suite(name = "build_test")
+
+bun_test(
+    name = "driver_test",
+    srcs = ["driver.test.ts"],
+    data = ["//bun/private:build_driver.js"],
+)

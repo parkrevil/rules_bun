@@ -1,0 +1,24 @@
+load("//bun:defs.bzl", "bun_build")
+
+package(default_visibility = ["//bun/tests:__subpackages__"])
+
+# A declared package.json takes effect: "type": "commonjs" wraps side.ts in
+# __commonJS (FR-021, research E26); the same sources without it do not.
+bun_build(
+    name = "declared",
+    srcs = [
+        "lib.ts",
+        "package.json",
+        "side.ts",
+    ],
+    entry_point = "main.ts",
+)
+
+bun_build(
+    name = "undeclared",
+    srcs = [
+        "lib.ts",
+        "side.ts",
+    ],
+    entry_point = "main.ts",
+)

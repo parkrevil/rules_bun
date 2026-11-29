@@ -1,0 +1,146 @@
+load("//bun:defs.bzl", "bun_binary", "bun_build")
+
+# The targets //bun/tests/build:build_test analyzes (bun/tests/build/build_test.bzl). Each is
+# manual, so `bazel build //...` does not build them; most fail analysis by design.
+package(default_visibility = ["//bun/tests:__subpackages__"])
+
+bun_build(
+    name = "entry_css",
+    entry_point = "main.css",
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "entries_css",
+    entry_points = ["main.css"],
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "both_entries",
+    entry_point = "main.ts",
+    entry_points = ["main.ts"],
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "no_entry",
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "web[x]",
+    entry_point = "main.ts",
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "file_root",
+    entry_point = "main.ts",
+    root = ".",
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "css_output_dir",
+    entry_point = "main.ts",
+    output_css = True,
+    output_dir = True,
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "css_entry_points",
+    entry_points = ["main.ts"],
+    output_css = True,
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "root_absolute",
+    entry_points = ["main.ts"],
+    root = "/x",
+    tags = ["manual"],
+)
+
+# Five segments up from the four-segment package bun/tests/build/cases: past the workspace root.
+bun_build(
+    name = "root_outside",
+    entry_points = ["main.ts"],
+    root = "../../../../..",
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "root_inside",
+    entry_points = ["main.ts"],
+    root = "../..",
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "root_workspace",
+    entry_points = ["main.ts"],
+    root = "../../../..",
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "root_sibling",
+    entry_points = [
+        "x/a.ts",
+        "y/b.ts",
+    ],
+    root = "y",
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "root_below",
+    entry_points = [
+        "x/a.ts",
+        "y/b.ts",
+    ],
+    root = "x/sub",
+    tags = ["manual"],
+)
+
+filegroup(
+    name = "two_files",
+    srcs = [
+        "one.ts",
+        "two.ts",
+    ],
+)
+
+bun_build(
+    name = "entry_two_files",
+    entry_point = ":two_files",
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "file_mode",
+    entry_point = "main.ts",
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "file_mode_css",
+    entry_point = "main.ts",
+    output_css = True,
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "directory_mode",
+    entry_point = "main.ts",
+    output_dir = True,
+    tags = ["manual"],
+)
+
+bun_binary(
+    name = "binary_of_directory",
+    entry_point = "//bun/tests/build/fixtures/multi:multi_dir",
+    tags = ["manual"],
+)
