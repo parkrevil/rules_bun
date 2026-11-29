@@ -456,33 +456,49 @@ def _bun_compile_impl(ctx):
 # Options bun_build shares with bun_compile (data-model.md; research R6, R10).
 _SHARED_OPTION_ATTRS = {
     "asset_naming": attr.string(
-        doc = "Bun's `--asset-naming` template for files an import makes Bun write, relative to the output directory.",
+        doc = """Bun's `--asset-naming` template for the files an import makes Bun write, relative to the output directory.
+
+For `bun_build` it needs directory mode; in file mode the target fails analysis. For `bun_compile` it names the assets Bun embeds in the executable, which writes no asset file; the rule makes no claim about a CSS file imported from JavaScript. An absolute template or one holding `..` fails analysis. Unset by default: the flag is not passed and Bun's own template applies.""",
     ),
     "define": attr.string_dict(
-        doc = "Bun's `--define`, one flag per entry, sorted by key: the key is replaced by the value, which Bun parses as JSON or else as an expression.",
+        doc = """Bun's `--define`, one flag per entry, sorted by key: the key is replaced by the value, which Bun parses as JSON or else as an expression.
+
+A key holding `=` fails analysis. Empty by default.""",
     ),
     "loader": attr.string_dict(
-        doc = "Bun's `--loader`, one flag per entry, sorted by key: file extension (with its leading `.`) to loader.",
+        doc = """Bun's `--loader`, one flag per entry, sorted by key: file extension (with its leading `.`, holding no `:`) to loader. Bun validates any value the rule does not reject.
+
+The values `dataurl`, `binary`, `base64`, `copy` and `empty` fail analysis; bun.com documents them as not implemented in the bundler (bun.com/docs/bundler/esbuild). The value `sh` fails analysis too; bun.com documents it as not available in the bundler (bun.com/docs/bundler/loaders), so importing a `.sh` file is not supported. Mapping another extension to `jsonc` or `sqlite` is not supported. bun.com documents the `sqlite` loader with `with { type: "sqlite" }` and `target = "bun"`; the database stays outside the outputs unless the import sets `embed: "true"`, which copies it into the output directory (`bun_build`, directory mode) or embeds it in the executable (`bun_compile`). Empty by default.""",
     ),
-    "minify": attr.bool(doc = "Bun's `--minify`."),
-    "minify_identifiers": attr.bool(doc = "Bun's `--minify-identifiers`."),
-    "minify_syntax": attr.bool(doc = "Bun's `--minify-syntax`."),
-    "minify_whitespace": attr.bool(doc = "Bun's `--minify-whitespace`."),
+    "minify": attr.bool(doc = "Bun's `--minify`. Off by default."),
+    "minify_identifiers": attr.bool(doc = "Bun's `--minify-identifiers`. Off by default."),
+    "minify_syntax": attr.bool(doc = "Bun's `--minify-syntax`. Off by default."),
+    "minify_whitespace": attr.bool(doc = "Bun's `--minify-whitespace`. Off by default."),
     "sourcemap": attr.string(
-        doc = "Bun's `--sourcemap`.",
+        doc = """Bun's `--sourcemap`: `linked`, `inline`, `external` or `none`; Bazel rejects any other value when it loads the `BUILD` file. Unset by default: the flag is not passed and Bun's own default applies.
+
+For `bun_build` in file mode, `linked` and `external` add the map `<name>.js.map` beside the bundle, and `inline` and `none` write no map; in directory mode the maps Bun writes are in the directory. For `bun_compile` Bun embeds the map in the executable, as bun.com documents; the files Bun writes beside the executable are not outputs, and the executable runs without them.""",
         values = ["linked", "inline", "external", "none", ""],
     ),
-    "splitting": attr.bool(doc = "Bun's `--splitting`."),
+    "splitting": attr.bool(
+        doc = """Bun's `--splitting`. Off by default.
+
+For `bun_build` it selects directory mode. For `bun_compile` only the executable is an output; the files Bun writes beside it, a source map per chunk included, are ignored and the executable runs without them.""",
+    ),
 }
 
 _COMMON_ATTRS = {
     "deps": attr.label_list(
-        doc = "`bun_library` targets and npm package targets (`:node_modules/<package>`) the entry points import; their sources, data files and packages are copied too.",
+        doc = """`bun_library` targets and npm package targets (`:node_modules/<package>`) the entry points import; their sources, data files and packages are copied too.
+
+npm packages get the layout of Bun's isolated install. A bundled package's import of a package it does not declare, which the target's `deps` do not provide, fails with Bun's module-not-found error, because the rule does not lay out the fallback `node_modules/.bun/node_modules` through which bun.com documents that Bun's isolated install lets such an import resolve (`install.hoist`, default `true`). The rule makes no claim about which `os`, `cpu` or `libc` variant of a package a bundle gets, nor about sources from repositories other than the main one. Empty by default.""",
         providers = [BunLibraryInfo],
         aspects = [declared_targets_aspect],
     ),
     "srcs": attr.label_list(
-        doc = "Files the entry points import: sources, files a loader handles, a `tsconfig.json` or `package.json`, and directories other rules produced.",
+        doc = """Files the entry points import: sources, files a loader handles, a `tsconfig.json` or `package.json`, and directories other rules produced. Empty by default.
+
+Only declared files exist in the private directory where Bun runs. A declared `tsconfig.json` or `package.json` takes effect at build time. A directory a rule produced (`ctx.actions.declare_directory`), in `srcs` or in the `data` of a `bun_library` in `deps`, is copied with its files. A checked-in source directory is not supported; pass its files with `glob(["<dir>/**"])`.""",
         allow_files = True,
     ),
     "_bunfig": attr.label(
@@ -499,57 +515,80 @@ bun_build = rule(
     implementation = _bun_build_impl,
     doc = """Bundles TypeScript and JavaScript with `bun build`.
 
-File mode (one `entry_point`): the bundle `<name>.js`, and with `output_css = True` the CSS bundle
-`<name>.css`. Directory mode (`entry_points`, or `output_dir = True`): one directory `<name>`
-holding every file Bun writes. Bun runs in a private copy of the declared files.
+Bun runs in a private directory outside the execution root, holding a regular-file copy of every declared file at its workspace-relative path and the npm packages of `deps` laid out as Bun's isolated install does. Nothing else is there. `bunfig.toml` and `.env` files, declared or not, take no effect: the rule passes its own `--config=` and `--no-env-file`. A declared `tsconfig.json` or `package.json` takes effect at build time. The rule always passes `--outdir` and, in file mode, `--entry-naming=<name>.[ext]`; the options of the attributes are passed as Bun's flags only when set.
+
+**Modes.** Directory mode when `output_dir = True`, `entry_points` is given (also with one entry) or `splitting = True`; file mode otherwise, with one `entry_point`. Exactly one of `entry_point` and `entry_points` must be set.
+
+**Outputs.** They are not predeclared and there is no `output` attribute: a target `web` has no labels `:web.js`, `:web.js.map` or `:web.css`; consumers name `:web`. `DefaultInfo` holds the outputs as files and runfiles.
+
+* File mode: the bundle `<name>.js`; for `sourcemap` `linked` or `external` the map `<name>.js.map`; for `output_css = True` the CSS bundle `<name>.css`. A target name holding `/` puts them in that subdirectory of the package. A file-mode target without a map or CSS bundle has one `.js` file, so it can be the `entry_point` of a `bun_binary`; with either it has two or three files, which that attribute rejects.
+* Directory mode: the directory `<name>` holding every file Bun wrote (bundles, chunks, CSS, assets, maps). Use it for the naming templates, `root`, and imports that make Bun write assets or an HTML import's files. Files Bun writes outside the directory are not outputs.
+
+In file mode a CSS import needs `output_css = True`. Imports that make Bun write an asset, an HTML import's files, a `.node`, `.wasm` or embedded-database file need directory mode: in file mode the build fails with an error naming each file. A source file named like the bundle is not covered.
+
+**Differences from running `bun build` by hand.**
+
+* A bundle that would hold the private directory's absolute path (`__filename`, `__dirname`) fails the build.
+* Bun's environment holds no variable declared in `env`. The rule inlines the values through `--define=process.env.<NAME>=...`, as `env_mode` selects them, so a variable not selected is absent (`NODE_ENV` stays `"development"`).
+* npm packages get the isolated layout, also for a lockfile Bun installs hoisted; a bundled package's undeclared import fails, as `deps` describes.
+
+**Errors.** Analysis fails naming the target, the attribute and the value for: an entry point with an extension other than `.ts .tsx .mts .cts .js .jsx .mjs .cjs`; both of `entry_point` and `entry_points` set or neither; in file mode, `entry_naming`, `chunk_naming`, `asset_naming`, `root`, or a target name holding `[` (the message says directory mode accepts it); `output_css = True` in directory mode; a naming template that is absolute or holds `..`; a `root` that is absolute, leaves the workspace root, or is not an ancestor of every entry point (the message names the root and the first entry outside it); a `loader` value or key, `define` key, `env` name or `env_mode` the attribute docs reject; a `define` key `process.env.<NAME>` for a name `env_mode` selects from `env`. An `entry_point` label that is not exactly one file fails with Bazel's own message. Bazel rejects a `target`, `format`, `sourcemap` or `packages` value outside the lists below when it loads the `BUILD` file, naming the target, the attribute, the allowed values and the value.
+
+The build fails, naming the file or value, when: an ancestor of the private directory holds `node_modules`, `package.json`, `tsconfig.json` or `jsconfig.json`; Bun fails (its diagnostic is shown, plus a line saying the private root stands for the workspace root); Bun succeeds but does not write a declared output (for example `<name>.css` of an `output_css = True` target that imports no CSS); in file mode Bun writes a file beyond the bundle, map and CSS bundle (the message names the target and each file, and says to set `output_css = True` or to use directory mode); an output holds the private directory's absolute path; or Bun writes to its install cache. On a Windows execution platform it also fails when Bun's command line exceeds 32,767 characters.
+
+A bundle built with `packages = "external"` needs those packages in the `deps` of whatever runs it.
+
+**Out of scope.** `--bytecode`, `--bytecode-order`, `--asset`, `--windows-*`, `--trim`, `--disallow-code-generation-from-strings` and HTML entry points.
+
+**Network.** The action runs on the execution platform's Bun with no network requirement. It was shown to need no network by tests run with network denied in Bazel's Linux and macOS sandboxes; where Bazel has no sandbox that denies the network, only the rules' own checks hold and network denial is unverified.
 """,
     attrs = _COMMON_ATTRS | _SHARED_OPTION_ATTRS | {
         "chunk_naming": attr.string(
-            doc = "Directory mode: Bun's `--chunk-naming` template, relative to the output directory.",
+            doc = "Directory mode: Bun's `--chunk-naming` template, relative to the output directory. An absolute template or one holding `..` fails analysis, and so does setting it in file mode. Unset by default: Bun's own template applies.",
         ),
         "entry_naming": attr.string(
-            doc = "Directory mode: Bun's `--entry-naming` template, relative to the output directory.",
+            doc = "Directory mode: Bun's `--entry-naming` template, relative to the output directory. An absolute template or one holding `..` fails analysis. In file mode the rule passes `--entry-naming=<name>.[ext]` itself, so setting it there fails analysis. Unset by default: Bun's own template applies.",
         ),
         "env": attr.string_dict(
-            doc = "Environment variables, name to literal value, inlined as `env_mode` selects them; they never enter Bun's environment.",
+            doc = "Environment variables, name to literal value, as on `bun_binary` and `bun_test`, but they never enter Bun's environment: the values `env_mode` selects are inlined through `--define=process.env.<NAME>=...`. Names must be JavaScript identifiers. Empty by default.",
         ),
         "env_mode": attr.string(
-            doc = "Which names of `env` are inlined: `inline` (all), `<PREFIX>*`, `disable` or unset (none).",
+            doc = "Bun's `--env` mode, selecting which names of `env` are inlined: `inline` (all), `<PREFIX>*` with a non-empty prefix, or `disable`; unset selects none. `*` alone fails analysis (use `inline`), as does any other value, and so does a `define` key `process.env.<NAME>` for a name the mode selects. Unset by default.",
         ),
         "external": attr.string_list(
-            doc = "Bun's `--external`, one flag per pattern, sorted and de-duplicated.",
+            doc = "Bun's `--external`, one flag per pattern, sorted and de-duplicated; `*` wildcards are read as Bun reads them. Empty by default.",
         ),
         "format": attr.string(
-            doc = "Bun's `--format`.",
+            doc = "Bun's `--format`: `esm`, `cjs` or `iife`; Bazel rejects any other value when it loads the `BUILD` file. Unset by default: the flag is not passed and Bun's own default applies.",
             values = ["esm", "cjs", "iife", ""],
         ),
         "packages": attr.string(
-            doc = "Bun's `--packages`.",
+            doc = "Bun's `--packages`: `external` or `bundle`; Bazel rejects any other value when it loads the `BUILD` file. Unset by default: the flag is not passed and Bun's own default applies. With `external`, whatever runs the bundle needs those packages in its `deps`.",
             values = ["external", "bundle", ""],
         ),
         "public_path": attr.string(
-            doc = "Bun's `--public-path`.",
+            doc = "Bun's `--public-path`. Unset by default.",
         ),
         "target": attr.string(
-            doc = "Bun's `--target`.",
+            doc = "Bun's `--target`: `browser`, `bun` or `node`; Bazel rejects any other value when it loads the `BUILD` file. Unset by default: the flag is not passed and Bun's own default applies.",
             values = ["browser", "bun", "node", ""],
         ),
         "entry_point": attr.label(
-            doc = "The one entry point of file mode (`.ts .tsx .mts .cts .js .jsx .mjs .cjs`).",
+            doc = "The one entry point of file mode (`.ts .tsx .mts .cts .js .jsx .mjs .cjs`); it is an input even when not in `srcs`. Exactly one of `entry_point` and `entry_points`. A label that is not exactly one file fails with Bazel's own error. `None` by default.",
             allow_single_file = True,
         ),
         "entry_points": attr.label_list(
-            doc = "The entry points of directory mode, passed in this order.",
+            doc = "The entry points of directory mode, with the same extensions as `entry_point`, passed in this order; the directory `<name>` is the output, also with one entry. Empty by default.",
             allow_files = True,
         ),
         "output_css": attr.bool(
-            doc = "File mode: declare `<name>.css`, the CSS bundle Bun writes for a CSS import.",
+            doc = "File mode: declare `<name>.css`, the CSS bundle Bun writes for a CSS import; a target that then imports no CSS fails the build. Without it a CSS import fails the build in file mode, the error naming `<name>.css` and this attribute. In directory mode the directory holds the CSS bundle, so `True` fails analysis. Off by default.",
         ),
         "output_dir": attr.bool(
-            doc = "Directory mode for one `entry_point`: the output is the directory `<name>`.",
+            doc = "Directory mode for one `entry_point`: the output is the directory `<name>`, as `entry_points` and `splitting` also select. Off by default.",
         ),
         "root": attr.string(
-            doc = "Directory mode: Bun's `--root`, relative to the target's package.",
+            doc = "Directory mode: Bun's `--root`, relative to the target's package, which must be an ancestor of every entry point, analysis failing otherwise. It may stay inside the workspace through `..` segments and may be the workspace root, passed as `--root=.`; an absolute path or one leaving the workspace root fails analysis. Setting it in file mode fails analysis. Unset by default: Bun's own root applies, the entries' first common ancestor.",
         ),
     },
     toolchains = [_EXECUTION_TYPE],
@@ -560,36 +599,53 @@ bun_compile = rule(
     doc = """Compiles a TypeScript or JavaScript entry point into a standalone executable with
 `bun build --compile`.
 
-The executable `<name>` (`<name>.exe` for a Windows target platform) is the target's only output;
-it embeds the target platform's pinned Bun and runs without Bun installed.
+Bun runs in a private directory outside the execution root, holding a regular-file copy of every declared file at its workspace-relative path and the npm packages of `deps` laid out as Bun's isolated install does. Nothing else is there. `bunfig.toml` and `.env` files, declared or not, take no effect at build time: the rule passes its own `--config=` and `--no-env-file`. A declared `tsconfig.json` or `package.json` takes effect at build time, a matter separate from `autoload_tsconfig` and `autoload_package_json`. The rule always passes `--compile`, `--target`, `--compile-executable-path` and `--outfile`; the options of the attributes are passed as Bun's flags only when set. There is no `target` attribute: the Bazel target platform decides (`--platforms`).
+
+**Output.** The executable `<name>` (`<name>.exe` for a Windows target platform) is the target's only output, `DefaultInfo.executable`, so `bazel run` works. It embeds the target platform's pinned Bun and runs without Bun installed. Files Bun writes beside the executable (`<outfile>.map` and, with `splitting` and a source map, a map per chunk) are ignored, and the executable runs without them. A `bun_compile` takes one `entry_point`; several entry points (workers) are not supported.
+
+**Target platforms.** The target platform must have a `//bun/toolchain:target_type` toolchain and be one of seven, each embedding the matching `--target`: Linux on x86_64 and aarch64, each with glibc (`bun-linux-x64`, `bun-linux-arm64`) or musl (`bun-linux-x64-musl`, `bun-linux-arm64-musl`; `//bun/platforms/libc:musl`), macOS on x86_64 and aarch64 (`bun-darwin-x64`, `bun-darwin-arm64`), and Windows on x86_64 (`bun-windows-x64`). Windows on aarch64 is not supported. This lists the targets the rule accepts, not where its tests ran. Signing a macOS executable is the consumer's step.
+
+**Run time.** The executable reads `.env` and `bunfig.toml` of its working directory unless `autoload_dotenv` or `autoload_bunfig` is `False`. `autoload_tsconfig`, `autoload_package_json`, `exec_argv` and `jit_policy` are documented only as the flag each passes; for `autoload_tsconfig` and `autoload_package_json` no claim is made about their effect at run time.
+
+**Differences from running `bun build --compile` by hand.**
+
+* An executable that would hold the private directory's absolute path (`__filename`, `__dirname`) fails the build.
+* Bun's environment holds no declared value. The rule has no `env` attribute; use `define` to inline a value.
+* npm packages get the isolated layout, also for a lockfile Bun installs hoisted; a bundled package's undeclared import fails with Bun's module-not-found error, as `deps` describes.
+
+**Errors.** Analysis fails naming the target, the attribute and the value for: an `entry_point` that is not exactly one file with one of the extensions `.ts .tsx .mts .cts .js .jsx .mjs .cjs`; an `asset_naming` that is absolute or holds `..`; a `loader` value or key, or a `define` key, the attribute docs reject; an `exec_argv` element that is empty or holds whitespace; a target platform without a `//bun/toolchain:target_type` toolchain, or outside the seven above (each with its own message, also when a toolchain is registered for the platform). Bazel rejects a `sourcemap` value outside the list below when it loads the `BUILD` file. The build fails, naming the file or value, when an ancestor of the private directory holds `node_modules`, `package.json`, `tsconfig.json` or `jsconfig.json`, when Bun fails (its diagnostic is shown, plus a line saying the private root stands for the workspace root), when the executable is missing after Bun succeeds, when the executable holds the private directory's absolute path, or when Bun writes to its install cache. On a Windows execution platform it also fails when Bun's command line exceeds 32,767 characters.
+
+**Out of scope.** `--bytecode`, `--bytecode-order`, `--asset`, `--windows-*`, `--trim`, `--disallow-code-generation-from-strings`, HTML entry points and `bun-windows-arm64`.
+
+**Network.** The action runs on the execution platform's Bun with no network requirement. It was shown to need no network by tests run with network denied in Bazel's Linux and macOS sandboxes; where Bazel has no sandbox that denies the network, only the rules' own checks hold and network denial is unverified.
 """,
     executable = True,
     fragments = ["platform"],
     attrs = _COMMON_ATTRS | _SHARED_OPTION_ATTRS | {
         "autoload_bunfig": attr.bool(
             default = True,
-            doc = "Whether the executable reads `bunfig.toml` at run time; `False` passes `--no-compile-autoload-bunfig`.",
+            doc = "Whether the executable reads `bunfig.toml` of its working directory at run time; `False` passes `--no-compile-autoload-bunfig`. Bun's default is `True`, which passes no flag.",
         ),
         "autoload_dotenv": attr.bool(
             default = True,
-            doc = "Whether the executable reads `.env` at run time; `False` passes `--no-compile-autoload-dotenv`.",
+            doc = "Whether the executable reads `.env` of its working directory at run time; `False` passes `--no-compile-autoload-dotenv`. Bun's default is `True`, which passes no flag.",
         ),
         "autoload_package_json": attr.bool(
-            doc = "Whether the executable reads `package.json` at run time; `True` passes `--compile-autoload-package-json`.",
+            doc = "Passes `--compile-autoload-package-json` when `True`; no claim is made about its effect at run time. Bun's default is `False`, which passes no flag.",
         ),
         "autoload_tsconfig": attr.bool(
-            doc = "Whether the executable reads `tsconfig.json` at run time; `True` passes `--compile-autoload-tsconfig`.",
+            doc = "Passes `--compile-autoload-tsconfig` when `True`; no claim is made about its effect at run time. Bun's default is `False`, which passes no flag.",
         ),
         "entry_point": attr.label(
-            doc = "The one entry point (`.ts .tsx .mts .cts .js .jsx .mjs .cjs`).",
+            doc = "The one entry point (`.ts .tsx .mts .cts .js .jsx .mjs .cjs`), shaped as `bun_binary`'s: exactly one file, else analysis fails. Mandatory.",
             allow_files = True,
             mandatory = True,
         ),
         "exec_argv": attr.string_list(
-            doc = "Runtime arguments embedded in the executable, its `process.execArgv`: one `--compile-exec-argv`, the elements joined by spaces.",
+            doc = "Runtime arguments embedded in the executable, reaching the program as `process.execArgv`: passed as one `--compile-exec-argv`, the elements in order and joined by single spaces. An element that is empty or holds whitespace fails analysis, because Bun splits the value at spaces. Empty by default: no flag.",
         ),
         "jit_policy": attr.string(
-            doc = "Bun's `--compile-jit-policy`.",
+            doc = "Passes Bun's `--compile-jit-policy=<value>`; Bun validates the value. Only the flag it passes is documented. Unset by default: no flag.",
         ),
         "_aarch64": attr.label(default = Label("@platforms//cpu:aarch64")),
         "_linux": attr.label(default = Label("@platforms//os:linux")),
