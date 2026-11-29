@@ -529,7 +529,8 @@ In file mode a CSS import needs `output_css = True`. Imports that make Bun write
 **Differences from running `bun build` by hand.**
 
 * A bundle that would hold the private directory's absolute path (`__filename`, `__dirname`) fails the build.
-* Bun's environment holds no variable declared in `env`. The rule inlines the values through `--define=process.env.<NAME>=...`, as `env_mode` selects them, so a variable not selected is absent (`NODE_ENV` stays `"development"`).
+* Bun runs with only the driver's `TMPDIR`, `TMP`, `TEMP`, `BUN_INSTALL_CACHE_DIR` and `BUN_RUNTIME_TRANSPILER_CACHE_PATH`. In every `env_mode`, no variable of the shell or of the action's environment (`PATH`, `HOME`, `SYSTEMROOT`, `TMP`, `TEMP`, one set only in the shell) reaches the bundle, where a `process.env` read of one stays a read, and changing a shell variable, also one `--action_env` names, reruns no `bun_build` action.
+* Bun's environment holds no variable declared in `env` either. The rule inlines the values through `--define=process.env.<NAME>=...`, as `env_mode` selects them, so a variable not selected is absent (`NODE_ENV` stays `"development"`).
 * npm packages get the isolated layout, also for a lockfile Bun installs hoisted; a bundled package's undeclared import fails, as `deps` describes.
 
 **Errors.** Analysis fails naming the target, the attribute and the value for: an entry point with an extension other than `.ts .tsx .mts .cts .js .jsx .mjs .cjs`; both of `entry_point` and `entry_points` set or neither; in file mode, `entry_naming`, `chunk_naming`, `asset_naming`, `root`, or a target name holding `[` (the message says directory mode accepts it); `output_css = True` in directory mode; a naming template that is absolute or holds `..`; a `root` that is absolute, leaves the workspace root, or is not an ancestor of every entry point (the message names the root and the first entry outside it); a `loader` value or key, `define` key, `env` name or `env_mode` the attribute docs reject; a `define` key `process.env.<NAME>` for a name `env_mode` selects from `env`. An `entry_point` label that is not exactly one file fails with Bazel's own message. Bazel rejects a `target`, `format`, `sourcemap` or `packages` value outside the lists below when it loads the `BUILD` file, naming the target, the attribute, the allowed values and the value.
@@ -610,6 +611,7 @@ Bun runs in a private directory outside the execution root, holding a regular-fi
 **Differences from running `bun build --compile` by hand.**
 
 * An executable that would hold the private directory's absolute path (`__filename`, `__dirname`) fails the build.
+* Undeclared files and a variable set only in the shell leave the executable unchanged, and changing a shell variable, also one `--action_env` names, reruns no `bun_compile` action.
 * Bun's environment holds no declared value. The rule has no `env` attribute; use `define` to inline a value.
 * npm packages get the isolated layout, also for a lockfile Bun installs hoisted; a bundled package's undeclared import fails with Bun's module-not-found error, as `deps` describes.
 
