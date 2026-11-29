@@ -540,7 +540,7 @@ A bundle built with `packages = "external"` needs those packages in the `deps` o
 
 **Out of scope.** `--watch`, `--app`, `--no-bundle`, `--metafile`, `--banner`, `--footer`, `--drop`, `--conditions`, `--keep-names`, `--css-chunking`, `--check`, the JSX and React options, `bun compile` (`--aot`), `--bytecode`, `--bytecode-order`, `--asset`, `--windows-*`, `--trim`, `--disallow-code-generation-from-strings` and HTML entry points.
 
-**Network.** The action runs on the execution platform's Bun with no network requirement. It was shown to need no network by tests run with network denied in Bazel's Linux and macOS sandboxes; where Bazel has no sandbox that denies the network, only the rules' own checks hold and network denial is unverified.
+**Network.** The action runs on the execution platform's Bun with no network requirement. It was shown to need no network by tests run with network denied in Bazel's Linux sandbox (`linux-sandbox`); where Bazel has no sandbox that denies the network, only the rules' own checks hold and network denial is unverified.
 """,
     attrs = _COMMON_ATTRS | _SHARED_OPTION_ATTRS | {
         "chunk_naming": attr.string(
@@ -617,7 +617,7 @@ Bun runs in a private directory outside the execution root, holding a regular-fi
 
 **Out of scope.** `--watch`, `--app`, `--no-bundle`, `--metafile`, `--banner`, `--footer`, `--drop`, `--conditions`, `--keep-names`, `--css-chunking`, `--check`, the JSX and React options, `bun compile` (`--aot`), `--bytecode`, `--bytecode-order`, `--asset`, `--windows-*`, `--trim`, `--disallow-code-generation-from-strings`, HTML entry points and `bun-windows-arm64`.
 
-**Network.** The action runs on the execution platform's Bun with no network requirement. It was shown to need no network by tests run with network denied in Bazel's Linux and macOS sandboxes; where Bazel has no sandbox that denies the network, only the rules' own checks hold and network denial is unverified.
+**Network.** The action runs on the execution platform's Bun with no network requirement. It was shown to need no network by tests run with network denied in Bazel's Linux sandbox (`linux-sandbox`); where Bazel has no sandbox that denies the network, only the rules' own checks hold and network denial is unverified.
 """,
     executable = True,
     fragments = ["platform"],
