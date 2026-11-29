@@ -1,0 +1,18 @@
+load("//bun:defs.bzl", "bun_binary", "bun_build")
+
+package(default_visibility = ["//bun/tests:__subpackages__"])
+
+bun_build(
+    name = "bundle",
+    entry_point = "main.ts",
+    deps = [
+        "//bun/tests/build/fixtures:node_modules/bundle-cjs",
+        "//bun/tests/build/fixtures:node_modules/bundle-esm",
+        "//bun/tests/build/fixtures/lib:greet",
+    ],
+)
+
+bun_binary(
+    name = "serve",
+    entry_point = ":bundle",
+)

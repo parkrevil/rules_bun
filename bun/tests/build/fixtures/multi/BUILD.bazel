@@ -1,0 +1,31 @@
+load("//bun:defs.bzl", "bun_build")
+
+package(default_visibility = ["//bun/tests:__subpackages__"])
+
+_ENTRY_POINTS = [
+    "app/x/main.ts",
+    "app/y/index.mts",
+]
+
+_SRCS = ["app/shared.ts"]
+
+bun_build(
+    name = "multi_dir",
+    srcs = _SRCS,
+    entry_points = _ENTRY_POINTS,
+)
+
+bun_build(
+    name = "multi_root",
+    srcs = _SRCS,
+    entry_points = _ENTRY_POINTS,
+    root = ".",
+)
+
+# The workspace root, seen from the five-segment package bun/tests/build/fixtures/multi.
+bun_build(
+    name = "multi_root_workspace",
+    srcs = _SRCS,
+    entry_points = _ENTRY_POINTS,
+    root = "../../../../..",
+)

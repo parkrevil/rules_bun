@@ -1,0 +1,20 @@
+load("@bazel_skylib//rules:write_file.bzl", "write_file")
+load("//bun:defs.bzl", "bun_build")
+
+package(default_visibility = ["//bun/tests:__subpackages__"])
+
+write_file(
+    name = "gen_ts",
+    out = "gen.ts",
+    content = ["console.log(\"generated\");"],
+)
+
+bun_build(
+    name = "gen",
+    entry_point = "gen.ts",
+)
+
+bun_build(
+    name = "other_pkg",
+    entry_point = "//bun/tests/build/fixtures/lib:entry.ts",
+)

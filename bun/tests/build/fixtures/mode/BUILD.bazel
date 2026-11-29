@@ -1,0 +1,19 @@
+load("//bun:defs.bzl", "bun_build")
+
+package(default_visibility = ["//bun/tests:__subpackages__"])
+
+bun_build(
+    name = "dir_flag",
+    entry_point = "main.ts",
+    output_dir = True,
+)
+
+bun_build(
+    name = "dir_list",
+    entry_points = ["main.ts"],
+)
+
+bun_build(
+    name = "nested/file",
+    entry_point = "main.ts",
+)

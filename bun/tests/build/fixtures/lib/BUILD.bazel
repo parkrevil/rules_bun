@@ -1,0 +1,10 @@
+load("//bun:defs.bzl", "bun_library")
+
+package(default_visibility = ["//bun/tests:__subpackages__"])
+
+exports_files(["entry.ts"])
+
+bun_library(
+    name = "greet",
+    srcs = ["greet.ts"],
+)
