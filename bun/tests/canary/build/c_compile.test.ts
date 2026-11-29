@@ -1,0 +1,118 @@
+// Canary C-COMPILE (research R10, E17-E22, E37, E56, E57, E66; Part 4, D2 (3)): pins three forms of
+// `bun build --compile` with `--compile-executable-path`: the pinned `bun.exe` as the base executable
+// of a `bun-windows-x64` build whose `--outfile` ends in `.exe` (kept as named); an executable built
+// for the host's Linux target with `--sourcemap=external`, which run alone, without the `app.map` Bun
+// wrote beside it, prints a stack naming the source file; and one built with `--splitting` from an
+// entry with a dynamic import, which run alone prints the export and exits 0. Each build leaves its
+// empty `BUN_INSTALL_CACHE_DIR` empty. Which other files Bun writes beside an executable is not
+// pinned: the rule ignores them (research Part 5, D2 (2) and D2 (4) dropped). When this fails, revisit bun_compile's base executable, its
+// .exe output name and the one-file output with `sourcemap` and `splitting` (research R10).
+
+import { afterEach, describe, test } from "bun:test";
+import { existsSync, readdirSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { rlocation } from "../../support/spawn";
+import { bunBuild, expectForm, red, runAlone, scratch, writeFiles } from "./support";
+
+const ID = "C-COMPILE";
+const RELIANCE =
+  "bun_compile's base executable, its .exe output, and the executable as its only output with sourcemap and splitting (research R10)";
+
+const SOURCES = {
+  "d/thrower.ts": `export function thrower() {
+  throw new Error("boom");
+}
+`,
+  "d/app.ts": `import { thrower } from "./thrower.ts";
+try {
+  thrower();
+} catch (error) {
+  console.log((error as Error).stack);
+}
+`,
+  "d/split.ts": `const lazy = await import("./lazy.ts");
+console.log(lazy.two);
+`,
+  "d/lazy.ts": "export const two = 2;\n",
+};
+
+function hostTarget(): string {
+  if (process.arch === "x64") return "bun-linux-x64";
+  if (process.arch === "arm64") return "bun-linux-arm64";
+  throw new Error(`${ID}: unsupported host architecture ${process.arch}; the canary knows x64 and arm64`);
+}
+
+function check(what: string, observed: unknown, expected: unknown): void {
+  expectForm(ID, RELIANCE, what, observed, red((value: unknown) => ["altered", value])(expected));
+}
+
+// Output directories, removed after each test so that a failed check leaves no executable behind.
+const outputs: string[] = [];
+
+function output(prefix: string): string {
+  const dir = scratch(prefix);
+  outputs.push(dir);
+  return dir;
+}
+
+function sources(): string {
+  const dir = scratch("c-compile-src");
+  writeFiles(dir, SOURCES);
+  return dir;
+}
+
+describe(ID, () => {
+  afterEach(() => {
+    for (const dir of outputs.splice(0)) rmSync(dir, { recursive: true, force: true });
+  });
+
+  test("--compile for bun-windows-x64 with the pinned bun.exe keeps the .exe outfile as named", () => {
+    const out = output("c-compile-win");
+    const build = bunBuild(sources(), [
+      "--compile",
+      "--target=bun-windows-x64",
+      `--compile-executable-path=${rlocation("+bun+bun_windows-x64/bun.exe")}`,
+      `--outfile=${join(out, "app.exe")}`,
+      "d/app.ts",
+    ]);
+    const exists = existsSync(join(out, "app.exe"));
+    rmSync(out, { recursive: true, force: true });
+    check("exit code", build.exitCode, 0);
+    check("app.exe exists", exists, true);
+    check("files in the empty BUN_INSTALL_CACHE_DIR", readdirSync(build.cache), []);
+  });
+
+  test("an executable built with --sourcemap=external names the source file in its stack run alone", () => {
+    const out = output("c-compile-map");
+    const build = bunBuild(sources(), [
+      "--compile",
+      `--target=${hostTarget()}`,
+      `--compile-executable-path=${process.execPath}`,
+      "--sourcemap=external",
+      `--outfile=${join(out, "app")}`,
+      "d/app.ts",
+    ]);
+    check("exit code", build.exitCode, 0);
+    check("files in the empty BUN_INSTALL_CACHE_DIR", readdirSync(build.cache), []);
+    const run = runAlone(join(out, "app"));
+    check("exit code of the run", run.exitCode, 0);
+    check("the stack names d/thrower.ts", (run.stdout + run.stderr).includes("d/thrower.ts"), true);
+  });
+
+  test("an executable built with --splitting prints the export of its dynamic import run alone", () => {
+    const out = output("c-compile-split");
+    const build = bunBuild(sources(), [
+      "--compile",
+      `--target=${hostTarget()}`,
+      `--compile-executable-path=${process.execPath}`,
+      "--splitting",
+      `--outfile=${join(out, "app")}`,
+      "d/split.ts",
+    ]);
+    check("exit code", build.exitCode, 0);
+    check("files in the empty BUN_INSTALL_CACHE_DIR", readdirSync(build.cache), []);
+    const run = runAlone(join(out, "app"));
+    check("exit code of the run", run.exitCode, 0);
+    check("stdout of the run", run.stdout.trim(), "2");
+  });
+});
