@@ -270,6 +270,24 @@ bun_test(
 )
 
 bun_test(
+    name = "build_failures_test",
+    size = "enormous",
+    srcs = ["build_failures.test.ts"],
+    data = [
+        "//bun/tests/npm/registry/archives:b@1.0.0.tgz",
+        "//bun/tests/npm/registry/archives:bundle-cjs@1.0.0.tgz",
+        "//bun/tests/npm/registry/archives:bundle-dep@1.0.0.tgz",
+        "//bun/tests/npm/registry/archives:bundle-esm@1.0.0.tgz",
+        "//bun/tests/npm/registry/archives:phantom-user@1.0.0.tgz",
+    ],
+    tags = ["requires-network"],
+    deps = [
+        ":inner",
+        "//bun/tests/support:spawn",
+    ],
+)
+
+bun_test(
     name = "fetch_algorithms_test",
     size = "enormous",
     srcs = ["fetch_algorithms.test.ts"],
