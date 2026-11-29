@@ -62,3 +62,15 @@ test("a declared package.json takes effect, not only matches the oracle (FR-021,
   expect(bundle("declared")).toContain("__commonJS");
   expect(bundle("undeclared")).not.toContain("__commonJS");
 });
+
+test("naming:templates names the PNG and the chunks under the public path (FR-016, FR-017, research E16, E61)", () => {
+  const tree = runfilesTreeOf("_main/bun/tests/build/fixtures/naming/templates");
+  const paths = [...tree.keys()];
+  const logo = paths.find((path) => /^a\/logo-[\w]+\.png$/.test(path));
+  expect(logo, `no a/logo-<hash>.png in ${JSON.stringify(paths)}`).toBeDefined();
+  const home = paths.find((path) => /^pages\/e-home-[\w]+\.js$/.test(path));
+  expect(home, `no pages/e-home-<hash>.js in ${JSON.stringify(paths)}`).toBeDefined();
+  const text = new TextDecoder().decode(tree.get(home!)!);
+  expect(text).toContain(`"https://cdn.example/${logo}"`);
+  expect(text).toMatch(/"https:\/\/cdn\.example\/c-[\w-]+\.js"/);
+});

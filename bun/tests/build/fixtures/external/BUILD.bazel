@@ -45,3 +45,12 @@ bun_binary(
     name = "run_external_nodeps",
     entry_point = ":packages_external",
 )
+
+# The group's files, which oracle_test copies into its oracle run.
+filegroup(
+    name = "files",
+    srcs = glob(
+        ["**"],
+        exclude = ["BUILD.bazel"],
+    ),
+)

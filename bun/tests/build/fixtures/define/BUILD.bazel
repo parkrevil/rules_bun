@@ -61,3 +61,12 @@ bun_build(
     },
     entry_points = _ENTRY_POINTS,
 )
+
+# The group's files, which oracle_test copies into its oracle run.
+filegroup(
+    name = "files",
+    srcs = glob(
+        ["**"],
+        exclude = ["BUILD.bazel"],
+    ),
+)

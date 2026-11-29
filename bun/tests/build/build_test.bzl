@@ -141,7 +141,9 @@ _OUTPUTS = {
 }
 
 _FIXTURES = "//bun/tests/build/fixtures/"
-_PUBLIC_A = json.encode("a \"quoted\"\nline é")  # Adjust to the value in fixtures/env/BUILD.bazel.
+
+# The value of PUBLIC_A in bun/tests/build/fixtures/env/BUILD.bazel, as JSON.
+_PUBLIC_A = json.encode("say \"hi\"\né")
 
 # Target -> the request's exact arguments (data-model.md "Passed as"; flags sorted by key). Targets
 # that differ only in the order of their `define`, `loader` or `env` entries share one list: the
@@ -150,8 +152,8 @@ _PUBLIC_A = json.encode("a \"quoted\"\nline é")  # Adjust to the value in fixtu
 _ARGUMENTS = {
     "define/define_a": ["--outdir={outdir}", "--define=A=\"x\"", "--define=nested.flag=true", "bun/tests/build/fixtures/define/main.ts", "bun/tests/build/fixtures/define/other.ts"],
     "define/define_b": ["--outdir={outdir}", "--define=A=\"x\"", "--define=nested.flag=true", "bun/tests/build/fixtures/define/main.ts", "bun/tests/build/fixtures/define/other.ts"],
-    "loader/loader_a": ["--outdir={outdir}", "--loader=.cfg:json", "--loader=.data:text", "bun/tests/build/fixtures/loader/main.ts", "bun/tests/build/fixtures/loader/other.ts"],
-    "loader/loader_b": ["--outdir={outdir}", "--loader=.cfg:json", "--loader=.data:text", "bun/tests/build/fixtures/loader/main.ts", "bun/tests/build/fixtures/loader/other.ts"],
+    "define/loader_a": ["--outdir={outdir}", "--loader=.cfg:json", "--loader=.data:text", "bun/tests/build/fixtures/define/main.ts", "bun/tests/build/fixtures/define/other.ts"],
+    "define/loader_b": ["--outdir={outdir}", "--loader=.cfg:json", "--loader=.data:text", "bun/tests/build/fixtures/define/main.ts", "bun/tests/build/fixtures/define/other.ts"],
     "env/url_a": ["--outdir={outdir}", "--define=process.env.PUBLIC_A=" + _PUBLIC_A, "--define=process.env.PUBLIC_B=\"b\"", "--define=process.env.PUBLIC_UNUSED=\"u\"", "--define=process.env.PUBLIC_URL=\"https://a.example\"", "bun/tests/build/fixtures/env/main.ts"],
     "env/url_b": ["--outdir={outdir}", "--define=process.env.PUBLIC_A=" + _PUBLIC_A, "--define=process.env.PUBLIC_B=\"b\"", "--define=process.env.PUBLIC_UNUSED=\"u\"", "--define=process.env.PUBLIC_URL=\"https://b.example\"", "bun/tests/build/fixtures/env/main.ts"],
 }
