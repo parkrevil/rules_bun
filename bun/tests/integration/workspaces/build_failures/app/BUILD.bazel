@@ -111,3 +111,24 @@ bun_build(
     entry_point = "html_unset.ts",
     tags = ["manual"],
 )
+
+# The entry reads __dirname: Bun writes the private directory's absolute path into the bundle (LD-1).
+bun_build(
+    name = "dirname",
+    srcs = ["dirname.ts"],
+    entry_point = "dirname.ts",
+    tags = ["manual"],
+)
+
+# Bun writes the source's absolute path into the bundle of a mapped sqlite file (research E41).
+bun_build(
+    name = "xsqlite",
+    srcs = [
+        "my.xsqlite",
+        "xsqlite.ts",
+    ],
+    entry_point = "xsqlite.ts",
+    loader = {".xsqlite": "sqlite"},
+    tags = ["manual"],
+    target = "bun",
+)
