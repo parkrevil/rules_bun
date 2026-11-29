@@ -1,4 +1,4 @@
-load("//bun:defs.bzl", "bun_binary", "bun_build")
+load("//bun:defs.bzl", "bun_binary", "bun_build", "bun_compile")
 
 # The targets //bun/tests/build:build_test analyzes (bun/tests/build/build_test.bzl). Each is
 # manual, so `bazel build //...` does not build them; most fail analysis by design.
@@ -321,5 +321,237 @@ bun_build(
 bun_binary(
     name = "binary_of_sourcemap_files",
     entry_point = "//bun/tests/build/fixtures/sourcemap:file_linked",
+    tags = ["manual"],
+)
+
+# bun_compile cases (T063): failures and build requests, analyzed for linux_x64 unless a test sets
+# its platform.
+bun_compile(
+    name = "compile_base",
+    entry_point = "main.ts",
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_defaults",
+    autoload_bunfig = True,
+    autoload_dotenv = True,
+    autoload_package_json = False,
+    autoload_tsconfig = False,
+    entry_point = "main.ts",
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_entry_css",
+    entry_point = "main.css",
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_entry_two_files",
+    entry_point = ":two_files",
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_loader_value_dataurl",
+    entry_point = "main.ts",
+    loader = {".x": "dataurl"},
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_loader_value_binary",
+    entry_point = "main.ts",
+    loader = {".x": "binary"},
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_loader_value_base64",
+    entry_point = "main.ts",
+    loader = {".x": "base64"},
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_loader_value_copy",
+    entry_point = "main.ts",
+    loader = {".x": "copy"},
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_loader_value_empty",
+    entry_point = "main.ts",
+    loader = {".x": "empty"},
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_loader_value_sh",
+    entry_point = "main.ts",
+    loader = {".x": "sh"},
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_exec_argv_space",
+    entry_point = "main.ts",
+    exec_argv = ["--user-agent=My Bot"],
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_exec_argv_empty",
+    entry_point = "main.ts",
+    exec_argv = [""],
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_asset_naming_absolute",
+    asset_naming = "/x/[name].[ext]",
+    entry_point = "main.ts",
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_asset_naming_parent",
+    asset_naming = "../[name].[ext]",
+    entry_point = "main.ts",
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_minify",
+    entry_point = "main.ts",
+    minify = True,
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_minify_whitespace",
+    entry_point = "main.ts",
+    minify_whitespace = True,
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_minify_syntax",
+    entry_point = "main.ts",
+    minify_syntax = True,
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_minify_identifiers",
+    entry_point = "main.ts",
+    minify_identifiers = True,
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_sourcemap_none",
+    entry_point = "main.ts",
+    sourcemap = "none",
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_sourcemap_inline",
+    entry_point = "main.ts",
+    sourcemap = "inline",
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_sourcemap_linked",
+    entry_point = "main.ts",
+    sourcemap = "linked",
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_sourcemap_external",
+    entry_point = "main.ts",
+    sourcemap = "external",
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_define",
+    define = {
+        "A": "1",
+        "B": "\"b\"",
+    },
+    entry_point = "main.ts",
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_loader",
+    entry_point = "main.ts",
+    loader = {".md": "text"},
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_asset_naming",
+    asset_naming = "[name].[ext]",
+    entry_point = "main.ts",
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_splitting",
+    entry_point = "main.ts",
+    splitting = True,
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_no_dotenv",
+    autoload_dotenv = False,
+    entry_point = "main.ts",
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_no_bunfig",
+    autoload_bunfig = False,
+    entry_point = "main.ts",
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_tsconfig",
+    autoload_tsconfig = True,
+    entry_point = "main.ts",
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_package_json",
+    autoload_package_json = True,
+    entry_point = "main.ts",
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_exec_argv",
+    entry_point = "main.ts",
+    exec_argv = [
+        "--smol",
+        "--user-agent=MyBot",
+    ],
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_jit_policy",
+    entry_point = "main.ts",
+    jit_policy = "8",
     tags = ["manual"],
 )

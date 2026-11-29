@@ -81,6 +81,92 @@ arguments_test = analysistest.make(
     attrs = {"arguments": attr.string_list(doc = "The request's exact `arguments`.")},
 )
 
+def _platform_settings(platform, extra_toolchains = []):
+    settings = {"//command_line_option:platforms": [str(Label("//bun/tests/platforms:" + platform))]}
+    if extra_toolchains:
+        settings["//command_line_option:extra_toolchains"] = extra_toolchains
+    return settings
+
+def _compile_failure_test(platform, extra_toolchains = []):
+    return analysistest.make(
+        _failure_test_impl,
+        expect_failure = True,
+        attrs = {"messages": attr.string_list(doc = "Substrings the analysis error must hold.")},
+        config_settings = _platform_settings(platform, extra_toolchains),
+    )
+
+# Each is a module-level global, as analysistest.make requires of rules with config_settings.
+compile_failure_test = _compile_failure_test("linux_x64")
+compile_no_stub_failure_test = _compile_failure_test(
+    "no_stub",
+    [str(Label("//bun/tests/build:no_stub_target_toolchain"))],
+)
+compile_freebsd_failure_test = _compile_failure_test("freebsd_x64")
+
+compile_arguments_test = analysistest.make(
+    _arguments_test_impl,
+    attrs = {"arguments": attr.string_list(doc = "The request's exact `arguments`.")},
+    config_settings = _platform_settings("linux_x64"),
+)
+
+def _compile_outputs_test(platform):
+    return analysistest.make(
+        _outputs_test_impl,
+        attrs = {
+            "directory": attr.bool(doc = "Whether every output is a directory."),
+            "files": attr.string_list(doc = "The short paths of `DefaultInfo.files`, in order."),
+        },
+        config_settings = _platform_settings(platform),
+    )
+
+compile_outputs_linux_test = _compile_outputs_test("linux_x64")
+compile_outputs_windows_test = _compile_outputs_test("windows_x64")
+
+def _compile_platform_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    request = request_of(env, analysistest.target_under_test(env).label.name)
+    asserts.true(env, request != None, "no build request <name>.bun_build.json is written")
+    if request:
+        asserts.equals(env, "compile", request["mode"], "the request's mode")
+        arguments = request["arguments"]
+        asserts.true(env, "--target=" + ctx.attr.target in arguments, "the request's arguments lack --target={}: {}".format(ctx.attr.target, arguments))
+        asserts.true(env, request["executable_path"].endswith(ctx.attr.executable_suffix), "executable_path {} does not end with {}".format(request["executable_path"], ctx.attr.executable_suffix))
+        asserts.true(env, len(request["outputs"]) == 1, "outputs: {}".format(request["outputs"]))
+        if len(request["outputs"]) == 1:
+            asserts.true(env, request["outputs"][0][0].endswith(ctx.attr.output_suffix), "outputs[0][0] {} does not end with {}".format(request["outputs"][0][0], ctx.attr.output_suffix))
+    return analysistest.end(env)
+
+def _compile_platform_test(platform):
+    return analysistest.make(
+        _compile_platform_test_impl,
+        attrs = {
+            "executable_suffix": attr.string(doc = "How the path of the target platform's pinned Bun ends."),
+            "output_suffix": attr.string(doc = "How the executable's path ends."),
+            "target": attr.string(doc = "The expected value of `--target=`."),
+        },
+        config_settings = _platform_settings(platform),
+    )
+
+compile_platform_linux_x64_test = _compile_platform_test("linux_x64")
+compile_platform_linux_aarch64_test = _compile_platform_test("linux_aarch64")
+compile_platform_linux_x64_musl_test = _compile_platform_test("linux_x64_musl")
+compile_platform_linux_aarch64_musl_test = _compile_platform_test("linux_aarch64_musl")
+compile_platform_darwin_x64_test = _compile_platform_test("darwin_x64")
+compile_platform_darwin_aarch64_test = _compile_platform_test("darwin_aarch64")
+compile_platform_windows_x64_test = _compile_platform_test("windows_x64")
+
+# Platform -> (test rule, --target, the pinned Bun's file, the executable's name) (data-model.md
+# "Target platform -> --target"; research R10).
+_COMPILE_PLATFORMS = {
+    "darwin_aarch64": (compile_platform_darwin_aarch64_test, "bun-darwin-arm64", "+bun+bun_darwin-aarch64/bun", "compile_base"),
+    "darwin_x64": (compile_platform_darwin_x64_test, "bun-darwin-x64", "+bun+bun_darwin-x64/bun", "compile_base"),
+    "linux_aarch64": (compile_platform_linux_aarch64_test, "bun-linux-arm64", "+bun+bun_linux-aarch64/bun", "compile_base"),
+    "linux_aarch64_musl": (compile_platform_linux_aarch64_musl_test, "bun-linux-arm64-musl", "+bun+bun_linux-aarch64-musl/bun", "compile_base"),
+    "linux_x64": (compile_platform_linux_x64_test, "bun-linux-x64", "+bun+bun_linux-x64/bun", "compile_base"),
+    "linux_x64_musl": (compile_platform_linux_x64_musl_test, "bun-linux-x64-musl", "+bun+bun_linux-x64-musl/bun", "compile_base"),
+    "windows_x64": (compile_platform_windows_x64_test, "bun-windows-x64", "+bun+bun_windows-x64/bun.exe", "compile_base.exe"),
+}
+
 _EXTENSIONS = ".ts .tsx .mts .cts .js .jsx .mjs .cjs"
 _PKG = "bun/tests/build/cases/"
 
@@ -140,6 +226,52 @@ _OUTPUTS = {
     "splitting_file": ([_PKG + "splitting_file"], True),
 }
 
+_COMPILE_BASE = ["--compile", "--target=bun-linux-x64", "--compile-executable-path={executable_path}", "--outfile={outfile}"]
+_COMPILE_ENTRY = _PKG + "main.ts"
+
+def _compile_arguments(*flags):
+    return _COMPILE_BASE + list(flags) + [_COMPILE_ENTRY]
+
+# Name -> substrings of the analysis error of a bun_compile for linux_x64 (research R6, R7, R10).
+_COMPILE_FAILURES = {
+    "compile_entry_css": ["entry_point", "main.css"],
+    "compile_entry_two_files": ["entry_point", "one.ts", "two.ts"],
+    "compile_loader_value_dataurl": ["loader", "dataurl", "bun.com/docs/bundler/esbuild"],
+    "compile_loader_value_binary": ["loader", "binary", "bun.com/docs/bundler/esbuild"],
+    "compile_loader_value_base64": ["loader", "base64", "bun.com/docs/bundler/esbuild"],
+    "compile_loader_value_copy": ["loader", "copy", "bun.com/docs/bundler/esbuild"],
+    "compile_loader_value_empty": ["loader", "empty", "bun.com/docs/bundler/esbuild"],
+    "compile_loader_value_sh": ["loader", "sh", "bun.com/docs/bundler/loaders"],
+    "compile_exec_argv_space": ["exec_argv", "--user-agent=My Bot"],
+    "compile_exec_argv_empty": ["exec_argv"],
+    "compile_asset_naming_absolute": ["asset_naming", "/x/[name].[ext]"],
+    "compile_asset_naming_parent": ["asset_naming", "../[name].[ext]"],
+}
+
+# Name -> the request's exact arguments for linux_x64 (data-model.md "Passed as").
+_COMPILE_ARGUMENTS = {
+    "compile_base": _compile_arguments(),
+    "compile_defaults": _compile_arguments(),
+    "compile_minify": _compile_arguments("--minify"),
+    "compile_minify_whitespace": _compile_arguments("--minify-whitespace"),
+    "compile_minify_syntax": _compile_arguments("--minify-syntax"),
+    "compile_minify_identifiers": _compile_arguments("--minify-identifiers"),
+    "compile_sourcemap_none": _compile_arguments("--sourcemap=none"),
+    "compile_sourcemap_inline": _compile_arguments("--sourcemap=inline"),
+    "compile_sourcemap_linked": _compile_arguments("--sourcemap=linked"),
+    "compile_sourcemap_external": _compile_arguments("--sourcemap=external"),
+    "compile_define": _compile_arguments("--define=A=1", "--define=B=\"b\""),
+    "compile_loader": _compile_arguments("--loader=.md:text"),
+    "compile_asset_naming": _compile_arguments("--asset-naming=[name].[ext]"),
+    "compile_splitting": _compile_arguments("--splitting"),
+    "compile_no_dotenv": _compile_arguments("--no-compile-autoload-dotenv"),
+    "compile_no_bunfig": _compile_arguments("--no-compile-autoload-bunfig"),
+    "compile_tsconfig": _compile_arguments("--compile-autoload-tsconfig"),
+    "compile_package_json": _compile_arguments("--compile-autoload-package-json"),
+    "compile_exec_argv": _compile_arguments("--compile-exec-argv=--smol --user-agent=MyBot"),
+    "compile_jit_policy": _compile_arguments("--compile-jit-policy=8"),
+}
+
 _FIXTURES = "//bun/tests/build/fixtures/"
 
 # The value of PUBLIC_A in bun/tests/build/fixtures/env/BUILD.bazel, as JSON.
@@ -182,6 +314,42 @@ def build_test_suite(name):
         package, target = case.split("/")
         arguments_test(name = _test_name(name, target), target_under_test = _FIXTURES + package + ":" + target, arguments = arguments)
         tests.append(_test_name(name, target))
+
+    for case, messages in _COMPILE_FAILURES.items():
+        compile_failure_test(name = _test_name(name, case), target_under_test = _CASES + case, messages = messages)
+        tests.append(_test_name(name, case))
+    for case, arguments in _COMPILE_ARGUMENTS.items():
+        compile_arguments_test(name = _test_name(name, case), target_under_test = _CASES + case, arguments = arguments)
+        tests.append(_test_name(name, case))
+
+    # A platform outside the seven fails with the table's message although a toolchain is registered
+    # for it; one without a toolchain fails with the missing-toolchain message (research R10).
+    compile_no_stub_failure_test(
+        name = _test_name(name, "compile_no_stub"),
+        target_under_test = _CASES + "compile_base",
+        messages = ["no_stub", "not one of the seven"],
+    )
+    compile_freebsd_failure_test(
+        name = _test_name(name, "compile_freebsd_x64"),
+        target_under_test = _CASES + "compile_base",
+        messages = ["no toolchain of type", "//bun/toolchain:target_type", "freebsd_x64"],
+    )
+    tests.extend([_test_name(name, "compile_no_stub"), _test_name(name, "compile_freebsd_x64")])
+
+    # The executable is the only output: <name>, or <name>.exe for Windows (FR-034).
+    compile_outputs_linux_test(name = _test_name(name, "compile_outputs_linux"), target_under_test = _CASES + "compile_base", files = [_PKG + "compile_base"], directory = False)
+    compile_outputs_windows_test(name = _test_name(name, "compile_outputs_windows"), target_under_test = _CASES + "compile_base", files = [_PKG + "compile_base.exe"], directory = False)
+    tests.extend([_test_name(name, "compile_outputs_linux"), _test_name(name, "compile_outputs_windows")])
+
+    for platform, (test_rule, target, executable, output) in _COMPILE_PLATFORMS.items():
+        test_rule(
+            name = _test_name(name, "compile_platform_" + platform),
+            target_under_test = _CASES + "compile_base",
+            target = target,
+            executable_suffix = executable,
+            output_suffix = "/" + _PKG + output,
+        )
+        tests.append(_test_name(name, "compile_platform_" + platform))
 
     # A bun_binary's entry_point of two files (a bundle and its map) is rejected as a directory is.
     failure_test(
