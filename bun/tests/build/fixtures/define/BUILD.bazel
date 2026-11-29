@@ -1,0 +1,63 @@
+load("//bun:defs.bzl", "bun_build")
+
+package(default_visibility = ["//bun/tests:__subpackages__"])
+
+_ENTRY_POINTS = [
+    "main.ts",
+    "other.ts",
+]
+
+_SRCS = [
+    "x.data",
+    "y.cfg",
+]
+
+bun_build(
+    name = "define_a",
+    srcs = _SRCS,
+    define = {
+        "A": "\"x\"",
+        "nested.flag": "true",
+    },
+    entry_points = _ENTRY_POINTS,
+)
+
+bun_build(
+    name = "define_b",
+    srcs = _SRCS,
+    define = {
+        "nested.flag": "true",
+        "A": "\"x\"",
+    },
+    entry_points = _ENTRY_POINTS,
+)
+
+bun_build(
+    name = "loader_a",
+    srcs = _SRCS,
+    entry_points = _ENTRY_POINTS,
+    loader = {
+        ".data": "text",
+        ".cfg": "json",
+    },
+)
+
+bun_build(
+    name = "loader_b",
+    srcs = _SRCS,
+    entry_points = _ENTRY_POINTS,
+    loader = {
+        ".cfg": "json",
+        ".data": "text",
+    },
+)
+
+bun_build(
+    name = "define_not_json",
+    srcs = _SRCS,
+    define = {
+        "A": "not json",
+        "B": "foo.bar",
+    },
+    entry_points = _ENTRY_POINTS,
+)
