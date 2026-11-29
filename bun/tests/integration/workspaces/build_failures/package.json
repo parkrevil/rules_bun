@@ -1,0 +1,10 @@
+{
+  "name": "build-failures",
+  "private": true,
+  "dependencies": {
+    "bundle-esm": "1.0.0",
+    "bundle-cjs": "1.0.0",
+    "phantom-user": "1.0.0",
+    "b": "1.0.0"
+  }
+}

@@ -1,0 +1,113 @@
+load("@rules_bun//bun:defs.bzl", "bun_build")
+
+# Builds that must fail (feature 008 FR-003, US1-5, US1-6); the test
+# bun/tests/integration:build_failures_test builds each of them.
+
+bun_build(
+    name = "syntax_error",
+    srcs = ["syntax_error.ts"],
+    entry_point = "syntax_error.ts",
+    tags = ["manual"],
+)
+
+# sibling.ts exists but is not declared.
+bun_build(
+    name = "undeclared_sibling",
+    srcs = ["undeclared_sibling.ts"],
+    entry_point = "undeclared_sibling.ts",
+    tags = ["manual"],
+)
+
+# ../outside.ts exists but is not declared.
+bun_build(
+    name = "parent_import",
+    srcs = ["parent_import.ts"],
+    entry_point = "parent_import.ts",
+    tags = ["manual"],
+)
+
+# ../root_file.ts is exported by the workspace root but not declared.
+bun_build(
+    name = "root_file",
+    srcs = ["root_file.ts"],
+    entry_point = "root_file.ts",
+    tags = ["manual"],
+)
+
+# node_modules/leak/ is checked in; the build must not see it.
+bun_build(
+    name = "source_node_modules",
+    srcs = ["source_node_modules.ts"],
+    entry_point = "source_node_modules.ts",
+    tags = ["manual"],
+)
+
+# bundle-cjs is in the lockfile but not in deps.
+bun_build(
+    name = "undeclared_package",
+    srcs = ["undeclared_package.ts"],
+    entry_point = "undeclared_package.ts",
+    tags = ["manual"],
+    deps = ["//:node_modules/bundle-esm"],
+)
+
+# phantom-user requires b without declaring it (research E54).
+bun_build(
+    name = "phantom",
+    srcs = ["phantom.ts"],
+    entry_point = "phantom.ts",
+    tags = ["manual"],
+    deps = ["//:node_modules/phantom-user"],
+)
+
+# File mode: Bun's output holds files the rule did not declare.
+bun_build(
+    name = "css_no_output_css",
+    srcs = [
+        "css_no_output_css.ts",
+        "style.css",
+    ],
+    entry_point = "css_no_output_css.ts",
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "png_file",
+    srcs = [
+        "pixel.png",
+        "png_file.ts",
+    ],
+    entry_point = "png_file.ts",
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "wasm_file",
+    srcs = [
+        "mod.wasm",
+        "wasm_file.ts",
+    ],
+    entry_point = "wasm_file.ts",
+    tags = ["manual"],
+)
+
+# Declares a CSS output that Bun does not write.
+bun_build(
+    name = "output_css_no_css",
+    srcs = ["output_css_no_css.ts"],
+    entry_point = "output_css_no_css.ts",
+    output_css = True,
+    tags = ["manual"],
+)
+
+# An HTML import with target unset: Bun fails on the default export.
+bun_build(
+    name = "html_unset",
+    srcs = [
+        "html_unset.ts",
+        "page.html",
+        "page.ts",
+    ],
+    entry_point = "html_unset.ts",
+    tags = ["manual"],
+)
