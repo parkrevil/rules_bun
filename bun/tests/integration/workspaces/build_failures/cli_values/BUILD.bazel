@@ -1,0 +1,12 @@
+load("@rules_bun//bun:defs.bzl", "bun_compile")
+
+# Sets sourcemap to a value outside its values: Bazel rejects it when it loads the package
+# (research R6, E69). Apart from //cli, so that //cli loads.
+
+bun_compile(
+    name = "bad_sourcemap",
+    srcs = ["main.ts"],
+    entry_point = "main.ts",
+    sourcemap = "bogus",
+    tags = ["manual"],
+)

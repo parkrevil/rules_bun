@@ -244,3 +244,61 @@ for (const [attribute, allowed] of VALUES) {
     INNER_TIMEOUT,
   );
 }
+
+// bun_compile (US4; research R15, E54, E60): the same refusals, in the package //cli, apart from
+// //app, //opts and //values so that their load error before bun_compile exists leaves those loading.
+
+const cliLabel = (target: string) => `(?:@@)?//cli:${target}`;
+
+async function buildCli(target: string, strategy: string[] = []): Promise<string> {
+  const result = await inner.run(["build", `//cli:${target}`, ...strategy]);
+  const output = (result.stdout + result.stderr).replaceAll("\\", "/");
+  console.log(output.split("\n").filter((l) => /error|could not|bun build|did not|mode/i.test(l)).join("\n"));
+  expect(result.exitCode, output).not.toBe(0);
+  return output;
+}
+
+function expectCliDriverLine(output: string, target: string) {
+  const escaped = DRIVER_LINE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  expect(output).toMatch(new RegExp(`${cliLabel(target)}${escaped}`));
+}
+
+for (const [target, specifier] of UNRESOLVED) {
+  for (const [name, strategy] of STRATEGIES) {
+    test(
+      `bun_compile ${target}, ${name}: Bun cannot resolve "${specifier}"`,
+      async () => {
+        const output = await buildCli(target, strategy);
+        expect(output).toContain(`Could not resolve: "${specifier}"`);
+        if (target === "undeclared_package") expect(output).not.toContain("install cache");
+        expectCliDriverLine(output, target);
+      },
+      INNER_TIMEOUT,
+    );
+  }
+}
+
+test(
+  "bun_compile phantom: a package that requires b without declaring it does not resolve b (E54)",
+  async () => {
+    const output = await buildCli("phantom");
+    expect(output).toContain('Could not resolve: "b"');
+    expectCliDriverLine(output, "phantom");
+  },
+  INNER_TIMEOUT,
+);
+
+test(
+  "bun_compile bad_sourcemap: Bazel rejects the value when it loads the package",
+  async () => {
+    const result = await inner.run(["build", "//cli_values:bad_sourcemap"]);
+    const output = (result.stdout + result.stderr).replaceAll("\\", "/");
+    console.log(output.split("\n").filter((l) => /invalid value|error/i.test(l)).join("\n"));
+    expect(result.exitCode, output).not.toBe(0);
+    expect(output).toContain(
+      "//cli_values:bad_sourcemap: invalid value in 'sourcemap' attribute: has to be one of 'linked', 'inline', 'external', 'none', or '' instead of 'bogus'",
+    );
+    expect(output).not.toContain("bun build failed");
+  },
+  INNER_TIMEOUT,
+);

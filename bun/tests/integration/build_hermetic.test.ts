@@ -136,6 +136,57 @@ test("red record: the declared root bunfig.toml and .env take effect in Bun's ow
   for (const value of ['"bunfig"', '"dotenv"', '"production"']) expect(bundle).toContain(value);
 });
 
+// bun_compile (US4; research R15, E31, E54, E60, E68): the same, for the executable of
+// `bun build --compile`. Each executable is about 100 MB, so each pair is deleted once compared.
+
+const CLI_UNDECLARED = [...UNDECLARED, "cli/.env", "cli/bunfig.toml"];
+const EXE = process.platform === "win32" ? "compiled.exe" : "compiled";
+
+/** The bytes of the executable of the pinned Bun's own `bun build --compile <args>` in `cwd`. */
+function bunCompile(cwd: string, args: string[], env: Record<string, string> = {}): Buffer {
+  const out = join(mkdtempSync(join(TMP, "exe-")), "x");
+  bunBuild(cwd, ["--compile", `--outfile=${out}`, ...args], env);
+  const bytes = readFileSync(out);
+  rmSync(dirname(out), { recursive: true, force: true });
+  return bytes;
+}
+
+/** Whether the executables differ; the pair is gone once compared. */
+function compileDiffers(withDir: string, withoutDir: string, args: string[]): boolean {
+  const withFile = bunCompile(withDir, args);
+  const without = bunCompile(withoutDir, args);
+  return !withFile.equals(without);
+}
+
+const RED_COMPILE: [string, (dir: string) => void, string, string[]][] = [
+  [
+    'the root package.json\'s "type" and "sideEffects"',
+    (dir) => writeFileSync(join(dir, "package.json"), plainManifest(readFileSync(join(dir, "package.json"), "utf8"))),
+    ".",
+    ["cli/cli.ts"],
+  ],
+  ["cli/.env", (dir) => rmSync(join(dir, "cli/.env")), "cli", ["--env=inline", "cli.ts"]],
+  ["cli/bunfig.toml", (dir) => rmSync(join(dir, "cli/bunfig.toml")), "cli", ["cli.ts"]],
+];
+
+for (const [what, remove, cwd, args] of RED_COMPILE) {
+  test(`red record: the pinned Bun's own bun build --compile reads ${what}`, () => {
+    expect(compileDiffers(join(copyWorkspace(), cwd), join(copyWorkspace(remove), cwd), args)).toBe(true);
+  });
+}
+
+test("red record: the declared root bunfig.toml and .env take effect in Bun's own compile (E60)", () => {
+  const files = ["cli/cli.ts", "cli/side.ts", "bunfig.toml", ".env"];
+  const declared = join(mkdtempSync(join(TMP, "declared-")), "w");
+  const empty = join(mkdtempSync(join(TMP, "declared-")), "w");
+  for (const file of files) {
+    cpSync(join(inner.dir, file), join(declared, file), { recursive: true });
+    cpSync(join(inner.dir, file), join(empty, file), { recursive: true });
+  }
+  for (const file of ["bunfig.toml", ".env"]) writeFileSync(join(empty, file), "");
+  expect(compileDiffers(declared, empty, ["--env=inline", "cli/cli.ts"])).toBe(true);
+});
+
 // The checks.
 
 async function bazelBin(target: Inner): Promise<string> {
@@ -225,13 +276,14 @@ for (const [leg, flags] of [
 test(
   "a changed shell variable reaches the inner Bazel but reruns no BunBuild action",
   async () => {
-    const first = await build(inner, [...LABELS, "//:shell_env"], ["--action_env=SHELL_ONLY_VAR"], { SHELL_ONLY_VAR: "first-shell-value" });
+    const first = await build(inner, [...LABELS, "//:shell_env", "//cli:compiled"], ["--action_env=SHELL_ONLY_VAR"], { SHELL_ONLY_VAR: "first-shell-value" });
     const bin = await bazelBin(inner);
     expect(readFileSync(join(bin, "shell_env.txt"), "utf8")).toBe("first-shell-value");
-    const second = await build(inner, [...LABELS, "//:shell_env"], ["--action_env=SHELL_ONLY_VAR"], { SHELL_ONLY_VAR: "second-shell-value" });
+    const second = await build(inner, [...LABELS, "//:shell_env", "//cli:compiled"], ["--action_env=SHELL_ONLY_VAR"], { SHELL_ONLY_VAR: "second-shell-value" });
     expect(readFileSync(join(bin, "shell_env.txt"), "utf8")).toBe("second-shell-value");
     expect(second.spawns.filter((s) => s.mnemonic === "ShellEnvProbe").length).toBe(1);
     expect(second.spawns.filter((s) => s.mnemonic === "BunBuild").length).toBe(0);
+    expect(second.spawns.filter((s) => s.mnemonic === "BunCompile").length).toBe(0);
     expect(second.bundles).toEqual(first.bundles);
     for (const bundle of Object.values(second.bundles)) {
       expect(bundle).not.toContain("first-shell-value");
@@ -240,3 +292,60 @@ test(
   },
   INNER_TIMEOUT,
 );
+
+// //cli:compiled (US4): built in legs of its own, its executable equals the build of a clean copy
+// whose root bunfig.toml and .env are empty files, so neither the undeclared nor the declared
+// files take effect (E60).
+
+/** Builds `//cli:compiled` with an execution log; returns its spawns and its executable's bytes. */
+async function buildCompiled(target: Inner, flags: string[], env: Record<string, string | undefined> = {}) {
+  const log = join(mkdtempSync(join(TMP, "log-")), "exec.json");
+  const result = await target.run(["build", "//cli:compiled", ...ACTION_ENV, `--execution_log_json_file=${log}`, ...flags], { env });
+  expect(result.exitCode, result.stdout + result.stderr).toBe(0);
+  const bytes = readFileSync(join(await bazelBin(target), "cli", EXE));
+  return { spawns: parseStream(readFileSync(log, "utf8")) as (SpawnExec & { runner?: string })[], bytes };
+}
+
+let compiledReference: Buffer | undefined;
+
+test(
+  "//cli:compiled of a copy without the undeclared files, its root bunfig.toml and .env empty, is the reference",
+  async () => {
+    const clean = new Inner("build_hermetic", { npmArchives: ARCHIVES });
+    try {
+      for (const file of CLI_UNDECLARED) rmSync(join(clean.dir, file), { force: true });
+      for (const file of ["bunfig.toml", ".env"]) writeFileSync(join(clean.dir, file), "");
+      writeFileSync(join(clean.dir, "package.json"), plainManifest(readFileSync(join(clean.dir, "package.json"), "utf8")));
+      compiledReference = (await buildCompiled(clean, [])).bytes;
+    } finally {
+      await clean.close();
+    }
+    expect(compiledReference.length).toBeGreaterThan(0);
+  },
+  INNER_TIMEOUT,
+);
+
+for (const [leg, flags] of [
+  ["default strategy", []],
+  ["local strategy", ["--spawn_strategy=local"]],
+] as [string, string[]][]) {
+  test(
+    `${leg}: the undeclared files and the environment change no executable of //cli:compiled`,
+    async () => {
+      // Bazel's action key does not hold the strategy, so each leg starts clean (research E68).
+      const clean = await inner.run(["clean"]);
+      expect(clean.exitCode, clean.stderr).toBe(0);
+      const { spawns, bytes } = await buildCompiled(inner, flags, { SHELL_ONLY_VAR: "shell-value-of-the-leg" });
+      const found = spawns.filter((s) => s.mnemonic === "BunCompile" && (s.targetLabel ?? "").endsWith("//cli:compiled"));
+      expect(found.length, `${leg}: BunCompile spawns of //cli:compiled`).toBe(1);
+      expect(found[0].cacheHit ?? false).toBe(false);
+      const runner = found[0].runner ?? "";
+      console.log(`${leg}: //cli:compiled ran with ${runner}`);
+      if (flags.length > 0) expect(runner).toBe("local");
+      else if (process.platform !== "win32") expect(SANDBOX_RUNNERS).toContain(runner);
+      expect(compiledReference, "the reference test ran").toBeDefined();
+      expect(bytes.equals(compiledReference!), `${leg}: //cli:compiled equals the clean copy's`).toBe(true);
+    },
+    INNER_TIMEOUT,
+  );
+}
