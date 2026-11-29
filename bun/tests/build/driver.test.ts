@@ -123,3 +123,140 @@ describe("checkFileModeFiles", () => {
     driver.checkFileModeFiles(directoryRequest("web"), root);
   });
 });
+
+/** A fresh temporary directory of the test. */
+function tmpDir(): string {
+  return mkdtempSync(join(process.env.TEST_TMPDIR!, "t-"));
+}
+
+/** Writes `text` to `path`, creating its directory. */
+function write(path: string, text: string): string {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, text);
+  return path;
+}
+
+describe("checkAncestors", () => {
+  /** `S` = <tmp>/parent/x/S, the ancestor `<tmp>/parent` holding what `place` puts there. */
+  function ancestors(place?: (parent: string) => void): string {
+    const parent = join(tmpDir(), "parent");
+    const S = join(parent, "x", "S");
+    mkdirSync(S, { recursive: true });
+    place?.(parent);
+    return S;
+  }
+
+  for (const name of ["package.json", "tsconfig.json", "jsconfig.json"]) {
+    test(`fails naming the path of a ${name} in an ancestor`, () => {
+      let path = "";
+      const S = ancestors((parent) => (path = write(join(parent, name), "{}")));
+      expect(message(() => driver.checkAncestors(S))).toContain(path);
+    });
+  }
+
+  test("fails naming the path of a node_modules directory in an ancestor", () => {
+    let path = "";
+    const S = ancestors((parent) => {
+      path = join(parent, "node_modules");
+      mkdirSync(path);
+    });
+    expect(message(() => driver.checkAncestors(S))).toContain(path);
+  });
+
+  test("passes when no ancestor holds one of them", () => {
+    driver.checkAncestors(ancestors());
+  });
+});
+
+describe("checkAbsolutePaths", () => {
+  const WINDOWS = "C:\\Users\\r\\AppData\\Local\\Temp\\rules_bun_build-abc";
+
+  test("fails naming the first output holding S's path in / form", () => {
+    const S = privateDir().S;
+    const file = write(join(tmpDir(), "app.js"), `// ${S}/root/app.ts\n`);
+    const text = message(() => driver.checkAbsolutePaths("//p:app", [file], [S], process.platform));
+    expect(text).toStartWith("//p:app: ");
+    expect(text).toContain(file);
+  });
+
+  test("passes a file without the path", () => {
+    const S = privateDir().S;
+    const file = write(join(tmpDir(), "app.js"), "console.log(1);\n");
+    driver.checkAbsolutePaths("//p:app", [file], [S], process.platform);
+  });
+
+  test("names the first of several files holding it", () => {
+    const S = privateDir().S;
+    const dir = tmpDir();
+    const clean = write(join(dir, "a.js"), "1");
+    const first = write(join(dir, "b.js"), `${S}/x`);
+    const second = write(join(dir, "c.js"), `${S}/y`);
+    const text = message(() => driver.checkAbsolutePaths("//p:app", [clean, first, second], [S], process.platform));
+    expect(text).toContain(first);
+    expect(text).not.toContain(second);
+  });
+
+  test("on win32 fails for the / form of a Windows path", () => {
+    const file = write(join(tmpDir(), "a.js"), `// ${WINDOWS.replaceAll("\\", "/")}/root\n`);
+    const text = message(() => driver.checkAbsolutePaths("//p:app", [file], [WINDOWS], "win32"));
+    expect(text).toStartWith("//p:app: ");
+    expect(text).toContain(file);
+  });
+
+  test("on win32 fails for the single-backslash form", () => {
+    const file = write(join(tmpDir(), "a.js"), `// ${WINDOWS}\\root\n`);
+    const text = message(() => driver.checkAbsolutePaths("//p:app", [file], [WINDOWS], "win32"));
+    expect(text).toContain(file);
+  });
+
+  test("on win32 fails for the form with each backslash doubled", () => {
+    const file = write(join(tmpDir(), "a.js"), `var p = "${WINDOWS.replaceAll("\\", "\\\\")}";\n`);
+    const text = message(() => driver.checkAbsolutePaths("//p:app", [file], [WINDOWS], "win32"));
+    expect(text).toContain(file);
+  });
+
+  test("on win32 passes a file without any form", () => {
+    const file = write(join(tmpDir(), "a.js"), "console.log(1);\n");
+    driver.checkAbsolutePaths("//p:app", [file], [WINDOWS], "win32");
+  });
+});
+
+describe("checkCache", () => {
+  test("fails naming the cache directory when it holds a file", () => {
+    const cache = join(tmpDir(), "cache");
+    write(join(cache, "entry"), "x");
+    const text = message(() => driver.checkCache("//p:app", cache));
+    expect(text).toStartWith("//p:app: ");
+    expect(text).toContain(cache);
+  });
+
+  test("passes when it is empty", () => {
+    const cache = join(tmpDir(), "cache");
+    mkdirSync(cache);
+    driver.checkCache("//p:app", cache);
+  });
+});
+
+describe("runBun", () => {
+  test("checks the cache before reporting Bun's failure, then Bun's output, then the driver's line", () => {
+    const S = tmpDir();
+    mkdirSync(join(S, "tmp"));
+    write(join(S, "cache", "entry"), "x");
+    write(join(S, "root", "bad.ts"), "export const = ;\n");
+    const config = write(join(tmpDir(), "bunfig.toml"), "");
+    const request = {
+      label: "//p:bad",
+      mode: "file",
+      arguments: ["--outdir={outdir}", "--entry-naming=bad.[ext]", "bad.ts"],
+      outputs: [["out/bad.js", join(tmpDir(), "bad.js")]],
+      config,
+    };
+    const text = message(() => driver.runBun(request, S, process.platform));
+    const cache = text.indexOf(join(S, "cache"));
+    const bun = text.indexOf("bad.ts");
+    const line = text.indexOf("//p:bad: bun build failed");
+    expect(cache).toBeGreaterThanOrEqual(0);
+    expect(bun).toBeGreaterThan(cache);
+    expect(line).toBeGreaterThan(bun);
+  });
+});
