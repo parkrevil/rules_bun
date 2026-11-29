@@ -1,0 +1,22 @@
+load("//bun:defs.bzl", "bun_build", "bun_library")
+
+package(default_visibility = ["//bun/tests:__subpackages__"])
+
+# A file of a produced directory among the inputs (FR-008): through srcs, and
+# through a bun_library dep's data.
+bun_library(
+    name = "dir_lib",
+    data = ["//bun/tests/build/fixtures/multi:multi_dir"],
+)
+
+bun_build(
+    name = "from_srcs",
+    srcs = ["//bun/tests/build/fixtures/multi:multi_dir"],
+    entry_point = "main.ts",
+)
+
+bun_build(
+    name = "from_data",
+    entry_point = "main.ts",
+    deps = [":dir_lib"],
+)

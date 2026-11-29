@@ -478,15 +478,47 @@ directory_fixture = rule(
     toolchains = [BUN_TOOLCHAIN_TYPE],
 )
 
-def _directory_failure_test_impl(ctx):
+def _directory_library_test_impl(ctx):
     env = analysistest.begin(ctx)
-    asserts.expect_failure(env, "data holds the directory bun/tests/copy_tree_directory")
+    target = analysistest.target_under_test(env)
+    asserts.equals(
+        env,
+        ["bun/tests/copy_tree_directory"],
+        _paths(target[BunLibraryInfo].data.to_list()),
+        "BunLibraryInfo.data of a bun_library must hold a produced directory of its data (FR-008)",
+    )
     return analysistest.end(env)
 
-directory_failure_test = analysistest.make(_directory_failure_test_impl, expect_failure = True)
+directory_library_test = analysistest.make(_directory_library_test_impl)
+
+def _directory_binary_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    target = analysistest.target_under_test(env)
+    copy = "bun/tests/{}.bun/_main/bun/tests/copy_tree_directory".format(target.label.name)
+    copies = [
+        o.short_path
+        for a in analysistest.target_actions(env)
+        for o in a.outputs.to_list()
+        if o.is_directory and o.short_path == copy
+    ]
+    asserts.equals(env, [copy], copies, "a produced directory in data must be copied as a directory into the copy tree (FR-008)")
+    config = _launch_config(env, target.label.name)
+    asserts.equals(
+        env,
+        ["_main/bun/tests/copy_tree_directory"],
+        config.get("data_directories") if config else None,
+        "the launch configuration must list the produced directory in data_directories (research R11)",
+    )
+    return analysistest.end(env)
+
+directory_binary_test = analysistest.make(_directory_binary_test_impl)
 
 def copy_tree_test_suite(name):
-    """Checks the per-target copy trees of `bun_binary` and `bun_test` and the failure for a directory in `data`.
+    """Checks the per-target copy trees of `bun_binary` and `bun_test`, and a directory in `data`.
+
+    A directory a rule produced is accepted in `data` and copied with its files (FR-008); a
+    checked-in source directory is not supported and gets no test (feature 008 research Part 4,
+    eighth analysis, finding C1).
 
     Uses the fixtures of `library_test_suite`.
 
@@ -519,8 +551,8 @@ def copy_tree_test_suite(name):
         data = [":copy_tree_directory"],
         tags = ["manual"],
     )
-    directory_failure_test(name = name + "_directory_library_test", target_under_test = ":" + name + "_directory_library")
-    directory_failure_test(name = name + "_directory_binary_test", target_under_test = ":" + name + "_directory_binary")
+    directory_library_test(name = name + "_directory_library_test", target_under_test = ":" + name + "_directory_library")
+    directory_binary_test(name = name + "_directory_binary_test", target_under_test = ":" + name + "_directory_binary")
 
     native.test_suite(name = name, tests = [
         ":" + name + "_test",

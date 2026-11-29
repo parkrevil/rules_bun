@@ -1,0 +1,13 @@
+load("//bun:defs.bzl", "bun_build")
+
+package(default_visibility = ["//bun/tests:__subpackages__"])
+
+# A declared tsconfig.json takes effect: its paths and its JSX factory (FR-021).
+bun_build(
+    name = "declared",
+    srcs = [
+        "lib/util.ts",
+        "tsconfig.json",
+    ],
+    entry_point = "main.tsx",
+)

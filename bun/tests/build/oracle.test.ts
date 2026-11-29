@@ -1,0 +1,64 @@
+// Oracle equality of bun_build (FR-041, spec P1, research R15): each fixture target's declared
+// outputs equal, byte for byte, what the pinned Bun's own `bun build` writes with the same files
+// at the same workspace-relative paths, the fixture packages installed by Bun's isolated install
+// under bun/tests/build/fixtures/, and the rule-owned options. The oracle run holds no output-base
+// path, so an output that depended on the output base would fail here too (SC-003).
+
+import { describe, expect, test } from "bun:test";
+import { readFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { rlocation } from "../support/spawn.ts";
+import { compareFiles, compareTrees, oracleRun, runfilesTreeOf } from "./support/oracle_build.ts";
+import { type Fixture, nameOf, packageOf, ROWS } from "./fixtures.ts";
+
+const BIN = readFileSync(rlocation("_main/bun/tests/build/support/bin_dir.txt"), "utf8").trim();
+
+/** The arguments the rule passes before the options: the outdir and, in file mode, the entry template. */
+function ruleOwned(fixture: Fixture): string[] {
+  const outdir = `${BIN}/${packageOf(fixture)}`;
+  return fixture.mode === "file"
+    ? [`--outdir=${outdir}`, `--entry-naming=${nameOf(fixture)}.[ext]`]
+    : [`--outdir=${outdir}/${nameOf(fixture)}`];
+}
+
+/** Runs the oracle for a row and compares its outputs with the rule's; returns the rule's outputs' paths. */
+async function check(fixture: Fixture): Promise<string[]> {
+  const oracle = await oracleRun({
+    files: fixture.files,
+    trees: fixture.trees,
+    entries: fixture.entries,
+    args: [...ruleOwned(fixture), ...fixture.options],
+    env: fixture.env,
+  });
+  try {
+    expect(oracle.exitCode, `${fixture.target}: the oracle run failed:\n${oracle.stdout}${oracle.stderr}`).toBe(0);
+    const written = join(oracle.dir, BIN, packageOf(fixture));
+    const name = nameOf(fixture);
+    if (fixture.mode === "directory") {
+      compareTrees(fixture.target, join(written, name), runfilesTreeOf(`_main/${packageOf(fixture)}/${name}`));
+      return [];
+    }
+    const pairs: [string, string][] = (fixture.outputs ?? [".js"]).map((suffix) => [
+      join(written, `${name}${suffix}`),
+      rlocation(`_main/${packageOf(fixture)}/${name}${suffix}`),
+    ]);
+    compareFiles(fixture.target, pairs);
+    return pairs.map(([, actual]) => actual);
+  } finally {
+    rmSync(oracle.dir, { recursive: true, force: true });
+  }
+}
+
+describe("bun_build equals the oracle", () => {
+  for (const fixture of ROWS) {
+    test(fixture.target, async () => {
+      await check(fixture);
+    });
+  }
+});
+
+test("a declared package.json takes effect, not only matches the oracle (FR-021, E26)", () => {
+  const bundle = (name: string) => readFileSync(rlocation(`_main/bun/tests/build/fixtures/package_json/${name}.js`), "utf8");
+  expect(bundle("declared")).toContain("__commonJS");
+  expect(bundle("undeclared")).not.toContain("__commonJS");
+});
