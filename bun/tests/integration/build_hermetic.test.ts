@@ -151,6 +151,13 @@ test("red record: the declared root bunfig.toml and .env take effect in Bun's ow
 const CLI_UNDECLARED = [...UNDECLARED, "cli/.env", "cli/bunfig.toml"];
 const EXE = process.platform === "win32" ? "compiled.exe" : "compiled";
 
+// Each case below compiles two executables. On the macOS runner of CI run 46418835839's
+// network-denied job such a pair took Bun 2.3 to 4.2 s, and two cases outlasted Bun's default
+// per-test timeout of 5 s, which kills the running compile (exit status null). 60 s per case, as
+// C-FLAGS' compile case has, keeps the five cases' 300 s well inside the 3600 s Bazel timeout of
+// an enormous test.
+const COMPILE_TIMEOUT_MS = 60_000;
+
 /**
  * The bytes of the executable of the pinned Bun's own `bun build --compile <args>` in `cwd`. For a
  * Windows executable the `--outfile` ends in `.exe`, which Bun would otherwise add (research S2,
@@ -184,14 +191,22 @@ const RED_COMPILE: [string, (dir: string) => void, string, string[]][] = [
 
 // The control of the red records: the same files compiled in two directories give the same bytes
 // (research E19), so a difference below comes from the file, not from the directory.
-test("control: the pinned Bun's own bun build --compile of the same files in two directories is identical", () => {
-  expect(compileDiffers(join(copyWorkspace(), "."), join(copyWorkspace(), "."), ["cli/cli.ts"])).toBe(false);
-});
+test(
+  "control: the pinned Bun's own bun build --compile of the same files in two directories is identical",
+  () => {
+    expect(compileDiffers(join(copyWorkspace(), "."), join(copyWorkspace(), "."), ["cli/cli.ts"])).toBe(false);
+  },
+  COMPILE_TIMEOUT_MS,
+);
 
 for (const [what, remove, cwd, args] of RED_COMPILE) {
-  test(`red record: the pinned Bun's own bun build --compile reads ${what}`, () => {
-    expect(compileDiffers(join(copyWorkspace(), cwd), join(copyWorkspace(remove), cwd), args)).toBe(true);
-  });
+  test(
+    `red record: the pinned Bun's own bun build --compile reads ${what}`,
+    () => {
+      expect(compileDiffers(join(copyWorkspace(), cwd), join(copyWorkspace(remove), cwd), args)).toBe(true);
+    },
+    COMPILE_TIMEOUT_MS,
+  );
 }
 
 test("red record: the declared root bunfig.toml and .env take effect in Bun's own compile (E60)", () => {
@@ -204,7 +219,7 @@ test("red record: the declared root bunfig.toml and .env take effect in Bun's ow
   }
   for (const file of ["bunfig.toml", ".env"]) writeFileSync(join(empty, file), "");
   expect(compileDiffers(declared, empty, ["--env=inline", "cli/cli.ts"])).toBe(true);
-});
+}, COMPILE_TIMEOUT_MS);
 
 // The checks.
 
