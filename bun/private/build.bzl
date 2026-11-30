@@ -543,6 +543,8 @@ The build fails, naming the file or value, when: an ancestor of the private dire
 
 A bundle built with `packages = "external"` needs those packages in the `deps` of whatever runs it.
 
+**Not checked.** The rule does not keep Bun from reading a file that a declared file names by an absolute path (an import, a `tsconfig.json` `extends` or `paths` entry, a `package.json` field such as `main`): the private directory changes where relative paths and package names resolve, not what Bun may read, and such a file is not an input of the action. Name declared files by relative path or package name.
+
 **Out of scope.** `--watch`, `--app`, `--no-bundle`, `--metafile`, `--banner`, `--footer`, `--drop`, `--conditions`, `--keep-names`, `--css-chunking`, `--check`, the JSX and React options, `bun compile` (`--aot`), `--bytecode`, `--bytecode-order`, `--asset`, `--windows-*`, `--trim`, `--disallow-code-generation-from-strings` and HTML entry points.
 
 **Tested platforms.** The tests of `bun_build` passed in CI with each of these as the execution platform: Linux on x86_64 (Ubuntu 26.04), also without a runfiles directory (`--noenable_runfiles`); macOS on aarch64 (macOS 26); and Windows on x86_64 (Windows Server 2025), also with an output root whose path holds a space, without Bash, and with `--windows_enable_symlinks`. Other platforms are untested.
@@ -617,11 +619,13 @@ Bun runs in a private directory outside the execution root, holding a regular-fi
 **Differences from running `bun build --compile` by hand.**
 
 * An executable that would hold the private directory's absolute path (`__filename`, `__dirname`) fails the build.
-* Undeclared files and a variable set only in the shell leave the executable unchanged, and changing a shell variable, also one `--action_env` names, reruns no `bun_compile` action.
+* Undeclared files that no declared file names by an absolute path, and a variable set only in the shell, leave the executable unchanged, and changing a shell variable, also one `--action_env` names, reruns no `bun_compile` action.
 * Bun's environment holds no declared value. The rule has no `env` attribute; use `define` to inline a value.
 * npm packages get the isolated layout, also for a lockfile Bun installs hoisted; a bundled package's undeclared import fails with Bun's module-not-found error, as `deps` describes.
 
 **Errors.** Analysis fails naming the target, the attribute and the value for: an `entry_point` that is not exactly one file with one of the extensions `.ts .tsx .mts .cts .js .jsx .mjs .cjs`; an `asset_naming` that is absolute or holds `..`; a `loader` value or key, or a `define` key, the attribute docs reject; an `exec_argv` element that is empty or holds whitespace; a `bun_library` in `deps` whose sources hold a directory a rule produced; a target platform without a `//bun/toolchain:target_type` toolchain, or outside the seven above (each with its own message, also when a toolchain is registered for the platform). Bazel rejects a `sourcemap` value outside the list below when it loads the `BUILD` file. The build fails, naming the file or value, when an ancestor of the private directory holds `node_modules`, `package.json`, `tsconfig.json` or `jsconfig.json`, when Bun fails (its diagnostic is shown, plus a line saying the private root stands for the workspace root), when the executable is missing after Bun succeeds, when the executable holds the private directory's absolute path, or when Bun writes to its install cache. On a Windows execution platform it also fails when Bun's command line exceeds 32,767 characters.
+
+**Not checked.** The rule does not keep Bun from reading a file that a declared file names by an absolute path (an import, a `tsconfig.json` `extends` or `paths` entry, a `package.json` field such as `main`): the private directory changes where relative paths and package names resolve, not what Bun may read, and such a file is not an input of the action. Name declared files by relative path or package name.
 
 **Out of scope.** `--watch`, `--app`, `--no-bundle`, `--metafile`, `--banner`, `--footer`, `--drop`, `--conditions`, `--keep-names`, `--css-chunking`, `--check`, the JSX and React options, `bun compile` (`--aot`), `--bytecode`, `--bytecode-order`, `--asset`, `--windows-*`, `--trim`, `--disallow-code-generation-from-strings`, HTML entry points and `bun-windows-arm64`.
 
