@@ -6,13 +6,15 @@
 
 import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
-import { FIXTURE_PORT, type Registry, startRegistry } from "../../support/npm_registry.ts";
+import { FIXTURE_PORT, startRegistry } from "../../support/npm_registry.ts";
 import { rlocation, rlocationList } from "../../support/spawn.ts";
 
 /** Where the oracle installs the fixture packages: the package holding the fixture `bun.lock`. */
 export const FIXTURE_LOCKFILE_DIR = "bun/tests/build/fixtures";
 
 const FIXTURE_FILES = ["package.json", "bun.lock"];
+// The registry the fixture lockfile names: write_lockfiles.ts served it on FIXTURE_PORT.
+const FIXTURE_REGISTRY = `http://127.0.0.1:${FIXTURE_PORT}`;
 const ARCHIVES = "_main/bun/tests/npm/registry/archives";
 const BUNFIG = "_main/bun/private/isolated_bunfig.toml";
 // The files Bun reads from an ancestor of its working directory (research R4, C-ANCESTOR).
@@ -75,21 +77,6 @@ function fixtureArchives(): string[] {
     .map((path) => rlocation(path));
 }
 
-// The fixture lockfile names the loopback registry on FIXTURE_PORT, so concurrent oracle tests
-// wait for each other's registry to stop.
-async function fixtureRegistry(): Promise<Registry> {
-  const archives = fixtureArchives();
-  const deadline = Date.now() + 120_000;
-  for (;;) {
-    try {
-      return startRegistry({ archives, port: FIXTURE_PORT });
-    } catch (error) {
-      if (Date.now() > deadline || !String((error as Error)?.message ?? error).match(/EADDRINUSE|in use/i)) throw error;
-      await Bun.sleep(100 + Math.random() * 200);
-    }
-  }
-}
-
 async function run(command: string[], cwd: string, env: Record<string, string | undefined>) {
   const child = Bun.spawn(command, { cwd, env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
   const [stdout, stderr, exitCode] = await Promise.all([
@@ -103,11 +90,16 @@ async function run(command: string[], cwd: string, env: Record<string, string | 
 /**
  * Installs the fixture packages in `O/bun/tests/build/fixtures/` with the command, flags and
  * environment of `installWithBun` (bun/tests/npm/conformance/oracle.ts): an isolated, frozen,
- * offline install with an empty cache against the loopback registry.
+ * offline install with an empty cache against the loopback registry. The registry listens on a
+ * port the operating system chooses (Bun.serve's `port: 0`), and `dir`'s copy of the lockfile
+ * names it in place of FIXTURE_REGISTRY: FIXTURE_PORT is conformance_test's, and where tests share
+ * the loopback interface (`--spawn_strategy=local`, Windows) a second registry on it fails.
  */
 async function install(dir: string): Promise<void> {
-  const registry = await fixtureRegistry();
+  const registry = startRegistry({ archives: fixtureArchives() });
   try {
+    const lockfile = join(dir, "bun.lock");
+    writeFileSync(lockfile, readFileSync(lockfile, "utf8").replaceAll(FIXTURE_REGISTRY, registry.url));
     const cache = scratch("oracle-install-cache");
     const args = ["install", "--frozen-lockfile", "--ignore-scripts", "--linker", "isolated", `--registry=${registry.url}`];
     const result = await run([process.execPath, ...args], dir, {
@@ -146,12 +138,14 @@ export async function oracleRun(options: OracleOptions): Promise<OracleResult> {
     for (const path of rlocationList(tree)) copyTo(rlocation(path), join(dir, mirror, path.slice(prefix.length)));
   }
 
-  const declared = new Set(options.files.map(([mirror]) => mirror));
+  const declared = new Map(options.files);
   const fixtures = join(dir, FIXTURE_LOCKFILE_DIR);
   for (const name of FIXTURE_FILES) copyTo(rlocation(`_main/${FIXTURE_LOCKFILE_DIR}/${name}`), join(fixtures, name));
   await install(fixtures);
   for (const name of FIXTURE_FILES) {
-    if (!declared.has(`${FIXTURE_LOCKFILE_DIR}/${name}`)) rmSync(join(fixtures, name));
+    const path = declared.get(`${FIXTURE_LOCKFILE_DIR}/${name}`);
+    if (path === undefined) rmSync(join(fixtures, name));
+    else copyTo(rlocation(path), join(fixtures, name));
   }
 
   const config = join(scratch("oracle-config"), "isolated_bunfig.toml");
@@ -187,18 +181,7 @@ export function treeOf(dir: string): Map<string, Uint8Array> {
     }
   };
   visit(dir);
-  return new Map(found.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
-}
-
-/** The files under the runfiles directory `rlocationDir`, as `treeOf` gives them. */
-export function runfilesTreeOf(rlocationDir: string): Map<string, Uint8Array> {
-  const prefix = rlocationDir.endsWith("/") ? rlocationDir : `${rlocationDir}/`;
-  return new Map(
-    rlocationList(rlocationDir).map((path) => [path.slice(prefix.length), new Uint8Array(readFileSync(rlocation(path)))]),
-  );
-}
-
-function firstDifference(a: Uint8Array, b: Uint8Array): number {
+... (+54 lines) [see remaining: rtk proxy git show HEAD:bun/tests/build/support/oracle_build.ts | tail -n +190function firstDifference(a: Uint8Array, b: Uint8Array): number {
   const n = Math.min(a.length, b.length);
   for (let i = 0; i < n; i++) if (a[i] !== b[i]) return i;
   return a.length === b.length ? -1 : n;
