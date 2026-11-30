@@ -134,8 +134,8 @@ export async function oracleRun(options: OracleOptions): Promise<OracleResult> {
 
   for (const [mirror, path] of options.files) copyTo(rlocation(path), join(dir, mirror));
   for (const [mirror, tree] of options.trees ?? []) {
-    const prefix = tree.endsWith("/") ? tree : `${tree}/`;
-    for (const path of rlocationList(tree)) copyTo(rlocation(path), join(dir, mirror, path.slice(prefix.length)));
+    const source = rlocation(tree);
+    for (const path of filesUnder(source)) copyTo(join(source, path), join(dir, mirror, path));
   }
 
   const declared = new Map(options.files);
@@ -170,18 +170,36 @@ export async function oracleRun(options: OracleOptions): Promise<OracleResult> {
   return { dir, ...result, cache };
 }
 
-/** The files under `dir`: relative path with `/` separators -> bytes, sorted by path. */
-export function treeOf(dir: string): Map<string, Uint8Array> {
-  const found: [string, Uint8Array][] = [];
+/** The files under `dir`, links followed: paths relative to it with `/` separators, sorted. */
+function filesUnder(dir: string): string[] {
+  const found: string[] = [];
   const visit = (path: string) => {
     for (const entry of readdirSync(path, { withFileTypes: true })) {
       const child = join(path, entry.name);
       if (statSync(child).isDirectory()) visit(child);
-      else found.push([relative(dir, child).split(sep).join("/"), new Uint8Array(readFileSync(child))]);
+      else found.push(relative(dir, child).split(sep).join("/"));
     }
   };
   visit(dir);
-... (+54 lines) [see remaining: rtk proxy git show HEAD:bun/tests/build/support/oracle_build.ts | tail -n +190function firstDifference(a: Uint8Array, b: Uint8Array): number {
+  return found.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
+/** The files under `dir`: relative path with `/` separators -> bytes, sorted by path. */
+export function treeOf(dir: string): Map<string, Uint8Array> {
+  return new Map(filesUnder(dir).map((path) => [path, new Uint8Array(readFileSync(join(dir, path)))]));
+}
+
+/**
+ * The files of the produced directory at the rlocation path `rlocationDir`, as `treeOf` gives
+ * them. Where Bazel stages no runfiles directory (`--noenable_runfiles`, Windows' default, and
+ * `--nobuild_runfile_links` without a sandbox), the runfiles manifest lists a produced directory as
+ * one entry, the directory itself, and none of its files, so they are read from that directory.
+ */
+export function runfilesTreeOf(rlocationDir: string): Map<string, Uint8Array> {
+  return treeOf(rlocation(rlocationDir));
+}
+
+function firstDifference(a: Uint8Array, b: Uint8Array): number {
   const n = Math.min(a.length, b.length);
   for (let i = 0; i < n; i++) if (a[i] !== b[i]) return i;
   return a.length === b.length ? -1 : n;
