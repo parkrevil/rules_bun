@@ -1,4 +1,4 @@
-load("//bun:defs.bzl", "bun_binary", "bun_build", "bun_compile")
+load("//bun:defs.bzl", "bun_binary", "bun_build", "bun_compile", "bun_library", "bun_test")
 
 # The targets //bun/tests/build:build_test analyzes (bun/tests/build/build_test.bzl). Each is
 # manual, so `bazel build //...` does not build them; most fail analysis by design.
@@ -143,6 +143,75 @@ bun_binary(
     name = "binary_of_directory",
     entry_point = "//bun/tests/build/fixtures/multi:multi_dir",
     tags = ["manual"],
+)
+
+# Directories a rule produced, named with a source extension, where FR-008 accepts no directory:
+# as an entry point, a test file, a preload or a source, also of a bun_library in deps.
+bun_build(
+    name = "dir.js",
+    entry_point = "main.ts",
+    output_dir = True,
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "dir.test.ts",
+    entry_point = "main.ts",
+    output_dir = True,
+    tags = ["manual"],
+)
+
+bun_library(
+    name = "lib_of_directory",
+    srcs = [":dir.js"],
+    tags = ["manual"],
+)
+
+bun_binary(
+    name = "binary_of_js_directory",
+    entry_point = ":dir.js",
+    tags = ["manual"],
+)
+
+bun_binary(
+    name = "binary_srcs_directory",
+    srcs = [":dir.js"],
+    entry_point = "main.ts",
+    tags = ["manual"],
+)
+
+bun_binary(
+    name = "binary_deps_directory",
+    entry_point = "main.ts",
+    tags = ["manual"],
+    deps = [":lib_of_directory"],
+)
+
+bun_test(
+    name = "test_srcs_directory",
+    srcs = [":dir.test.ts"],
+    tags = ["manual"],
+)
+
+bun_test(
+    name = "test_preload_directory",
+    srcs = ["main.ts"],
+    preload = [":dir.js"],
+    tags = ["manual"],
+)
+
+bun_test(
+    name = "test_deps_directory",
+    srcs = ["main.ts"],
+    tags = ["manual"],
+    deps = [":lib_of_directory"],
+)
+
+bun_build(
+    name = "build_deps_directory",
+    entry_point = "main.ts",
+    tags = ["manual"],
+    deps = [":lib_of_directory"],
 )
 
 bun_build(
@@ -352,6 +421,13 @@ bun_compile(
     name = "compile_entry_two_files",
     entry_point = ":two_files",
     tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_deps_directory",
+    entry_point = "main.ts",
+    tags = ["manual"],
+    deps = [":lib_of_directory"],
 )
 
 bun_compile(

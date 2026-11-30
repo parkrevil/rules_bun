@@ -209,6 +209,19 @@ _FAILURES = {
     "web[x]": ["web[x]", "directory mode"],
 }
 
+# Name -> substrings of the analysis error for a directory a rule produced, named with a source
+# extension, where FR-008 accepts no directory: an entry point, a test file, a preload or a source,
+# also of a bun_library in deps (data is where it is accepted).
+_DIRECTORY_FAILURES = {
+    "binary_of_js_directory": ["entry_point must be exactly one file with one of the extensions", _PKG + "dir.js"],
+    "binary_srcs_directory": ["binary_srcs_directory", "srcs", _PKG + "dir.js", "data"],
+    "binary_deps_directory": ["binary_deps_directory", "deps", "//bun/tests/build/cases:lib_of_directory", _PKG + "dir.js", "data"],
+    "test_srcs_directory": ["test_srcs_directory", "srcs", _PKG + "dir.test.ts", "data"],
+    "test_preload_directory": ["test_preload_directory", "preload", _PKG + "dir.js", "data"],
+    "test_deps_directory": ["test_deps_directory", "deps", "//bun/tests/build/cases:lib_of_directory", _PKG + "dir.js", "data"],
+    "build_deps_directory": ["build_deps_directory", "deps", "//bun/tests/build/cases:lib_of_directory", _PKG + "dir.js", "data"],
+}
+
 # Name -> flags the build request holds (research R7, E59).
 _REQUESTS = {
     "root_inside": ["--root=bun/tests"],
@@ -234,6 +247,7 @@ def _compile_arguments(*flags):
 
 # Name -> substrings of the analysis error of a bun_compile for linux_x64 (research R6, R7, R10).
 _COMPILE_FAILURES = {
+    "compile_deps_directory": ["compile_deps_directory", "deps", "//bun/tests/build/cases:lib_of_directory", _PKG + "dir.js", "data"],
     "compile_entry_css": ["entry_point", "main.css"],
     "compile_entry_two_files": ["entry_point", "one.ts", "two.ts"],
     "compile_loader_value_dataurl": ["loader", "dataurl", "bun.com/docs/bundler/esbuild"],
@@ -366,4 +380,9 @@ def build_test_suite(name):
         messages = ["entry_point must be exactly one file with one of the extensions"],
     )
     tests.append(_test_name(name, "binary_of_directory"))
+
+    # A produced directory named with a source extension is rejected where FR-008 accepts none.
+    for case, messages in _DIRECTORY_FAILURES.items():
+        failure_test(name = _test_name(name, case), target_under_test = _CASES + case, messages = messages)
+        tests.append(_test_name(name, case))
     native.test_suite(name = name, tests = [":" + t for t in tests])

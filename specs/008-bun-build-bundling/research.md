@@ -1022,8 +1022,17 @@ consumer's step (S2, S10).
 
 `check_no_directory` (`bun/private/library.bzl`) and its two calls, in `bun_library` and in
 `_bun_run_impl` (`run.bzl`), are removed: a directory that `File.is_directory` reports is one a
-rule declared (B17), and every such directory is now accepted, while a checked-in source directory
-is not supported (FR-008; Part 4, eighth analysis, finding C1). `bun_binary`, `bun_test` and
+rule declared (B17), and every such directory in `data` is now accepted, while a checked-in source
+directory is not supported (FR-008; Part 4, eighth analysis, finding C1). Removing the check also
+let a produced directory through where FR-008 accepts none, as an entry point, a test file, a
+preload or a source: `bun_binary`'s and `bun_test`'s analysis then failed with Starlark's `key
+... not found in dictionary` (the copy-tree lookup of the entry point, test file or preload) or
+accepted it silently (`srcs`, a `bun_library` dep's `srcs`; final review, Part 6, finding B).
+`library.bzl`'s `check_no_source_directory` (`srcs`, `preload`) and `check_no_dep_source_directory`
+(the sources of each dep, also for `bun_build` and `bun_compile`) and `_check_entry_point`'s
+`is_directory` test restore an English analysis error there, naming the attribute; `build_test`'s
+`_DIRECTORY_FAILURES` cases use a produced directory with a source extension (`dir.js`,
+`dir.test.ts`), which `allow_files` admits. `bun_binary`, `bun_test` and
 `bun_library` copy a produced directory into the copy tree with bazel-lib's
 `copy_directory_bin_action` (B13), as store entries are copied (`run.bzl`, `_package_layout`), at
 its runfiles path; the launch configuration lists it in its own field, `data_directories`, apart
@@ -3087,3 +3096,24 @@ and quickstart.md (V3) follow. No item needs the user's approval: `values` is ba
 documented API, used as P1, bazel-contrib's, and P5 use it; the rules rely only on the documented
 error, and where and how the pinned Bazel raises it (E69) decides only where the test cases live and
 what they expect.
+
+### Final review (2026-11-30)
+
+The workflow's final reviews of the branch (one Codex review, three Claude reviews) found four
+defects, A to D. Task IDs are those of `tasks.md`'s Phase 14.
+
+- **B (code; T085).** Removing `check_no_directory` (R11) let a produced directory through where
+  FR-008 accepts none. A directory with a source extension, which `allow_files` admits
+  (`bun_build(name = "app.js", output_dir = True)`), as `bun_binary`'s `entry_point` or among
+  `bun_test`'s `srcs` or `preload` crashed analysis with Starlark's `key "…" not found in
+  dictionary` (`run.bzl`'s lookup of the entry point's, test file's or preload's copy, which
+  `_copy_tree` keeps among the directories), and one in `bun_binary`'s `srcs` or a `bun_library`'s
+  `srcs` was accepted silently. `build_test`'s `binary_of_directory` passed only because
+  `multi_dir` has no extension. Fix: `library.bzl`'s `check_no_source_directory` (`srcs`, `preload`)
+  and `check_no_dep_source_directory` (each dep's sources; `bun_binary`, `bun_test`, `bun_build`,
+  `bun_compile`) and `_check_entry_point`'s `is_directory` test fail analysis in English, naming
+  the attribute, as main's `check_no_directory` failed for any directory among `bun_binary`'s and
+  `bun_test`'s files (R11). `bun_library` itself does not check its `srcs`, as on main, so a
+  `bun_library` alone keeps its behavior (FR-050); its consumers fail. `build_test`'s
+  `_DIRECTORY_FAILURES` (`dir.js`, `dir.test.ts` in `bun/tests/build/cases/`) and
+  `compile_deps_directory` cover each place.

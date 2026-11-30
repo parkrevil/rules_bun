@@ -4,7 +4,7 @@ load("@bazel_lib//lib:copy_directory.bzl", "copy_directory_bin_action")
 load("@bazel_lib//lib:copy_file.bzl", "COPY_FILE_TOOLCHAINS", "copy_file_action")
 load("@bazel_skylib//lib:shell.bzl", "shell")
 load("@hermetic_launcher//launcher:lib.bzl", "launcher")
-load(":library.bzl", "SOURCE_EXTENSIONS", "declared_targets_aspect", "library_info", "library_runfiles", "packages_of")
+load(":library.bzl", "SOURCE_EXTENSIONS", "check_no_dep_source_directory", "check_no_source_directory", "declared_targets_aspect", "library_info", "library_runfiles", "packages_of")
 load(":providers.bzl", "BunLibraryInfo")
 load(":store_layout.bzl", "name_version", "store_key", "store_layout", "store_path")
 
@@ -18,8 +18,10 @@ Files: the target copies its {main}, sources, {preload}and data files, including
 `deps`, into its own directory `<name>.bun/` next to its outputs, and Bun runs those copies. A file
 the target does not declare, even one next to a declared file in the source tree, is not there, so
 importing it fails with Bun's module-not-found error. A directory a rule produced, in `data` or in
-the `data` of a `bun_library`, is copied with its files, which the load guard admits; a checked-in
-source directory is not supported, so pass its files with `glob(["<dir>/**"])`.
+the `data` of a `bun_library`, is copied with its files, which the load guard admits; anywhere
+else, as an entry point, a test file, a preload or a source, also of a `bun_library` in `deps`, it
+fails analysis naming the attribute. A checked-in source directory is not supported, so pass its
+files with `glob(["<dir>/**"])`.
 
 Load guard: if Bun is about to load a module file outside the declared copies (a copy left from an
 earlier build, a file reached by a `../` import, `package.json` `"imports"` or `node_modules`, or
@@ -137,7 +139,7 @@ def _rlocation_path(f):
 
 def _check_entry_point(ctx):
     files = ctx.files.entry_point
-    if len(files) != 1 or ("." + files[0].extension) not in SOURCE_EXTENSIONS:
+    if len(files) != 1 or files[0].is_directory or ("." + files[0].extension) not in SOURCE_EXTENSIONS:
         fail("{}: entry_point must be exactly one file with one of the extensions {}; got {}".format(
             ctx.label,
             " ".join(SOURCE_EXTENSIONS),
@@ -380,8 +382,13 @@ def _bun_run_impl(ctx, mode):
         main_files = ctx.files.srcs
         sources = ctx.files.srcs
 
-    info = library_info(sources, data, deps)
+    # A directory a rule produced is data, never a source (feature 008 FR-008).
+    if mode != "bin":
+        check_no_source_directory(ctx.label, "srcs", ctx.files.srcs)
     preloads = ctx.files.preload if mode == "test" else []
+    check_no_source_directory(ctx.label, "preload", preloads)
+    check_no_dep_source_directory(ctx.label, deps)
+    info = library_info(sources, data, deps)
     to_copy = info.srcs.to_list() + preloads + info.data.to_list()
     originals = {_rlocation_path(f): f for f in to_copy}
     copies, data_directories = _copy_tree(ctx, root, to_copy)
