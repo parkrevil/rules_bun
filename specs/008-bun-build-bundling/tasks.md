@@ -1379,7 +1379,7 @@ confirms them and names the platforms the documentation may claim.
   V1–V9 and the gates V10 (in the root `bazel run //:gazelle`, `prek run --all-files`, `bazel test
   //...`; in `e2e/smoke/` `bazel test //...`); record each. A failure: report it with its output, do
   not widen the task (AGENTS.md)
-- [ ] T079 Commit the remaining changes as `docs: document bun_build and bun_compile (FR-051)`; ask
+- [X] T079 Commit the remaining changes as `docs: document bun_build and bun_compile (FR-051)`; ask
   the user to approve pushing the branch and opening a draft PR; then record in
   `specs/008-bun-build-bundling/tdd-log.md` the CI run ID and each job's result: `test`
   (`ubuntu-latest`, `macos-latest`, `windows-latest`), `network-denied` (both OSes, both folders),
