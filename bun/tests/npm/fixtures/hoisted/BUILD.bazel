@@ -1,5 +1,5 @@
 load("@npm_hoisted//:defs.bzl", "npm_link_all_packages")
-load("//bun:defs.bzl", "bun_binary", "bun_test")
+load("//bun:defs.bzl", "bun_binary", "bun_build", "bun_compile", "bun_test")
 load("//bun/tests/npm/conformance:files.bzl", "conformance_files")
 
 # A lockfile that the pinned Bun re-saved with `"configVersion": 0`, the setting of a hoisted
@@ -30,6 +30,24 @@ bun_test(
     srcs = ["phantom.test.ts"],
     data = [":phantom"],
     deps = ["//bun/tests/support:spawn"],
+)
+
+# bun_build and bun_compile lay this lockfile's packages out as Bun's isolated install does
+# (feature 008, LD-3): //bun/tests/build:hoisted_test reads :bundle's source map, and
+# //bun/tests/build:build_test reads the build request of each.
+bun_build(
+    name = "bundle",
+    entry_point = "bundle_main.ts",
+    sourcemap = "linked",
+    deps = [":node_modules/b"],
+)
+
+# Analyzed only (an executable embeds the Bun runtime; plan.md's CI disk budget).
+bun_compile(
+    name = "compile",
+    entry_point = "bundle_main.ts",
+    tags = ["manual"],
+    deps = [":node_modules/b"],
 )
 
 conformance_files()

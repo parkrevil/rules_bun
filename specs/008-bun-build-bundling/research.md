@@ -3117,3 +3117,16 @@ defects, A to D. Task IDs are those of `tasks.md`'s Phase 14.
   `bun_library` alone keeps its behavior (FR-050); its consumers fail. `build_test`'s
   `_DIRECTORY_FAILURES` (`dir.js`, `dir.test.ts` in `bun/tests/build/cases/`) and
   `compile_deps_directory` cover each place.
+- **C (constitution II; T086).** The docs of both rules say "npm packages get the isolated layout,
+  also for a lockfile Bun installs hoisted" (LD-3), but every lockfile of the rules' tests had
+  `"configVersion": 1`. Feature 006's `bun/tests/npm/fixtures/hoisted/` (`"configVersion": 0`, hub
+  `npm_hoisted`, package `b@1.0.0`) now also holds `:bundle` (`bun_build`, `sourcemap = "linked"`)
+  and `:compile` (`bun_compile`, `manual`, analyzed only, plan.md's CI disk budget), each with
+  `deps = [":node_modules/b"]`, beside the lockfile, which is an ancestor of the entry point as
+  FR-003's resolution needs. `hoisted_test` checks that `:bundle`'s source map names
+  `bun/tests/npm/fixtures/hoisted/node_modules/.bun/b@1.0.0/node_modules/b/index.js` and that the
+  bundle works; `build_test`'s `hoisted_bundle` and `hoisted_compile` check each request's store
+  entry `…/node_modules/.bun/b@1.0.0/node_modules/b`, its link `…/node_modules/b`, and no tree at
+  `…/node_modules/b`. The behavior predates the tests, so their red was recorded against the rule
+  with `_inputs` changed, uncommitted, to lay the package out hoisted (`<lockfile
+  dir>/node_modules/b`, no link).

@@ -144,7 +144,10 @@ declaring the root `bunfig.toml` and `.env`); that a declared `tsconfig.json`/`p
 build time (tested by `oracle_test`'s `tsconfig` and `package_json` rows for `bun_build`, and by
 `compile:oracle_test`'s `hello_off`, which declares both, for `bun_compile`, a matter separate from
 its run-time `autoload_tsconfig` and `autoload_package_json`; research E60); the npm
-layout (isolated, LD-3), and that a bundled npm package's import of a package it does not declare,
+layout (isolated, LD-3, also for a lockfile Bun installs hoisted: tested for `bun_build` by
+`hoisted_test`, which reads the source map of `//bun/tests/npm/fixtures/hoisted:bundle`, and for
+both rules by `build_test`'s `hoisted_bundle` and `hoisted_compile`, which read the build request's
+store entry and link), and that a bundled npm package's import of a package it does not declare,
 which the target's `deps` do not provide, fails with Bun's module-not-found error (tested by
 `build_failures_test`'s `phantom` for `bun_build` and `cli:phantom` for `bun_compile`; research E54,
 E60), because the rules do not lay out the fallback `node_modules/.bun/node_modules` through which
