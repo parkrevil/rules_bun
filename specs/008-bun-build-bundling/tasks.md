@@ -1408,7 +1408,7 @@ confirms them and names the platforms the documentation may claim.
   user's decision, change neither that test, its feature's code nor the job, and do not start T080
   until the user decides (AGENTS.md). Report feature 003's finding that `.bazelrc`'s `test:linux`
   `block-network` (L14) had no effect in the earlier CI runs (research R14), without fixing it
-- [ ] T080 Add to the docs of `bun/private/build.bzl` (T075) the platforms whose jobs passed in T079,
+- [X] T080 Add to the docs of `bun/private/build.bzl` (T075) the platforms whose jobs passed in T079,
   and nothing about network denial on Windows (research R14); commit as
   `docs: name the platforms bun_build and bun_compile were tested on (FR-051)`; ask the user to
   approve pushing and marking the PR ready. PR body: what the two rules do, the canaries of research

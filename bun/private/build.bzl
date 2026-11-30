@@ -529,7 +529,7 @@ In file mode a CSS import needs `output_css = True`. Imports that make Bun write
 **Differences from running `bun build` by hand.**
 
 * A bundle that would hold the private directory's absolute path (`__filename`, `__dirname`) fails the build.
-* Bun runs with only the driver's `TMPDIR`, `TMP`, `TEMP`, `BUN_INSTALL_CACHE_DIR` and `BUN_RUNTIME_TRANSPILER_CACHE_PATH`. In every `env_mode`, no variable of the shell or of the action's environment (`PATH`, `HOME`, `SYSTEMROOT`, `TMP`, `TEMP`, one set only in the shell) reaches the bundle, where a `process.env` read of one stays a read, and changing a shell variable, also one `--action_env` names, reruns no `bun_build` action.
+* Bun runs with only the driver's `TMPDIR`, `TMP`, `TEMP`, `BUN_INSTALL_CACHE_DIR` and `BUN_RUNTIME_TRANSPILER_CACHE_PATH`, and on a Windows execution platform also the action's `SYSTEMROOT`. In every `env_mode`, no variable of the shell or of the action's environment (`PATH`, `HOME`, `SYSTEMROOT`, `TMP`, `TEMP`, one set only in the shell) reaches the bundle, where a `process.env` read of one stays a read, and changing a shell variable, also one `--action_env` names, reruns no `bun_build` action.
 * Bun's environment holds no variable declared in `env` either. The rule inlines the values through `--define=process.env.<NAME>=...`, as `env_mode` selects them, so a variable not selected is absent (`NODE_ENV` stays `"development"`).
 * npm packages get the isolated layout, also for a lockfile Bun installs hoisted; a bundled package's undeclared import fails, as `deps` describes.
 
@@ -541,7 +541,9 @@ A bundle built with `packages = "external"` needs those packages in the `deps` o
 
 **Out of scope.** `--watch`, `--app`, `--no-bundle`, `--metafile`, `--banner`, `--footer`, `--drop`, `--conditions`, `--keep-names`, `--css-chunking`, `--check`, the JSX and React options, `bun compile` (`--aot`), `--bytecode`, `--bytecode-order`, `--asset`, `--windows-*`, `--trim`, `--disallow-code-generation-from-strings` and HTML entry points.
 
-**Network.** The action runs on the execution platform's Bun with no network requirement. It was shown to need no network by tests run with network denied in Bazel's Linux sandbox (`linux-sandbox`); where Bazel has no sandbox that denies the network, only the rules' own checks hold and network denial is unverified.
+**Tested platforms.** The tests of `bun_build` passed in CI with each of these as the execution platform: Linux on x86_64 (Ubuntu 26.04), also without a runfiles directory (`--noenable_runfiles`); macOS on aarch64 (macOS 26); and Windows on x86_64 (Windows Server 2025), also with an output root whose path holds a space, without Bash, and with `--windows_enable_symlinks`. Other platforms are untested.
+
+**Network.** The action runs on the execution platform's Bun with no network requirement. It was shown to need no network on Linux and macOS only, by tests run with network denied in Bazel's Linux sandbox (`linux-sandbox`, Linux on x86_64) and macOS sandbox (`darwin-sandbox`, macOS on aarch64); where Bazel has no sandbox that denies the network, only the rules' own checks hold and network denial is unverified.
 """,
     attrs = _COMMON_ATTRS | _SHARED_OPTION_ATTRS | {
         "chunk_naming": attr.string(
@@ -619,7 +621,9 @@ Bun runs in a private directory outside the execution root, holding a regular-fi
 
 **Out of scope.** `--watch`, `--app`, `--no-bundle`, `--metafile`, `--banner`, `--footer`, `--drop`, `--conditions`, `--keep-names`, `--css-chunking`, `--check`, the JSX and React options, `bun compile` (`--aot`), `--bytecode`, `--bytecode-order`, `--asset`, `--windows-*`, `--trim`, `--disallow-code-generation-from-strings`, HTML entry points and `bun-windows-arm64`.
 
-**Network.** The action runs on the execution platform's Bun with no network requirement. It was shown to need no network by tests run with network denied in Bazel's Linux sandbox (`linux-sandbox`); where Bazel has no sandbox that denies the network, only the rules' own checks hold and network denial is unverified.
+**Tested platforms.** The tests of `bun_compile` passed in CI with each of these as the execution platform: Linux on x86_64 (Ubuntu 26.04, glibc), also without a runfiles directory (`--noenable_runfiles`); macOS on aarch64 (macOS 26); and Windows on x86_64 (Windows Server 2025), also with an output root whose path holds a space, without Bash, and with `--windows_enable_symlinks`. On each, an executable was built for every one of the seven target platforms and the one for the execution platform itself was run; the executables for the other six were not run. Only on Linux were the seven compared with the pinned Bun's own `bun build --compile` output. Other execution platforms are untested.
+
+**Network.** The action runs on the execution platform's Bun with no network requirement. It was shown to need no network on Linux and macOS only, by tests run with network denied in Bazel's Linux sandbox (`linux-sandbox`, Linux on x86_64) and macOS sandbox (`darwin-sandbox`, macOS on aarch64); where Bazel has no sandbox that denies the network, only the rules' own checks hold and network denial is unverified.
 """,
     executable = True,
     fragments = ["platform"],
