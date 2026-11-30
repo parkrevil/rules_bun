@@ -9,7 +9,8 @@ bun_library(
     srcs = ["support.ts"],
 )
 
-# 576 builds: bazel.build allots a large test 900 seconds (research B25).
+# 576 builds in 16 tests of up to 50 s each (c_filemode.test.ts): bazel.build allots a large
+# test 900 seconds (research B25).
 bun_test(
     name = "c_filemode_test",
     size = "large",
