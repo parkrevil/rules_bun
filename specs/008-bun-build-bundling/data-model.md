@@ -152,7 +152,7 @@ Mirror paths use `/`; the driver joins them under `S/root`.
 ## The private directory `S` (R3)
 
 ```text
-S/                                   mkdtemp under the action's temporary directory, then realpath (R3)
+S/                                   mkdtemp under the action's temporary directory, then the OS's realpath (R3)
 ├── tmp/                             TMPDIR, TMP, TEMP of Bun
 ├── cache/                           BUN_INSTALL_CACHE_DIR of Bun; must be empty afterwards
 └── root/                            Bun's working directory = the oracle's directory

@@ -332,9 +332,11 @@ function writeOutput(output) {
 export function main(requestPath, platform = process.platform) {
   const request = JSON.parse(readFileSync(requestPath, "utf8"));
   // Canonical, so that /var -> /private/var or an 8.3 short name does not make Bun's working
-  // directory and S's paths disagree (research R3).
+  // directory and S's paths disagree (research R3). The operating system's realpath, since on
+  // Windows only it expands an 8.3 short name (`RUNNER~1`) as Bun does when it follows a junction
+  // (research E70).
   const created = mkdtempSync(join(tmpdir(), "rules_bun_build-"));
-  const S = realpathSync(created);
+  const S = realpathSync.native(created);
   try {
     try {
       checkAncestors(S);
