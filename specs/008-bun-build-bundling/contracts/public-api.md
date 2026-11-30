@@ -77,7 +77,7 @@ bun_compile(name = "cli", entry_point = "cli.ts", deps = ["//:node_modules/is-od
 
 | Rule | Before | After |
 |---|---|---|
-| `bun_binary`, `bun_test`, `bun_library` | A directory in `data` (direct or through `deps`) fails analysis | A directory produced by a rule (`ctx.actions.declare_directory`) is copied into the copy tree and readable relative to `import.meta.dir`; the load guard admits its files. A checked-in source directory is not supported; its files are passed with `glob(["<dir>/**"])`. |
+| `bun_binary`, `bun_test`, `bun_library` | A directory in `data` (direct or through `deps`) fails analysis | A directory produced by a rule (`ctx.actions.declare_directory`) is copied into the copy tree and readable relative to `import.meta.dir`; the load guard admits its files. A checked-in source directory is not supported; its files are passed with `glob(["<dir>/**"])`. As an entry point, a test file, a preload or a source (also of a `bun_library` in `deps`) a produced directory still fails analysis, the message naming the attribute (`build_test`'s `_DIRECTORY_FAILURES`). |
 
 This is the only change (spec P4, FR-008). A `bun_build` target in file mode without a map file or
 CSS bundle is accepted as `bun_binary`'s `entry_point` by the existing check, exactly one file with
@@ -94,6 +94,7 @@ Analysis (`fail`), each naming the target, the attribute and the value:
 | Entry point extension not one of the eight | both |
 | `entry_point` not exactly one file (for example a `filegroup` of two): for `bun_compile` the rule's error, as `bun_binary`'s; for `bun_build`, whose `entry_point` is `allow_single_file = True` as in rules_nodejs's and rules_esbuild's bundlers, Bazel's own (`'<label>' must produce a single file`; research R6, B10, E55) | both |
 | Both `entry_point` and `entry_points` set, or neither (names both attributes, as rules_nodejs's bundler fails, research P1) | `bun_build` |
+| A `bun_library` in `deps` whose sources hold a directory a rule produced (names `deps`, the dep and the directory; spec FR-008) | both |
 | In file mode (`entry_point` without `output_dir = True` or `splitting = True`): any of `entry_naming`, `chunk_naming`, `asset_naming`, or `root` (the message says that directory mode accepts it), or a target name holding `[` (research R5, E49) | `bun_build` |
 | `output_css = True` in directory mode (the message says that the directory holds the CSS bundle; research R5, E55) | `bun_build` |
 | Naming template absolute or holding `..`; `root` absolute or leaving the workspace root (a `root` whose `..` segments stay inside the workspace is accepted, the workspace root itself passed as `--root=.`; research R7, E59); a `root` that is not an ancestor of every entry point (names `root`, the root's workspace-relative path and the first entry outside it: bun.com documents the root as the project root, by default the entries' first common ancestor, and not where Bun writes an entry outside it; research R7, S1, E59) | `bun_build`; `bun_compile` for `asset_naming`, its one naming template (research R7) |

@@ -4,6 +4,37 @@ load(":providers.bzl", "BunDeclaredTargetsInfo", "BunLibraryInfo")
 
 SOURCE_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"]
 
+def check_no_source_directory(label, attribute, files):
+    """Fails naming `attribute` and the first directory a rule produced among `files`.
+
+    Feature 008's FR-008 accepts such a directory (`File.is_directory`) in `data`, directly or
+    through `deps`, and among the inputs of `bun_build` and `bun_compile`, but not as an entry
+    point, a test file, a preload or a source of `bun_binary`, `bun_test` or `bun_library`.
+
+    Args:
+        label: The label of the target, for the message.
+        attribute: The attribute that holds `files`, for the message.
+        files: List of `File`s.
+    """
+    for f in files:
+        if f.is_directory:
+            fail("{}: {} {}: a directory a rule produced is not a source file; pass it in data".format(label, attribute, f.short_path))
+
+def check_no_dep_source_directory(label, deps):
+    """Fails naming the first of `deps` whose sources hold a directory a rule produced (FR-008).
+
+    Args:
+        label: The label of the target, for the message.
+        deps: List of the target's `deps` targets, each providing `BunLibraryInfo`.
+    """
+    sources = depset(transitive = [d[BunLibraryInfo].srcs for d in deps]).to_list()
+    if not [f for f in sources if f.is_directory]:
+        return
+    for d in deps:
+        for f in d[BunLibraryInfo].srcs.to_list():
+            if f.is_directory:
+                fail("{}: deps {}: its sources hold {}, a directory a rule produced, which a bun_library takes in data, not in srcs".format(label, d.label, f.short_path))
+
 def packages_of(info):
     """The `packages` of a `BunLibraryInfo`; a provider created without the field holds none."""
     return getattr(info, "packages", None) or depset()
@@ -95,8 +126,9 @@ bun_library = rule(
 
 A `bun_binary` or `bun_test` that depends on it copies these sources and data files into its own
 copy tree and runs them there. A directory a rule produced in `data` is copied with its files,
-which the load guard admits; a checked-in source directory is not supported, so pass its files with
-`glob(["<dir>/**"])`.""",
+which the load guard admits; one in `srcs` fails the analysis of a `bun_binary`, `bun_test`,
+`bun_build` or `bun_compile` that has this target in `deps`. A checked-in source directory is not
+supported, so pass its files with `glob(["<dir>/**"])`.""",
     attrs = {
         "srcs": attr.label_list(
             doc = "Source files (`.ts .tsx .mts .cts .js .jsx .mjs .cjs`).",

@@ -1551,3 +1551,11 @@ Task: "T042 bun/tests/build/fixtures/env/: inline, PUBLIC_*, disable, unset, and
 ## Phase 13: Convergence
 
 - [X] T084 In `bun/private/build.bzl`, state in the `doc` of `bun_build` what contracts/public-api.md "Documentation obligations" calls "Bun's empty environment (LD-2)": Bun runs with only the driver's `TMPDIR`, `TMP`, `TEMP`, `BUN_INSTALL_CACHE_DIR` and `BUN_RUNTIME_TRANSPILER_CACHE_PATH` (data-model.md "Bun's environment"), so no variable of the shell or of the action's environment (`PATH`, `HOME`, `SYSTEMROOT`, `TMP`, `TEMP`, a shell-only variable) reaches the bundle in any `env_mode`, and changing a shell variable reruns no action, as `build_hermetic_test`'s `env_*` targets and its shell-variable case check; in the `doc` of `bun_compile` state only what that test's `//cli:compiled` cases check (the executable unchanged by the undeclared files and the environment, and no `BunCompile` rerun when a shell variable changes); leave `SYSTEMROOT` in Bun's environment on a Windows execution platform to T080, which names the platforms (constitution II); then run `bazel run //:gazelle`, `prek run --all-files`, `bazel test //...` in the root and in `e2e/smoke/`, record the result in `tdd-log.md`, and commit as `docs: state that Bun runs with an empty environment (FR-051)` before T079's push, per FR-051, FR-018 and US3/AC2 (partial)
+
+---
+
+## Phase 14: Final review fixes
+
+Defects the workflow's final reviews found (research Part 6, "Final review (2026-11-30)").
+
+- [X] T085 In `bun/private/library.bzl`, `run.bzl` and `build.bzl`, fail analysis in English, naming the attribute, for a directory a rule produced as `bun_binary`'s `entry_point`, among `bun_binary`'s or `bun_test`'s `srcs` or `bun_test`'s `preload`, or among the sources of a `bun_library` in the `deps` of `bun_binary`, `bun_test`, `bun_build` or `bun_compile` (spec FR-008; finding B), test-first with `build_test`'s `_DIRECTORY_FAILURES` and `compile_deps_directory` on directories with a source extension (`bun/tests/build/cases/` `dir.js`, `dir.test.ts`); update the rules' docs, spec FR-008, research R11, data-model.md and the contract; commit as `fix: reject produced directories where FR-008 accepts none`

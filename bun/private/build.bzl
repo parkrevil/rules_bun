@@ -10,7 +10,7 @@ what the driver needs into a build request, `<name>.bun_build.json` (data-model.
 request").
 """
 
-load(":library.bzl", "SOURCE_EXTENSIONS", "declared_targets_aspect", "library_info")
+load(":library.bzl", "SOURCE_EXTENSIONS", "check_no_dep_source_directory", "declared_targets_aspect", "library_info")
 load(":providers.bzl", "BunLibraryInfo")
 load(":run.bzl", "required_toolchain")
 load(":store_layout.bzl", "lockfile_dir", "store_layout")
@@ -253,6 +253,10 @@ def _inputs(ctx, entries, deps):
         replacement stamps of the carried npm instances; `files` and `trees` as `(mirror path,
         File)` pairs.
     """
+
+    # A directory a rule produced is accepted in `srcs` and in a `bun_library` dep's `data`, not
+    # among a dep's sources (FR-008).
+    check_no_dep_source_directory(ctx.label, deps)
     info = library_info(entries + ctx.files.srcs, [], deps)
     declared = {}
     for f in info.srcs.to_list() + info.data.to_list():
@@ -491,7 +495,7 @@ _COMMON_ATTRS = {
     "deps": attr.label_list(
         doc = """`bun_library` targets and npm package targets (`:node_modules/<package>`) the entry points import; their sources, data files and packages are copied too.
 
-npm packages get the layout of Bun's isolated install. A bundled package's import of a package it does not declare, which the target's `deps` do not provide, fails with Bun's module-not-found error, because the rule does not lay out the fallback `node_modules/.bun/node_modules` through which bun.com documents that Bun's isolated install lets such an import resolve (`install.hoist`, default `true`). The rule makes no claim about which `os`, `cpu` or `libc` variant of a package a bundle gets, nor about sources from repositories other than the main one. Empty by default.""",
+A directory a rule produced in the `srcs` of a `bun_library` here fails analysis; one in its `data` is copied. npm packages get the layout of Bun's isolated install. A bundled package's import of a package it does not declare, which the target's `deps` do not provide, fails with Bun's module-not-found error, because the rule does not lay out the fallback `node_modules/.bun/node_modules` through which bun.com documents that Bun's isolated install lets such an import resolve (`install.hoist`, default `true`). The rule makes no claim about which `os`, `cpu` or `libc` variant of a package a bundle gets, nor about sources from repositories other than the main one. Empty by default.""",
         providers = [BunLibraryInfo],
         aspects = [declared_targets_aspect],
     ),
@@ -533,7 +537,7 @@ In file mode a CSS import needs `output_css = True`. Imports that make Bun write
 * Bun's environment holds no variable declared in `env` either. The rule inlines the values through `--define=process.env.<NAME>=...`, as `env_mode` selects them, so a variable not selected is absent (`NODE_ENV` stays `"development"`).
 * npm packages get the isolated layout, also for a lockfile Bun installs hoisted; a bundled package's undeclared import fails, as `deps` describes.
 
-**Errors.** Analysis fails naming the target, the attribute and the value for: an entry point with an extension other than `.ts .tsx .mts .cts .js .jsx .mjs .cjs`; both of `entry_point` and `entry_points` set or neither; in file mode, `entry_naming`, `chunk_naming`, `asset_naming`, `root`, or a target name holding `[` (the message says directory mode accepts it); `output_css = True` in directory mode; a naming template that is absolute or holds `..`; a `root` that is absolute, leaves the workspace root, or is not an ancestor of every entry point (the message names the root and the first entry outside it); a `loader` value or key, `define` key, `env` name or `env_mode` the attribute docs reject; a `define` key `process.env.<NAME>` for a name `env_mode` selects from `env`. An `entry_point` label that is not exactly one file fails with Bazel's own message. Bazel rejects a `target`, `format`, `sourcemap` or `packages` value outside the lists below when it loads the `BUILD` file, naming the target, the attribute, the allowed values and the value.
+**Errors.** Analysis fails naming the target, the attribute and the value for: an entry point with an extension other than `.ts .tsx .mts .cts .js .jsx .mjs .cjs`; both of `entry_point` and `entry_points` set or neither; in file mode, `entry_naming`, `chunk_naming`, `asset_naming`, `root`, or a target name holding `[` (the message says directory mode accepts it); `output_css = True` in directory mode; a naming template that is absolute or holds `..`; a `root` that is absolute, leaves the workspace root, or is not an ancestor of every entry point (the message names the root and the first entry outside it); a `loader` value or key, `define` key, `env` name or `env_mode` the attribute docs reject; a `define` key `process.env.<NAME>` for a name `env_mode` selects from `env`; a `bun_library` in `deps` whose sources hold a directory a rule produced (the message names the dep and the directory). An `entry_point` label that is not exactly one file fails with Bazel's own message. Bazel rejects a `target`, `format`, `sourcemap` or `packages` value outside the lists below when it loads the `BUILD` file, naming the target, the attribute, the allowed values and the value.
 
 The build fails, naming the file or value, when: an ancestor of the private directory holds `node_modules`, `package.json`, `tsconfig.json` or `jsconfig.json`; Bun fails (its diagnostic is shown, plus a line saying the private root stands for the workspace root); Bun succeeds but does not write a declared output (for example `<name>.css` of an `output_css = True` target that imports no CSS); in file mode Bun writes a file beyond the bundle, map and CSS bundle (the message names the target and each file, and says to set `output_css = True` or to use directory mode); an output holds the private directory's absolute path; or Bun writes to its install cache. On a Windows execution platform it also fails when Bun's command line exceeds 32,767 characters.
 
@@ -617,7 +621,7 @@ Bun runs in a private directory outside the execution root, holding a regular-fi
 * Bun's environment holds no declared value. The rule has no `env` attribute; use `define` to inline a value.
 * npm packages get the isolated layout, also for a lockfile Bun installs hoisted; a bundled package's undeclared import fails with Bun's module-not-found error, as `deps` describes.
 
-**Errors.** Analysis fails naming the target, the attribute and the value for: an `entry_point` that is not exactly one file with one of the extensions `.ts .tsx .mts .cts .js .jsx .mjs .cjs`; an `asset_naming` that is absolute or holds `..`; a `loader` value or key, or a `define` key, the attribute docs reject; an `exec_argv` element that is empty or holds whitespace; a target platform without a `//bun/toolchain:target_type` toolchain, or outside the seven above (each with its own message, also when a toolchain is registered for the platform). Bazel rejects a `sourcemap` value outside the list below when it loads the `BUILD` file. The build fails, naming the file or value, when an ancestor of the private directory holds `node_modules`, `package.json`, `tsconfig.json` or `jsconfig.json`, when Bun fails (its diagnostic is shown, plus a line saying the private root stands for the workspace root), when the executable is missing after Bun succeeds, when the executable holds the private directory's absolute path, or when Bun writes to its install cache. On a Windows execution platform it also fails when Bun's command line exceeds 32,767 characters.
+**Errors.** Analysis fails naming the target, the attribute and the value for: an `entry_point` that is not exactly one file with one of the extensions `.ts .tsx .mts .cts .js .jsx .mjs .cjs`; an `asset_naming` that is absolute or holds `..`; a `loader` value or key, or a `define` key, the attribute docs reject; an `exec_argv` element that is empty or holds whitespace; a `bun_library` in `deps` whose sources hold a directory a rule produced; a target platform without a `//bun/toolchain:target_type` toolchain, or outside the seven above (each with its own message, also when a toolchain is registered for the platform). Bazel rejects a `sourcemap` value outside the list below when it loads the `BUILD` file. The build fails, naming the file or value, when an ancestor of the private directory holds `node_modules`, `package.json`, `tsconfig.json` or `jsconfig.json`, when Bun fails (its diagnostic is shown, plus a line saying the private root stands for the workspace root), when the executable is missing after Bun succeeds, when the executable holds the private directory's absolute path, or when Bun writes to its install cache. On a Windows execution platform it also fails when Bun's command line exceeds 32,767 characters.
 
 **Out of scope.** `--watch`, `--app`, `--no-bundle`, `--metafile`, `--banner`, `--footer`, `--drop`, `--conditions`, `--keep-names`, `--css-chunking`, `--check`, the JSX and React options, `bun compile` (`--aot`), `--bytecode`, `--bytecode-order`, `--asset`, `--windows-*`, `--trim`, `--disallow-code-generation-from-strings`, HTML entry points and `bun-windows-arm64`.
 

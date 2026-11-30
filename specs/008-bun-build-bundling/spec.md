@@ -636,7 +636,10 @@ outside this feature.
   workspace-relative path. A checked-in source directory is not supported by any of these rules:
   bazel.build documents no way for a rule to detect one (research B17; Part 4, eighth analysis,
   finding C1), so its files are passed with `glob(["<dir>/**"])`, and the rules' documentation
-  MUST say so. This is the only change to the behavior of existing rules (P4).
+  MUST say so. This is the only change to the behavior of existing rules (P4): as an entry point, a
+  test file, a preload or a source (`srcs` of `bun_binary`, `bun_test` or `bun_library`, the last
+  also when a `bun_build` or `bun_compile` has it in `deps`), a produced directory still fails
+  analysis with an English error naming the target, the attribute and the directory.
 
 #### Bundling options
 
