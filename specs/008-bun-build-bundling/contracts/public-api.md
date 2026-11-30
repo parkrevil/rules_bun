@@ -153,7 +153,9 @@ which the target's `deps` do not provide, fails with Bun's module-not-found erro
 E60), because the rules do not lay out the fallback `node_modules/.bun/node_modules` through which
 bun.com documents that Bun's isolated install lets such an import resolve (`install.hoist`, default
 `true`; research R3, LD-3, E54); environment inlining through `define` and Bun's empty environment
-(LD-2); absolute-path failures (LD-1); the ancestor check (G1); that a directory a rule produced
+(LD-2); absolute-path failures (LD-1); the ancestor check (G1); that the rule does not keep Bun from reading a
+file a declared file names by an absolute path, which is not an input of the action (research E71;
+gate item G4, open); that a directory a rule produced
 among the inputs, in `srcs` or in a `bun_library` dep's `data`, is copied (tested for `bun_build` by
 `oracle_test`'s `dir_input:from_srcs` and `dir_input:from_data`, and for `bun_compile` by
 `compile:oracle_test`'s and `compile:run_test`'s `hello`, in `srcs`, and `hello_off`, in a
