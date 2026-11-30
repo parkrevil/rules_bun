@@ -200,6 +200,13 @@ bun_test(
     deps = ["//bun/tests/support:spawn"],
 )
 
+# A lockfile Bun installs hoisted gets the isolated layout (LD-3).
+bun_test(
+    name = "hoisted_test",
+    srcs = ["hoisted.test.ts"],
+    data = ["//bun/tests/npm/fixtures/hoisted:bundle"],
+)
+
 # A produced directory in data (FR-008, research R11).
 bun_library(
     name = "dir_data_lib",

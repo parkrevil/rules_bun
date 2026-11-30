@@ -81,6 +81,28 @@ arguments_test = analysistest.make(
     attrs = {"arguments": attr.string_list(doc = "The request's exact `arguments`.")},
 )
 
+def _layout_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    request = request_of(env, analysistest.target_under_test(env).label.name)
+    asserts.true(env, request != None, "no build request <name>.bun_build.json is written")
+    if request:
+        trees = [mirror for mirror, _ in request["trees"]]
+        for tree in ctx.attr.trees:
+            asserts.true(env, tree in trees, "the request's trees lack {}: {}".format(tree, trees))
+        for absent in ctx.attr.absent:
+            asserts.false(env, absent in trees, "the request's trees hold {}: {}".format(absent, trees))
+        for link in ctx.attr.links:
+            asserts.true(env, link.split(" -> ") in request["links"], "the request's links lack {}: {}".format(link, request["links"]))
+    return analysistest.end(env)
+
+_LAYOUT_ATTRS = {
+    "absent": attr.string_list(doc = "Mirror paths no tree of the request may have."),
+    "links": attr.string_list(doc = "Links the request must hold, each `<link> -> <target>`."),
+    "trees": attr.string_list(doc = "Mirror paths of trees the request must hold."),
+}
+
+layout_test = analysistest.make(_layout_test_impl, attrs = _LAYOUT_ATTRS)
+
 def _platform_settings(platform, extra_toolchains = []):
     settings = {"//command_line_option:platforms": [str(Label("//bun/tests/platforms:" + platform))]}
     if extra_toolchains:
@@ -102,6 +124,12 @@ compile_no_stub_failure_test = _compile_failure_test(
     [str(Label("//bun/tests/build:no_stub_target_toolchain"))],
 )
 compile_freebsd_failure_test = _compile_failure_test("freebsd_x64")
+
+compile_layout_test = analysistest.make(
+    _layout_test_impl,
+    attrs = _LAYOUT_ATTRS,
+    config_settings = _platform_settings("linux_x64"),
+)
 
 compile_arguments_test = analysistest.make(
     _arguments_test_impl,
@@ -380,6 +408,18 @@ def build_test_suite(name):
         messages = ["entry_point must be exactly one file with one of the extensions"],
     )
     tests.append(_test_name(name, "binary_of_directory"))
+
+    # A lockfile Bun installs hoisted (configVersion 0): its package b is laid out as Bun's isolated
+    # install lays it out, under the lockfile's directory (LD-3; research R3).
+    hoisted = "bun/tests/npm/fixtures/hoisted/node_modules/"
+    hoisted_layout = {
+        "absent": [hoisted + "b"],
+        "links": [hoisted + "b -> " + hoisted + ".bun/b@1.0.0/node_modules/b"],
+        "trees": [hoisted + ".bun/b@1.0.0/node_modules/b"],
+    }
+    layout_test(name = _test_name(name, "hoisted_bundle"), target_under_test = "//bun/tests/npm/fixtures/hoisted:bundle", **hoisted_layout)
+    compile_layout_test(name = _test_name(name, "hoisted_compile"), target_under_test = "//bun/tests/npm/fixtures/hoisted:compile", **hoisted_layout)
+    tests.extend([_test_name(name, "hoisted_bundle"), _test_name(name, "hoisted_compile")])
 
     # A produced directory named with a source extension is rejected where FR-008 accepts none.
     for case, messages in _DIRECTORY_FAILURES.items():
