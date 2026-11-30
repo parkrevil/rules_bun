@@ -3130,3 +3130,15 @@ defects, A to D. Task IDs are those of `tasks.md`'s Phase 14.
   `…/node_modules/b`. The behavior predates the tests, so their red was recorded against the rule
   with `_inputs` changed, uncommitted, to lay the package out hoisted (`<lockfile
   dir>/node_modules/b`, no link).
+- **D (FR-051; T087).** Eight attribute docs said only "Bun's own default applies" or "Bun's own
+  template applies", where FR-051 asks for Bun's default. Checked on 2026-11-30 against S1's CLI
+  table (the Markdown form, its `ParamField` `default` values) and the pinned Bun's `bun build
+  --help`: `--target` `browser` (S1; the `target` section adds that an entry point with a Bun
+  shebang makes the default `bun`, and the `format` section that `cjs` makes it `node`; `--help`
+  gives none), `--format` `esm` (S1; `--help`: "Defaults to "esm", or "cjs" with --bytecode",
+  `--bytecode` being out of scope), `--sourcemap` `none` (S1; `--help` gives none), `--packages`
+  `bundle` (both), `--entry-naming` `[dir]/[name].[ext]`, `--chunk-naming` and `--asset-naming`
+  `[name]-[hash].[ext]` (both; S2 for `--asset-naming` with `--compile`), `--env` `disable` (both).
+  `jit_policy`'s doc also gains the default S2 gives, `1`, without a claim about its effect (FR-031).
+  The docs state each as bun.com's; the rule's part, passing no flag when the attribute is unset, is
+  what `build_test`'s request cases check. No behavior changes, so no test is added or recorded red.

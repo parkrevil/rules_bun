@@ -462,7 +462,7 @@ _SHARED_OPTION_ATTRS = {
     "asset_naming": attr.string(
         doc = """Bun's `--asset-naming` template for the files an import makes Bun write, relative to the output directory.
 
-For `bun_build` it needs directory mode; in file mode the target fails analysis. For `bun_compile` it names the assets Bun embeds in the executable, which writes no asset file; the rule makes no claim about a CSS file imported from JavaScript. An absolute template or one holding `..` fails analysis. Unset by default: the flag is not passed and Bun's own template applies.""",
+For `bun_build` it needs directory mode; in file mode the target fails analysis. For `bun_compile` it names the assets Bun embeds in the executable, which writes no asset file; the rule makes no claim about a CSS file imported from JavaScript. An absolute template or one holding `..` fails analysis. Unset by default: the flag is not passed and Bun's default template applies, `[name]-[hash].[ext]` (bun.com/docs/bundler).""",
     ),
     "define": attr.string_dict(
         doc = """Bun's `--define`, one flag per entry, sorted by key: the key is replaced by the value, which Bun parses as JSON or else as an expression.
@@ -479,7 +479,7 @@ The values `dataurl`, `binary`, `base64`, `copy` and `empty` fail analysis; bun.
     "minify_syntax": attr.bool(doc = "Bun's `--minify-syntax`. Off by default."),
     "minify_whitespace": attr.bool(doc = "Bun's `--minify-whitespace`. Off by default."),
     "sourcemap": attr.string(
-        doc = """Bun's `--sourcemap`: `linked`, `inline`, `external` or `none`; Bazel rejects any other value when it loads the `BUILD` file. Unset by default: the flag is not passed and Bun's own default applies.
+        doc = """Bun's `--sourcemap`: `linked`, `inline`, `external` or `none`; Bazel rejects any other value when it loads the `BUILD` file. Unset by default: the flag is not passed and Bun's default applies, `none` (bun.com/docs/bundler).
 
 For `bun_build` in file mode, `linked` and `external` add the map `<name>.js.map` beside the bundle, and `inline` and `none` write no map; in directory mode the maps Bun writes are in the directory. For `bun_compile` Bun embeds the map in the executable, as bun.com documents; the files Bun writes beside the executable are not outputs, and the executable runs without them.""",
         values = ["linked", "inline", "external", "none", ""],
@@ -551,33 +551,33 @@ A bundle built with `packages = "external"` needs those packages in the `deps` o
 """,
     attrs = _COMMON_ATTRS | _SHARED_OPTION_ATTRS | {
         "chunk_naming": attr.string(
-            doc = "Directory mode: Bun's `--chunk-naming` template, relative to the output directory. An absolute template or one holding `..` fails analysis, and so does setting it in file mode. Unset by default: Bun's own template applies.",
+            doc = "Directory mode: Bun's `--chunk-naming` template, relative to the output directory. An absolute template or one holding `..` fails analysis, and so does setting it in file mode. Unset by default: the flag is not passed and Bun's default template applies, `[name]-[hash].[ext]` (bun.com/docs/bundler).",
         ),
         "entry_naming": attr.string(
-            doc = "Directory mode: Bun's `--entry-naming` template, relative to the output directory. An absolute template or one holding `..` fails analysis. In file mode the rule passes `--entry-naming=<name>.[ext]` itself, so setting it there fails analysis. Unset by default: Bun's own template applies.",
+            doc = "Directory mode: Bun's `--entry-naming` template, relative to the output directory. An absolute template or one holding `..` fails analysis. In file mode the rule passes `--entry-naming=<name>.[ext]` itself, so setting it there fails analysis. Unset by default: the flag is not passed and Bun's default template applies, `[dir]/[name].[ext]` (bun.com/docs/bundler).",
         ),
         "env": attr.string_dict(
             doc = "Environment variables, name to literal value, as on `bun_binary` and `bun_test`, but they never enter Bun's environment: the values `env_mode` selects are inlined through `--define=process.env.<NAME>=...`. Names must be JavaScript identifiers. Empty by default.",
         ),
         "env_mode": attr.string(
-            doc = "Bun's `--env` mode, selecting which names of `env` are inlined: `inline` (all), `<PREFIX>*` with a non-empty prefix, or `disable`; unset selects none. `*` alone fails analysis (use `inline`), as does any other value, and so does a `define` key `process.env.<NAME>` for a name the mode selects. Unset by default.",
+            doc = "Bun's `--env` mode, selecting which names of `env` are inlined: `inline` (all), `<PREFIX>*` with a non-empty prefix, or `disable`; unset selects none. `*` alone fails analysis (use `inline`), as does any other value, and so does a `define` key `process.env.<NAME>` for a name the mode selects. Unset by default, which selects none, as Bun's default mode `disable` does (bun.com/docs/bundler).",
         ),
         "external": attr.string_list(
             doc = "Bun's `--external`, one flag per pattern, sorted and de-duplicated; `*` wildcards are read as Bun reads them. Empty by default.",
         ),
         "format": attr.string(
-            doc = "Bun's `--format`: `esm`, `cjs` or `iife`; Bazel rejects any other value when it loads the `BUILD` file. Unset by default: the flag is not passed and Bun's own default applies.",
+            doc = "Bun's `--format`: `esm`, `cjs` or `iife`; Bazel rejects any other value when it loads the `BUILD` file. Unset by default: the flag is not passed and Bun's default applies, `esm` (bun.com/docs/bundler).",
             values = ["esm", "cjs", "iife", ""],
         ),
         "packages": attr.string(
-            doc = "Bun's `--packages`: `external` or `bundle`; Bazel rejects any other value when it loads the `BUILD` file. Unset by default: the flag is not passed and Bun's own default applies. With `external`, whatever runs the bundle needs those packages in its `deps`.",
+            doc = "Bun's `--packages`: `external` or `bundle`; Bazel rejects any other value when it loads the `BUILD` file. Unset by default: the flag is not passed and Bun's default applies, `bundle` (bun.com/docs/bundler). With `external`, whatever runs the bundle needs those packages in its `deps`.",
             values = ["external", "bundle", ""],
         ),
         "public_path": attr.string(
             doc = "Bun's `--public-path`. Unset by default.",
         ),
         "target": attr.string(
-            doc = "Bun's `--target`: `browser`, `bun` or `node`; Bazel rejects any other value when it loads the `BUILD` file. Unset by default: the flag is not passed and Bun's own default applies.",
+            doc = "Bun's `--target`: `browser`, `bun` or `node`; Bazel rejects any other value when it loads the `BUILD` file. Unset by default: the flag is not passed and Bun's default applies, which bun.com/docs/bundler gives as `browser`, as `bun` when an entry point starts with a Bun shebang (`#!/usr/bin/env bun`), and as `node` with `format = \"cjs\"`.",
             values = ["browser", "bun", "node", ""],
         ),
         "entry_point": attr.label(
@@ -655,7 +655,7 @@ Bun runs in a private directory outside the execution root, holding a regular-fi
             doc = "Runtime arguments embedded in the executable, reaching the program as `process.execArgv`: passed as one `--compile-exec-argv`, the elements in order and joined by single spaces. An element that is empty or holds whitespace fails analysis, because Bun splits the value at spaces. Empty by default: no flag.",
         ),
         "jit_policy": attr.string(
-            doc = "Passes Bun's `--compile-jit-policy=<value>`; Bun validates the value. Only the flag it passes is documented. Unset by default: no flag.",
+            doc = "Passes Bun's `--compile-jit-policy=<value>`; Bun validates the value. Only the flag it passes is documented. Unset by default: no flag; bun.com/docs/compiler/executables gives Bun's default as `1`.",
         ),
         "_aarch64": attr.label(default = Label("@platforms//cpu:aarch64")),
         "_linux": attr.label(default = Label("@platforms//os:linux")),
