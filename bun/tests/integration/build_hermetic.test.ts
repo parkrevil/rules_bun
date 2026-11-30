@@ -151,9 +151,13 @@ test("red record: the declared root bunfig.toml and .env take effect in Bun's ow
 const CLI_UNDECLARED = [...UNDECLARED, "cli/.env", "cli/bunfig.toml"];
 const EXE = process.platform === "win32" ? "compiled.exe" : "compiled";
 
-/** The bytes of the executable of the pinned Bun's own `bun build --compile <args>` in `cwd`. */
+/**
+ * The bytes of the executable of the pinned Bun's own `bun build --compile <args>` in `cwd`. For a
+ * Windows executable the `--outfile` ends in `.exe`, which Bun would otherwise add (research S2,
+ * E21).
+ */
 function bunCompile(cwd: string, args: string[], env: Record<string, string> = {}): Buffer {
-  const out = join(mkdtempSync(join(TMP, "exe-")), "x");
+  const out = join(mkdtempSync(join(TMP, "exe-")), process.platform === "win32" ? "x.exe" : "x");
   bunBuild(cwd, ["--compile", `--outfile=${out}`, ...args], env);
   const bytes = readFileSync(out);
   rmSync(dirname(out), { recursive: true, force: true });
