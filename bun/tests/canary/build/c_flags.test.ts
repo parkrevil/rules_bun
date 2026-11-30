@@ -15,6 +15,13 @@ const ID = "C-FLAGS";
 const RELIANCE =
   "the flag forms the rules pass, and exec_argv as one --compile-exec-argv whose elements hold no whitespace (research R6, R10)";
 
+// The compile case builds an executable from the pinned Bun and runs it. On a Windows CI runner
+// such a compile alone took Bun 1.3 to 1.5 s (CI run 46412174461), while the same job's bundle
+// builds varied fivefold (C-FILEMODE), so the case can outlast Bun's default per-test timeout of
+// 5 s, which kills the running build. 60 s keeps it well inside the 300 s Bazel timeout of a
+// medium test.
+const COMPILE_TIMEOUT_MS = 60_000;
+
 const failStatus = red((v: number) => v + 1);
 const failFlag = red((v: boolean) => !v);
 
@@ -77,5 +84,5 @@ describe(ID, () => {
       run.stdout.trim(),
       red((v: string) => `${v}!`)('["--user-agent=\\"My","Bot\\"","--smol"]'),
     );
-  });
+  }, COMPILE_TIMEOUT_MS);
 });

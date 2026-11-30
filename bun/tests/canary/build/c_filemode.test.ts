@@ -23,6 +23,12 @@ const FORMATS = ["esm", "cjs", "iife"];
 const TARGETS = ["browser", "bun", "node"];
 const NAME = "bundle";
 
+// A test runs 27 or 45 builds. On a Windows CI runner one build took up to about 180 ms (CI run
+// 46412174461: 27 builds in 4864 ms), so 45 builds outlast Bun's default per-test timeout of 5 s,
+// which kills the running build. 50 s per test leaves over six times that, and the 16 tests'
+// 800 s stay inside the 900 s Bazel timeout of a large test.
+const TEST_TIMEOUT_MS = 50_000;
+
 // The red mode expects the entry's stem instead of the template's name.
 const stem = (files: string[]) => files.map((file) => file.replace(`${NAME}.`, "e."));
 const status = (code: number) => code + 1;
@@ -66,8 +72,8 @@ function check(extension: string, sourcemaps: (string | undefined)[], css: boole
 for (const extension of EXTENSIONS) {
   test(`--entry-naming=${NAME}.[ext] writes ${NAME}.js (and its map) for e.${extension}`, () => {
     check(extension, [undefined, "linked", "external"], false);
-  });
+  }, TEST_TIMEOUT_MS);
   test(`--entry-naming=${NAME}.[ext] writes ${NAME}.css beside ${NAME}.js for e.${extension} importing CSS`, () => {
     check(extension, [undefined, "none", "inline", "linked", "external"], true);
-  });
+  }, TEST_TIMEOUT_MS);
 }
