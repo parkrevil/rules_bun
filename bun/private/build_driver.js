@@ -262,16 +262,14 @@ export function checkInputs(label, metafile, root, platform) {
 const CONFIG_NAMES = ["tsconfig.json", "jsconfig.json"];
 
 /**
- * The tsconfig.json and jsconfig.json files under `root`, at any depth, not through links; each
- * directory is listed once by its real path, in case a link were reported as a directory.
+ * The tsconfig.json and jsconfig.json files under `root`, at any depth, not through links: the
+ * pinned Bun's `readdir` reports a directory link as a link, not a directory, on every OS, a Windows
+ * junction included (research E75), so a link to an ancestor does not loop and a file is found by
+ * its own path only.
  */
 function configFiles(root) {
   const found = [];
-  const listed = new Set();
   const visit = (dir) => {
-    const real = realpathSync(dir);
-    if (listed.has(real)) return;
-    listed.add(real);
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const child = join(dir, entry.name);
       if (entry.isDirectory()) visit(child);

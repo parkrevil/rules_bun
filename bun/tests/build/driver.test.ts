@@ -4,7 +4,7 @@
 // diagnostic, starting with the target's label.
 
 import { describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 // The driver is a data file of this test, copied beside it: <copy tree>/_main/bun/private/.
@@ -519,6 +519,29 @@ describe("checkConfigs", () => {
     });
     const text = message(() => driver.checkConfigs("//p:app", root, process.platform));
     expect(text).toContain("node_modules/.bun/q@1.0.0/node_modules/q/jsconfig.json");
+  });
+
+  /** A directory link at `path` to `target`: a junction on Windows, which needs no privilege; a symlink elsewhere. */
+  function dirLink(target: string, path: string): void {
+    mkdirSync(dirname(path), { recursive: true });
+    symlinkSync(target, path, process.platform === "win32" ? "junction" : "dir");
+  }
+
+  // The scan does not follow a directory link, which the pinned Bun's readdir reports as a link on
+  // every OS, a Windows junction included (research E75): a link to an ancestor does not loop, and a
+  // config reached through a link to its directory is named once, by its own path.
+  test("ends on a directory link to an ancestor inside S/root", () => {
+    const { root } = layout({ "app/tsconfig.json": extend("./base.json"), "app/base.json": "{}" });
+    dirLink(root, join(root, "app", "loop"));
+    driver.checkConfigs("//p:app", root, process.platform);
+  });
+
+  test("names a config once, not again through a directory link to its directory", () => {
+    const { root } = layout({ "sib/tsconfig.json": extend("<outside>/base.json") });
+    dirLink(join(root, "sib"), join(root, "app", "tosib"));
+    const text = message(() => driver.checkConfigs("//p:app", root, process.platform));
+    expect(text.split("sib/tsconfig.json extends").length - 1).toBe(1);
+    expect(text).not.toContain("tosib");
   });
 
   test("names every config and value outside S/root", () => {

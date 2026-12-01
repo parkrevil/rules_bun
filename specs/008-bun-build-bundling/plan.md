@@ -495,6 +495,12 @@ FR-018 state that a macro is not checked, a limit with evidence (E74) and no cla
 macros stay enabled, a bundler feature bun.com documents (S18); the rules pass no `--no-macros`, so
 no difference from running `bun build` by hand is added (P3). The other principles are unchanged.
 
+Re-check after the fourth re-run of the final reviews (2026-12-02; research Part 6): II: the
+`extends` scan's guard against a link reported as a directory had no test and could not be reached
+(the pinned Bun's `readdir` reports a directory link as a link on every OS, E75, SRC5, SRC6), so it
+is removed, and `driver_test` covers the scan's not following links with a junction on Windows and
+a symlink elsewhere, recorded red first. The other principles are unchanged.
+
 ## Project Structure
 
 ### Documentation (this feature)
