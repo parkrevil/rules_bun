@@ -62,8 +62,11 @@ def _normalize(path):
             parts.append(segment)
     return "/".join(parts)
 
+_ASCII_LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
 def _is_absolute(path):
-    return path.startswith("/") or path.startswith("\\") or (len(path) > 1 and path[1] == ":")
+    """Absolute on some execution platform: `/`, `\\`, or a Windows drive, an ASCII letter and `:`."""
+    return path.startswith("/") or path.startswith("\\") or (len(path) > 1 and path[0] in _ASCII_LETTERS and path[1] == ":")
 
 def _entry_files(ctx):
     """The entry points, checked: exactly one of the two attributes, each with a source extension."""
@@ -73,6 +76,11 @@ def _entry_files(ctx):
         fail("{}: entry_point and entry_points: set exactly one of them, entry_point for one bundle file or entry_points for an output directory".format(ctx.label))
     attribute = "entry_point" if has_entry_point else "entry_points"
     files = ctx.files.entry_point if has_entry_point else ctx.files.entry_points
+    if not files:
+        fail("{}: entry_points {}: the labels give no file; directory mode needs at least one entry point".format(
+            ctx.label,
+            ", ".join([str(t.label) for t in ctx.attr.entry_points]),
+        ))
     for f in files:
         if f.is_directory or ("." + f.extension) not in SOURCE_EXTENSIONS:
             fail("{}: {} {}: an entry point must be a file with one of the extensions {}".format(
@@ -464,7 +472,7 @@ _SHARED_OPTION_ATTRS = {
     "asset_naming": attr.string(
         doc = """Bun's `--asset-naming` template for the files an import makes Bun write, relative to the output directory.
 
-For `bun_build` it needs directory mode; in file mode the target fails analysis. For `bun_compile` it names the assets Bun embeds in the executable, which writes no asset file; the rule makes no claim about a CSS file imported from JavaScript. An absolute template or one holding `..` fails analysis. Unset by default: the flag is not passed and Bun's default template applies, `[name]-[hash].[ext]` (bun.com/docs/bundler).""",
+For `bun_build` it needs directory mode; in file mode the target fails analysis. For `bun_compile` it names the assets Bun embeds in the executable, which writes no asset file; the rule makes no claim about a CSS file imported from JavaScript. An absolute template or one holding `..` fails analysis. Absolute means starting with `/` or `\\`, or with an ASCII letter and `:`, a Windows drive (`C:[name].[ext]`, `c:/x`), on every execution platform, since such a value is not portable; another `:` (`1:[name].[ext]`) is relative. Unset by default: the flag is not passed and Bun's default template applies, `[name]-[hash].[ext]` (bun.com/docs/bundler).""",
     ),
     "define": attr.string_dict(
         doc = """Bun's `--define`, one flag per entry, sorted by key: the key is replaced by the value, which Bun parses as JSON or else as an expression.
@@ -530,7 +538,7 @@ Bun runs in a private directory outside the execution root, holding a regular-fi
 * File mode: the bundle `<name>.js`; for `sourcemap` `linked` or `external` the map `<name>.js.map`; for `output_css = True` the CSS bundle `<name>.css`. A target name holding `/` puts them in that subdirectory of the package. A file-mode target without a map or CSS bundle has one `.js` file, so it can be the `entry_point` of a `bun_binary`; with either it has two or three files, which that attribute rejects.
 * Directory mode: the directory `<name>` holding every file Bun wrote (bundles, chunks, CSS, assets, maps). Use it for the naming templates, `root`, and imports that make Bun write assets or an HTML import's files. Files Bun writes outside the directory are not outputs.
 
-In file mode a CSS import needs `output_css = True`. Imports that make Bun write an asset, an HTML import's files, a `.node`, `.wasm` or embedded-database file need directory mode: in file mode the build fails with an error naming each file. A source file named like the bundle is not covered.
+In file mode a CSS import needs `output_css = True`. Imports that make Bun write a further file need directory mode: in file mode the build fails with an error naming each file Bun wrote and saying so. They are an asset (a file the `file` loader copies, such as an image), a `.wasm` file, a `.node` file or an HTML import's files with `target` `bun` or `node`, and a database with `embed: "true"` with `target = "bun"`. With other `target` values Bun fails with its own error before it writes a file, and the rule adds only the line that the private root stands for the workspace root: an HTML import with `target` `browser` or unset, a `.node` import with `target = "browser"`, and a database with `embed: "true"` with `target` `browser` or `node`. A source file named like the bundle is not covered.
 
 **Differences from running `bun build` by hand.**
 
@@ -539,7 +547,7 @@ In file mode a CSS import needs `output_css = True`. Imports that make Bun write
 * Bun's environment holds no variable declared in `env` either. The rule inlines the values through `--define=process.env.<NAME>=...`, as `env_mode` selects them, so a variable not selected is absent (`NODE_ENV` stays `"development"`).
 * npm packages get the isolated layout, also for a lockfile Bun installs hoisted; a bundled package's undeclared import fails, as `deps` describes.
 
-**Errors.** Analysis fails naming the target, the attribute and the value for: an entry point with an extension other than `.ts .tsx .mts .cts .js .jsx .mjs .cjs`; both of `entry_point` and `entry_points` set or neither; in file mode, `entry_naming`, `chunk_naming`, `asset_naming`, `root`, or a target name holding `[` (the message says directory mode accepts it); `output_css = True` in directory mode; a naming template that is absolute or holds `..`; a `root` that is absolute, leaves the workspace root, or is not an ancestor of every entry point (the message names the root and the first entry outside it); a `loader` value or key, `define` key, `env` name or `env_mode` the attribute docs reject; a `define` key `process.env.<NAME>` for a name `env_mode` selects from `env`; a `bun_library` in `deps` whose sources hold a directory a rule produced (the message names the dep and the directory). An `entry_point` label that is not exactly one file fails with Bazel's own message. Bazel rejects a `target`, `format`, `sourcemap` or `packages` value outside the lists below when it loads the `BUILD` file, naming the target, the attribute, the allowed values and the value.
+**Errors.** Analysis fails naming the target, the attribute and the value for: an entry point with an extension other than `.ts .tsx .mts .cts .js .jsx .mjs .cjs`; both of `entry_point` and `entry_points` set or neither, or `entry_points` whose labels give no file; in file mode, `entry_naming`, `chunk_naming`, `asset_naming`, `root`, or a target name holding `[` (the message says directory mode accepts it); `output_css = True` in directory mode; a naming template that is absolute or holds `..`; a `root` that is absolute, leaves the workspace root, or is not an ancestor of every entry point (the message names the root and the first entry outside it); a `loader` value or key, `define` key, `env` name or `env_mode` the attribute docs reject; a `define` key `process.env.<NAME>` for a name `env_mode` selects from `env`; a `bun_library` in `deps` whose sources hold a directory a rule produced (the message names the dep and the directory). An `entry_point` label that is not exactly one file fails with Bazel's own message. Bazel rejects a `target`, `format`, `sourcemap` or `packages` value outside the lists below when it loads the `BUILD` file, naming the target, the attribute, the allowed values and the value.
 
 The build fails, naming the file or value, when: an ancestor of the private directory holds `node_modules`, `package.json`, `tsconfig.json` or `jsconfig.json`; a `tsconfig.json` or `jsconfig.json` in the private directory, or a file one extends there, extends a file outside it (the message names the target, the configuration file and the value; see below); Bun fails (its diagnostic is shown, plus a line saying the private root stands for the workspace root); Bun succeeds but read a file outside the private directory (the message names the target and each file; see below); Bun succeeds but does not write a declared output (for example `<name>.css` of an `output_css = True` target that imports no CSS); in file mode Bun writes a file beyond the bundle, map and CSS bundle (the message names the target and each file, and says to set `output_css = True` or to use directory mode); an output holds the private directory's absolute path; or Bun writes to its install cache. On a Windows execution platform it also fails when Bun's command line exceeds 32,767 characters.
 
@@ -555,10 +563,10 @@ A bundle built with `packages = "external"` needs those packages in the `deps` o
 """,
     attrs = _COMMON_ATTRS | _SHARED_OPTION_ATTRS | {
         "chunk_naming": attr.string(
-            doc = "Directory mode: Bun's `--chunk-naming` template, relative to the output directory. An absolute template or one holding `..` fails analysis, and so does setting it in file mode. Unset by default: the flag is not passed and Bun's default template applies, `[name]-[hash].[ext]` (bun.com/docs/bundler).",
+            doc = "Directory mode: Bun's `--chunk-naming` template, relative to the output directory. An absolute template or one holding `..` fails analysis, and so does setting it in file mode. Absolute means starting with `/` or `\\`, or with an ASCII letter and `:`, a Windows drive (`C:[name].[ext]`, `c:/x`), on every execution platform, since such a value is not portable; another `:` (`1:[name].[ext]`) is relative. Unset by default: the flag is not passed and Bun's default template applies, `[name]-[hash].[ext]` (bun.com/docs/bundler).",
         ),
         "entry_naming": attr.string(
-            doc = "Directory mode: Bun's `--entry-naming` template, relative to the output directory. An absolute template or one holding `..` fails analysis. In file mode the rule passes `--entry-naming=<name>.[ext]` itself, so setting it there fails analysis. Unset by default: the flag is not passed and Bun's default template applies, `[dir]/[name].[ext]` (bun.com/docs/bundler).",
+            doc = "Directory mode: Bun's `--entry-naming` template, relative to the output directory. An absolute template or one holding `..` fails analysis. Absolute means starting with `/` or `\\`, or with an ASCII letter and `:`, a Windows drive (`C:[name].[ext]`, `c:/x`), on every execution platform, since such a value is not portable; another `:` (`1:[name].[ext]`) is relative. In file mode the rule passes `--entry-naming=<name>.[ext]` itself, so setting it there fails analysis. Unset by default: the flag is not passed and Bun's default template applies, `[dir]/[name].[ext]` (bun.com/docs/bundler).",
         ),
         "env": attr.string_dict(
             doc = "Environment variables, name to literal value, as on `bun_binary` and `bun_test`, but they never enter Bun's environment: the values `env_mode` selects are inlined through `--define=process.env.<NAME>=...`. Names must be JavaScript identifiers. Empty by default.",
@@ -581,7 +589,7 @@ A bundle built with `packages = "external"` needs those packages in the `deps` o
             doc = "Bun's `--public-path`. Unset by default.",
         ),
         "target": attr.string(
-            doc = "Bun's `--target`: `browser`, `bun` or `node`; Bazel rejects any other value when it loads the `BUILD` file. Unset by default: the flag is not passed and Bun's default applies, which bun.com/docs/bundler gives as `browser`, as `bun` when an entry point starts with a Bun shebang (`#!/usr/bin/env bun`), and as `node` with `format = \"cjs\"`.",
+            doc = "Bun's `--target`: `browser`, `bun` or `node`; Bazel rejects any other value when it loads the `BUILD` file. Unset by default: the flag is not passed and Bun's default applies. The pinned Bun builds for `browser`, also with `format = \"cjs\"`, for which bun.com/docs/bundler gives `node`. For an entry point that starts with a Bun shebang (`#!/usr/bin/env bun`) it builds for `bun`, as bun.com gives, and does so whatever `target` is set to.",
             values = ["browser", "bun", "node", ""],
         ),
         "entry_point": attr.label(
@@ -589,7 +597,7 @@ A bundle built with `packages = "external"` needs those packages in the `deps` o
             allow_single_file = True,
         ),
         "entry_points": attr.label_list(
-            doc = "The entry points of directory mode, with the same extensions as `entry_point`, passed in this order; the directory `<name>` is the output, also with one entry. Empty by default.",
+            doc = "The entry points of directory mode, with the same extensions as `entry_point`, passed in this order; the directory `<name>` is the output, also with one entry. Labels that give no file, such as an empty `filegroup`, fail analysis. Empty by default.",
             allow_files = True,
         ),
         "output_css": attr.bool(
@@ -599,7 +607,7 @@ A bundle built with `packages = "external"` needs those packages in the `deps` o
             doc = "Directory mode for one `entry_point`: the output is the directory `<name>`, as `entry_points` and `splitting` also select. Off by default.",
         ),
         "root": attr.string(
-            doc = "Directory mode: Bun's `--root`, relative to the target's package, which must be an ancestor of every entry point, analysis failing otherwise. It may stay inside the workspace through `..` segments and may be the workspace root, passed as `--root=.`; an absolute path or one leaving the workspace root fails analysis. Setting it in file mode fails analysis. Unset by default: Bun's own root applies, the entries' first common ancestor.",
+            doc = "Directory mode: Bun's `--root`, relative to the target's package, which must be an ancestor of every entry point, analysis failing otherwise. It may stay inside the workspace through `..` segments and may be the workspace root, passed as `--root=.`; an absolute path or one leaving the workspace root fails analysis. Absolute means starting with `/` or `\\`, or with an ASCII letter and `:`, a Windows drive (`C:[name].[ext]`, `c:/x`), on every execution platform, since such a value is not portable; another `:` (`1:[name].[ext]`) is relative. Setting it in file mode fails analysis. Unset by default: Bun's own root applies, the entries' first common ancestor.",
         ),
     },
     toolchains = [_EXECUTION_TYPE],

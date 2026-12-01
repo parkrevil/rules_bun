@@ -28,6 +28,19 @@ bun_build(
     tags = ["manual"],
 )
 
+filegroup(
+    name = "no_files",
+    srcs = [],
+    tags = ["manual"],
+)
+
+# entry_points names only a label that gives no file (FR-002, US2-9; tasks.md T098).
+bun_build(
+    name = "entries_empty",
+    entry_points = [":no_files"],
+    tags = ["manual"],
+)
+
 bun_build(
     name = "web[x]",
     entry_point = "main.ts",
@@ -248,6 +261,38 @@ bun_build(
     entry_naming = "C:/x/[name].[ext]",
     entry_point = "main.ts",
     output_dir = True,
+    tags = ["manual"],
+)
+
+# A Windows drive is an ASCII letter and ":"; any other ":" stays relative (tasks.md T099).
+bun_build(
+    name = "entry_naming_digit_colon",
+    entry_naming = "1:[name].[ext]",
+    entry_point = "main.ts",
+    output_dir = True,
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "entry_naming_name_colon",
+    entry_naming = "[name]:x",
+    entry_point = "main.ts",
+    output_dir = True,
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "entry_naming_drive_letter",
+    entry_naming = "C:[name].[ext]",
+    entry_point = "main.ts",
+    output_dir = True,
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "root_drive",
+    entry_points = ["main.ts"],
+    root = "c:/x",
     tags = ["manual"],
 )
 
@@ -576,6 +621,14 @@ bun_compile(
 bun_compile(
     name = "compile_asset_naming",
     asset_naming = "[name].[ext]",
+    entry_point = "main.ts",
+    tags = ["manual"],
+)
+
+# A ":" after a digit is no Windows drive (tasks.md T099).
+bun_compile(
+    name = "compile_asset_naming_colon",
+    asset_naming = "1:[name].[ext]",
     entry_point = "main.ts",
     tags = ["manual"],
 )

@@ -501,6 +501,14 @@ Re-check after the fourth re-run of the final reviews (2026-12-02; research Part
 is removed, and `driver_test` covers the scan's not following links with a junction on Windows and
 a symlink elsewhere, recorded red first. The other principles are unchanged.
 
+Re-check after the fifth re-run of the final reviews (2026-12-02; research Part 6): II: `target`'s
+doc states Bun's default as the pinned Bun applies it (E76), not as S1 gives it for `cjs`; the
+file-mode doc gives FR-005's split between the rule's error and Bun's own; `entry_points` that give
+no file and the narrowed Windows-drive test of `_is_absolute` have `build_test` cases, and a
+produced scope directory under `node_modules/` has `data_npm_test`'s, each recorded red first. V:
+the defaults the docs state rest on E76 and S1, no rule behavior relying on them. The other
+principles are unchanged.
+
 ## Project Structure
 
 ### Documentation (this feature)

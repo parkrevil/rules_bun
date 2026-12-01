@@ -56,7 +56,8 @@ packages and fails without them; the same bundle target built in the target and 
 configuration gives two outputs that both import; a directory output in `data` of `bun_binary`,
 `bun_test` and `bun_library` works (`dir_data_test`; their analysis in `//bun/tests:copy_tree`),
 also one holding `node_modules/` in the data of a `bun_test` and a `bun_binary` with an npm
-dependency, whose launcher's stale-link check takes it for declared (`data_npm_test`; T093).
+dependency, whose launcher's stale-link check takes it for declared, and one that is a scope
+directory under `node_modules/` itself (`data_npm_test`; T093, T100).
 
 ## V3. Analysis and build failures (US1-5, US1-6, US2-9, US5-3, FR-016, edge cases)
 
@@ -94,7 +95,9 @@ beside it (`abs_outside`), for `bun_build` in `app/` and `bun_compile` in `cli/`
 `tsconfig.json` and its `extends` value for `abs_tsconfig`, whose declared `tsconfig.json` extends by
 absolute path a configuration beside the inner workspace, in `app/` and `cli/`, with the same
 strategies (FR-003; research E73); analysis fails, naming the attributes, for both or neither of
-`entry_point` and `entry_points`, in file mode for a naming template, `root` and a target name
+`entry_point` and `entry_points`, for `entry_points` whose labels give no file, for a template or
+`root` starting with an ASCII letter and `:` (`C:[name].[ext]`, `c:/x`) while `1:[name].[ext]` and
+`[name]:x` pass, in file mode for a naming template, `root` and a target name
 holding `[` (research R5), in directory mode for a `root` that is not an ancestor of every entry
 point, naming the root and the entry (FR-016; research R7), for `output_css = True` in directory
 mode, whether `output_dir`, `entry_points` or `splitting = True` gives it (research E55), and for an
