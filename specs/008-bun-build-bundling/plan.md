@@ -540,6 +540,10 @@ and Windows on x86_64 and `linux-sandbox` in local runs on Linux only, and `buil
 root `tsconfig.json` can now change `//cli:compiled`, with a red record and a recorded red. The
 other principles are unchanged.
 
+Re-check after the twelfth re-run of the final reviews (2026-12-02; research Part 6): II: the
+`define` and `public_path` docs state what the pinned Bun does (E24, E77, E81), each statement
+pinned by a canary with a red mode, C-DEFINE and C-PUBLICPATH. The other principles are unchanged.
+
 ## Project Structure
 
 ### Documentation (this feature)
@@ -587,7 +591,7 @@ bun/
     │   │                           #   write_lockfiles.ts gains the project build
     │   └── conformance/BUILD.bazel # the oracle library visible to //bun/tests/build/support
     ├── platforms/BUILD.bazel       # no_stub's comment names bun_compile too; no new platform
-    ├── canary/build/               # NEW  C-FILEMODE … C-COMPILE, C-METAFILE, C-TARGET (research Part 5)
+    ├── canary/build/               # NEW  C-FILEMODE … C-COMPILE, C-METAFILE, C-TARGET, C-DEFINE, C-PUBLICPATH (research Part 5)
     ├── integration/
     │   ├── BUILD.bazel             # build_failures_test, build_hermetic_test, build_reproducible_test
     │   ├── support/inner.ts        # Inner.run takes a per-run env

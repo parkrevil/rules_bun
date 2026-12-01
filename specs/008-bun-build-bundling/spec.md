@@ -511,8 +511,9 @@ outside this feature.
   in file mode the build fails as FR-005 states; with `target = "browser"` (Bun's default) Bun
   fails the build for a `.node` file, which a failure test pins (research E25).
 - A `define` value that is not valid JSON: Bun's behavior, which the oracle and failure tests pin;
-  the pinned Bun inlines `not json` as a string and `foo.bar` as an expression, and fails for `{`
-  (research E24).
+  the pinned Bun inlines `not json` as a string and `foo.bar` as an expression, a value that starts
+  with JSON (`1 + 2`) as only that leading value, and fails for `{` (research E24, E81; canary
+  C-DEFINE).
 - A declared inlining value containing quotes, newlines or non-ASCII characters: inlined as the
   oracle run with that value in its environment inlines it.
 - A variable declared for inlining that the sources never read: no effect on the bundle.
