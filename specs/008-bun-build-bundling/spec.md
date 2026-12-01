@@ -292,7 +292,8 @@ directory in directory mode.
    command line (for example an entry-point extension that is not JavaScript or TypeScript), an
    attribute file mode cannot honor (a naming template or `root` with `entry_point` and neither
    `output_dir` nor `splitting`), `output_css` in directory mode, a `root` that is not an ancestor
-   of every entry point (FR-016), or both or neither of `entry_point` and `entry_points`, **Then**
+   of every entry point (FR-016), both or neither of `entry_point` and `entry_points`, or
+   `entry_points` whose labels give no file, **Then**
    analysis fails with an English error naming the attribute and the value; **given** a `loader`
    value that bun.com documents as unavailable in the bundler (`dataurl`, `binary`, `base64`,
    `copy`, `empty`, `sh`), **Then** analysis fails naming `loader`, the value and the bun.com page,
@@ -557,7 +558,8 @@ outside this feature.
   VI); research R1 records its name.
 - **FR-002**: The rule MUST take its entry points as `entry_point` (one file; a label that gives
   several files fails Bazel's own analysis check, the attribute taking a single file as the bundler
-  attributes of rules_nodejs and rules_esbuild do, research R6) or `entry_points` (one or more),
+  attributes of rules_nodejs and rules_esbuild do, research R6) or `entry_points` (one or more;
+  labels that give no file fail analysis with an English error naming `entry_points`),
   exactly one of the two, as rules_nodejs's bundler takes them (`entry_points` gives
   directory mode, FR-005; JavaScript or TypeScript files by extension: `.ts`, `.tsx`, `.mts`,
   `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs`; any other extension fails analysis with an English
@@ -702,7 +704,10 @@ outside this feature.
   `[dir]` is relative to, for directory mode (FR-005). A template that would place an output outside
   the target's output directory (absolute, or holding a `..` segment) MUST fail analysis with an
   English error naming the attribute, and so MUST a root that is absolute or leaves the workspace,
-  which would put the names of the directories above the workspace root into the outputs' paths. A
+  which would put the names of the directories above the workspace root into the outputs' paths.
+  Absolute means absolute on some execution platform, so as not to be portable: starting with `/`
+  or `\`, or with an ASCII letter and `:` (a Windows drive), on every execution platform; any
+  other `:` leaves a value relative. A
   root inside the workspace that is not an ancestor of every entry point MUST fail analysis with an
   English error naming `root`, the root and the first entry point outside it: bun.com documents the
   root as "The root directory of the project", by default "the first common ancestor of all

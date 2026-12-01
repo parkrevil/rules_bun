@@ -207,6 +207,7 @@ _FAILURES = {
     "define_equals": ["define_equals", "define", "A=B"],
     "entry_naming_absolute": ["entry_naming_absolute", "entry_naming", "/x/[name].[ext]"],
     "entry_naming_drive": ["entry_naming_drive", "entry_naming", "C:/x/[name].[ext]"],
+    "entry_naming_drive_letter": ["entry_naming_drive_letter", "entry_naming", "C:[name].[ext]"],
     "entry_naming_file": ["entry_naming_file", "entry_naming", "directory mode"],
     "entry_naming_parent": ["entry_naming_parent", "entry_naming", "../[name].[ext]"],
     "env_mode_everything": ["env_mode_everything", "env_mode", "everything"],
@@ -225,12 +226,14 @@ _FAILURES = {
     "css_entry_points": ["css_entry_points", "output_css", "the directory holds the CSS bundle"],
     "css_output_dir": ["css_output_dir", "output_css", "the directory holds the CSS bundle"],
     "entries_css": ["entries_css", "entry_points", _PKG + "main.css", _EXTENSIONS],
+    "entries_empty": ["entries_empty", "entry_points", "//bun/tests/build/cases:no_files", "no file"],
     "entry_css": ["entry_css", "entry_point", _PKG + "main.css", _EXTENSIONS],
     # Bazel's own check of allow_single_file names the label of the two files (research B10, E55).
     "entry_two_files": ["//bun/tests/build/cases:two_files", "must produce a single file"],
     "file_root": ["file_root", "root", "directory mode"],
     "no_entry": ["no_entry", "entry_point", "entry_points"],
     "root_absolute": ["root_absolute", "root", "/x"],
+    "root_drive": ["root_drive", "root", "c:/x"],
     "root_below": ["root_below", "root", _PKG + "x/sub", _PKG + "x/a.ts"],
     "root_outside": ["root_outside", "root", "../../../../.."],
     "root_sibling": ["root_sibling", "root", _PKG + "y", _PKG + "x/a.ts"],
@@ -254,6 +257,10 @@ _DIRECTORY_FAILURES = {
 _REQUESTS = {
     "root_inside": ["--root=bun/tests"],
     "root_workspace": ["--root=."],
+
+    # A ":" that does not follow a lone ASCII letter is no Windows drive (tasks.md T099).
+    "entry_naming_digit_colon": ["--entry-naming=1:[name].[ext]"],
+    "entry_naming_name_colon": ["--entry-naming=[name]:x"],
 
     # `disable` selects no name, so the define key does not collide with an env name (research R8).
     "define_env_disabled": [],
@@ -305,6 +312,7 @@ _COMPILE_ARGUMENTS = {
     "compile_define": _compile_arguments("--define=A=1", "--define=B=\"b\""),
     "compile_loader": _compile_arguments("--loader=.md:text"),
     "compile_asset_naming": _compile_arguments("--asset-naming=[name].[ext]"),
+    "compile_asset_naming_colon": _compile_arguments("--asset-naming=1:[name].[ext]"),
     "compile_splitting": _compile_arguments("--splitting"),
     "compile_no_dotenv": _compile_arguments("--no-compile-autoload-dotenv"),
     "compile_no_bunfig": _compile_arguments("--no-compile-autoload-bunfig"),
