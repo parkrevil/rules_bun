@@ -150,6 +150,18 @@ bun_build(
     tags = ["manual"],
 )
 
+# The test writes abs_tsconfig/tsconfig.json, whose extends names by absolute path, known only at
+# test time, a config beside the workspace that sets jsxFactory (research G4, E71, E73).
+bun_build(
+    name = "abs_tsconfig",
+    srcs = [
+        "abs_tsconfig/main.tsx",
+        "abs_tsconfig/tsconfig.json",
+    ],
+    entry_point = "abs_tsconfig/main.tsx",
+    tags = ["manual"],
+)
+
 # A define value of 33,000 characters: on Windows, Bun's command line is over the limit of 32,767
 # and the driver fails naming it (research R13); elsewhere the test skips it.
 bun_build(

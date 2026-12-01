@@ -117,6 +117,7 @@ ignored, except in file mode (research R5):
 | Condition |
 |---|
 | An ancestor of the private directory holds `node_modules`, `package.json`, `tsconfig.json` or `jsconfig.json` (G1) |
+| Before Bun runs: a `tsconfig.json` or `jsconfig.json` in the private root, or a file such a chain extends there, has an `extends` value (a string, or each string of an array) naming a file outside the private root, as a path relative to the file's directory, with `.json` added, or as a package `Bun.resolveSync` finds; names the target, the configuration file (relative to the private root) and the value. Bun does not list an extended file among its metafile's inputs (research E71, E73, TS1, TS2) |
 | On a Windows execution platform: Bun's command line longer than 32,767 characters, Windows' limit, where Bun's own run fails too (names length and limit; research R13) |
 | Bun fails: Bun's own diagnostic, plus a line saying the private root stands for the workspace root |
 | Bun exits with status 0 but its metafile lists among its `inputs` a file outside the private root, one a declared file names by absolute path; names the target and each such file, its key resolved against the private root; a missing metafile, or one without an `inputs` object, fails too (research G4, E71; checked before the outputs) |
@@ -160,8 +161,11 @@ path, which Bun reads though it is not an input of the action, fails the build n
 metafile lists it among its inputs (tested by `build_failures_test`'s `abs_workspace` and
 `abs_outside` for `bun_build` and `cli:abs_workspace` and `cli:abs_outside` for `bun_compile`,
 each with `--spawn_strategy=local` and, on Linux where the inner Bazel has it, `linux-sandbox`;
-research G4, E71), while a file a `tsconfig.json` `extends` by an absolute path and a module whose
-every `import()` tree shaking removes are not checked, Bun listing neither (E71; S1, "splitting");
+research G4, E71); that a `tsconfig.json` or `jsconfig.json` whose `extends` names a file outside
+the private directory fails the build before Bun runs, naming it (tested by `build_failures_test`'s
+`abs_tsconfig` for `bun_build` and `cli:abs_tsconfig` for `bun_compile`, with the same strategies,
+and `driver_test`; research E73); that a module whose every `import()` tree shaking removes is not
+checked, Bun not listing it (S1, "splitting");
 that a directory a rule produced
 among the inputs, in `srcs` or in a `bun_library` dep's `data`, is copied (tested for `bun_build` by
 `oracle_test`'s `dir_input:from_srcs` and `dir_input:from_data`, and for `bun_compile` by

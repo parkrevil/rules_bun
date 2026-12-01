@@ -45,6 +45,7 @@ exports_files(
         "bun_package.bzl",
         "bun_semver.bzl",
         "bun_tree.bzl",
+        "build.bzl",
         "build_driver.js",
         "isolated_bunfig.toml",
         "launcher.js",
@@ -246,6 +247,7 @@ bzl_library(
     deps = [
         ":library",
         ":providers",
+        ":run",
         ":store_layout",
     ],
 )

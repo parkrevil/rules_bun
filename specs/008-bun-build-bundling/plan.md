@@ -471,6 +471,22 @@ has it, `linux-sandbox`, each recorded red first; the docs state what stays unch
 removes; E71, S1) and name Linux on x86_64 as where the check was tested. The other principles are
 unchanged.
 
+Re-check after the re-run final reviews (2026-12-02; research Part 6, "Re-run final review"): V:
+the driver checks, before Bun runs, the `extends` of every `tsconfig.json` and `jsconfig.json` in
+the private root, as TypeScript documents the field (a path relative to the configuration file, or a
+package by Node.js-style resolution; since 5.0 also an array; TS1, TS2), and, from E73, as the
+pinned Bun reads a string value, joined to the file's directory; it parses the files with
+`Bun.JSONC.parse` (S16), bun.com documenting that Bun reads them as JSONC (S8), and resolves a
+package with `Bun.resolveSync` (S17). The check relies on no undocumented form: it covers each
+reading and fails on any that names a file outside the private root. `//bun/private:build` now
+lists `:run`, as bazel-skylib documents a `bzl_library`'s `deps` (B32), and a
+`starlark_doc_extract` of `build.bzl` with that library as its `deps` (B31) checks it. II: the
+`extends` check has `driver_test` cases and `build_failures_test` cases (`abs_tsconfig` for
+`bun_build` and `bun_compile`, `local` and, on Linux where the inner Bazel has it,
+`linux-sandbox`), and the `bzl_library` fix `build_bzl_library_test`, each recorded red first; the
+docs now leave only a module whose every `import()` tree shaking removes unchecked. The other
+principles are unchanged.
+
 ## Project Structure
 
 ### Documentation (this feature)

@@ -70,3 +70,15 @@ bun_compile(
     entry_point = "abs_outside.ts",
     tags = ["manual"],
 )
+
+# The test writes abs_tsconfig/tsconfig.json, whose extends names by absolute path, known only at
+# test time, a config beside the workspace that sets jsxFactory (research G4, E71, E73).
+bun_compile(
+    name = "abs_tsconfig",
+    srcs = [
+        "abs_tsconfig/main.tsx",
+        "abs_tsconfig/tsconfig.json",
+    ],
+    entry_point = "abs_tsconfig/main.tsx",
+    tags = ["manual"],
+)

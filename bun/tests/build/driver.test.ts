@@ -422,9 +422,145 @@ describe("checkInputs", () => {
   }
 });
 
+describe("checkConfigs", () => {
+  /** A private root holding `files` (path relative to root -> text), and a directory beside it. */
+  function layout(files: Record<string, string>): { root: string; outside: string } {
+    const { S, root } = privateDir();
+    const outside = join(S, "outside");
+    for (const [name, text] of Object.entries(files)) write(join(root, name), text.replaceAll("<outside>", outside));
+    return { root, outside };
+  }
+
+  const extend = (value: unknown) => JSON.stringify({ extends: value });
+
+  test("fails naming the target, the config and an absolute extends outside S/root", () => {
+    const { root, outside } = layout({ "app/tsconfig.json": extend("<outside>/base.json") });
+    const text = message(() => driver.checkConfigs("//p:app", root, process.platform));
+    expect(text).toStartWith("//p:app: ");
+    expect(text).toContain("app/tsconfig.json");
+    expect(text).toContain(JSON.stringify(`${outside}/base.json`));
+  });
+
+  test("fails for a relative extends leaving S/root", () => {
+    const { root } = layout({ "app/tsconfig.json": extend("../../outside/base.json") });
+    const text = message(() => driver.checkConfigs("//p:app", root, process.platform));
+    expect(text).toContain("app/tsconfig.json");
+    expect(text).toContain('"../../outside/base.json"');
+  });
+
+  test("fails for a value Bun joins as a path though it does not start with . (research E73)", () => {
+    const { root } = layout({ "app/tsconfig.json": extend("x/../../../outside/base.json") });
+    expect(message(() => driver.checkConfigs("//p:app", root, process.platform))).toContain('"x/../../../outside/base.json"');
+  });
+
+  test("checks each value of the array form and names only the one outside", () => {
+    const { root } = layout({
+      "app/a.json": "{}",
+      "app/tsconfig.json": extend(["./a.json", "<outside>/b.json"]),
+    });
+    const text = message(() => driver.checkConfigs("//p:app", root, process.platform));
+    expect(text).toContain("/b.json");
+    expect(text).not.toContain('"./a.json"');
+  });
+
+  test("follows an extends chain inside S/root, through any file name, to the value that leaves it", () => {
+    const { root } = layout({
+      "app/tsconfig.json": extend("./base/tsconfig.base.json"),
+      "app/base/tsconfig.base.json": extend("./shared"),
+      "app/base/shared.json": extend("../../../outside/base.json"),
+    });
+    const text = message(() => driver.checkConfigs("//p:app", root, process.platform));
+    expect(text).toContain("app/base/shared.json");
+    expect(text).toContain('"../../../outside/base.json"');
+    expect(text).not.toContain("app/tsconfig.json extends");
+  });
+
+  test("follows a package specifier to the file Bun.resolveSync finds, and checks its extends", () => {
+    const { root } = layout({
+      "node_modules/pkg/package.json": '{"name": "pkg", "version": "1.0.0"}',
+      "node_modules/pkg/base.json": extend("<outside>/base.json"),
+      "app/tsconfig.json": extend("pkg/base.json"),
+    });
+    const text = message(() => driver.checkConfigs("//p:app", root, process.platform));
+    expect(text).toContain("node_modules/pkg/base.json");
+  });
+
+  test("passes a package specifier that does not resolve", () => {
+    const { root } = layout({ "app/tsconfig.json": extend("rules-bun-no-such-package/tsconfig.json") });
+    driver.checkConfigs("//p:app", root, process.platform);
+  });
+
+  test("ends on a cycle of configs inside S/root", () => {
+    const { root } = layout({
+      "app/tsconfig.json": extend("./other.json"),
+      "app/other.json": extend("./tsconfig.json"),
+    });
+    driver.checkConfigs("//p:app", root, process.platform);
+  });
+
+  test("passes configs whose chains stay inside S/root, and a config Bun's JSONC parser rejects", () => {
+    const { root } = layout({
+      "tsconfig.json": '{ "compilerOptions": { "jsx": "react" } }',
+      "app/tsconfig.json": extend("../tsconfig.json"),
+      "lib/jsconfig.json": extend("./base"),
+      "lib/base.json": "{}",
+      "bad/tsconfig.json": '{ "extends": ',
+    });
+    driver.checkConfigs("//p:app", root, process.platform);
+  });
+
+  test("reads a jsconfig.json as JSONC, with comments and trailing commas, in a package of the store", () => {
+    const { root } = layout({
+      "node_modules/.bun/q@1.0.0/node_modules/q/jsconfig.json": '{\n  // the base\n  "extends": "<outside>/base.json", /* c */\n}\n',
+    });
+    const text = message(() => driver.checkConfigs("//p:app", root, process.platform));
+    expect(text).toContain("node_modules/.bun/q@1.0.0/node_modules/q/jsconfig.json");
+  });
+
+  test("names every config and value outside S/root", () => {
+    const { root } = layout({
+      "a/tsconfig.json": extend("/etc/a.json"),
+      "b/tsconfig.json": extend("../../b.json"),
+    });
+    const text = message(() => driver.checkConfigs("//p:app", root, process.platform));
+    expect(text).toContain('a/tsconfig.json extends "/etc/a.json"');
+    expect(text).toContain('b/tsconfig.json extends "../../b.json"');
+  });
+});
+
+describe("extendsTargets", () => {
+  const DIR = "C:\\Users\\r\\Temp\\rules_bun_build-abc\\root\\app";
+  const none = () => undefined;
+
+  test("on win32 resolves a drive path, a path with \\ and a rooted path against the config's directory", () => {
+    expect(driver.extendsTargets(DIR, "D:/x/base.json", "win32", none)).toEqual(["D:\\x\\base.json"]);
+    expect(driver.extendsTargets(DIR, "..\\..\\outside\\base.json", "win32", none)).toEqual([
+      "C:\\Users\\r\\Temp\\rules_bun_build-abc\\outside\\base.json",
+    ]);
+    expect(driver.extendsTargets(DIR, "\\base.json", "win32", none)).toEqual(["C:\\base.json"]);
+  });
+
+  test("adds .json to a value without it, as TypeScript tries", () => {
+    expect(driver.extendsTargets("/r/app", "./base", "linux", none)).toEqual(["/r/app/base", "/r/app/base.json"]);
+  });
+
+  test("adds the module a package specifier resolves to, only for a value neither relative nor absolute", () => {
+    const resolveModule = () => "/r/node_modules/pkg/base.json";
+    expect(driver.extendsTargets("/r/app", "pkg/base.json", "linux", resolveModule)).toEqual([
+      "/r/app/pkg/base.json",
+      "/r/node_modules/pkg/base.json",
+    ]);
+    expect(driver.extendsTargets("/r/app", "./pkg/base.json", "linux", resolveModule)).toEqual(["/r/app/pkg/base.json"]);
+    expect(driver.extendsTargets("/r/app", "/abs/base.json", "linux", resolveModule)).toEqual(["/abs/base.json"]);
+  });
+});
+
 describe("main", () => {
-  /** A file-mode request of `//p:abs` whose entry `p/abs.ts` holds `source`, and the declared bundle's path. */
-  function request(source: string): { path: string; bundle: string } {
+  /**
+   * A file-mode request of `//p:abs` whose entry `p/abs.ts` holds `source`, declaring also `extra`
+   * (mirror path -> text), and the declared bundle's path.
+   */
+  function request(source: string, extra: Record<string, string> = {}): { path: string; bundle: string } {
     const dir = tmpDir();
     const bundle = join(dir, "out", "abs.js");
     const body = {
@@ -432,7 +568,10 @@ describe("main", () => {
       mode: "file",
       arguments: ["--outdir={outdir}", "--entry-naming=abs.[ext]", "p/abs.ts"],
       outputs: [[`${BIN}/p/abs.js`, bundle]],
-      files: [["p/abs.ts", write(join(dir, "src", "abs.ts"), source)]],
+      files: [
+        ["p/abs.ts", write(join(dir, "src", "abs.ts"), source)],
+        ...Object.entries(extra).map(([mirror, text]) => [mirror, write(join(dir, "src", mirror), text)]),
+      ],
       trees: [],
       links: [],
       config: write(join(dir, "bunfig.toml"), ""),
@@ -446,6 +585,17 @@ describe("main", () => {
     const text = message(() => driver.main(path));
     expect(text).toStartWith("//p:abs: ");
     expect(text).toContain(far);
+    expect(existsSync(bundle)).toBe(false);
+  });
+
+  test("fails before Bun runs for a declared tsconfig.json that extends a file outside, naming both", () => {
+    const base = realpathSync.native(write(join(tmpDir(), "outside", "base.json"), '{ "compilerOptions": {} }'));
+    const value = base.replaceAll("\\", "/");
+    const { path, bundle } = request("console.log(1);\n", { "p/tsconfig.json": JSON.stringify({ extends: value }) });
+    const text = message(() => driver.main(path));
+    expect(text).toStartWith("//p:abs: ");
+    expect(text).toContain(`p/tsconfig.json extends ${JSON.stringify(value)}`);
+    expect(text).not.toContain("bun build failed");
     expect(existsSync(bundle)).toBe(false);
   });
 
