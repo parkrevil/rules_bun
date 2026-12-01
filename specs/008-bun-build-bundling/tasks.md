@@ -1665,3 +1665,12 @@ Gaps in tested claims the workflow's final reviews found when run an eleventh ti
 
 - [X] T113 In `bun/private/build.bzl`, make the "**Files read by absolute path.**" docs of both rules name where their tests ran: `local` in CI on Linux on x86_64, macOS on aarch64 and Windows on x86_64 (CI runs 46725576555 and 46754856295), and `linux-sandbox` in local runs on Linux on x86_64 only; the same in the contract; docs only
 - [X] T114 Make `build_hermetic_test`'s root `tsconfig.json` able to change `//cli:compiled`: `useDefineForClassFields: false` in it and a class field in `cli/cli.ts` (research E80), with a red record of the pinned Bun's own `bun build` of `cli/cli.ts` (a bundle, keeping the compile tests' disk and time); red shown with the driver changed, uncommitted, to copy the execution root's `tsconfig.json` into the private copy, the `local` leg failing, then green
+
+---
+
+## Phase 26: Twelfth re-run final review fixes
+
+Errors in the docs the workflow's final reviews found when run a twelfth time, after T114 (research Part 6, "Twelfth re-run of the final review (2026-12-02)").
+
+- [X] T115 State in `public_path`'s doc and data-model.md what the pinned Bun prefixes: an asset's path and, with `splitting`, a chunk's, not an external import (research E81); pin it with canary C-PUBLICPATH, recorded green and then in its red mode, since no test backed the statement (constitution II)
+- [X] T116 State in `define`'s doc, spec's edge case and data-model.md how the pinned Bun reads a `--define` value: a JSON value as that value, a value that starts with one as only that leading value (`1 + 2` gives `1`), a name or a chain of names joined by `.` as that expression, other text as a string, `{` failing (research E24, E81); pin it with canary C-DEFINE, recorded green and then in its red mode

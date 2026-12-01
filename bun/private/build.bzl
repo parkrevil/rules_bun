@@ -476,7 +476,7 @@ _SHARED_OPTION_ATTRS = {
 For `bun_build` it needs directory mode; in file mode the target fails analysis. For `bun_compile` it names the assets Bun embeds in the executable, which writes no asset file; the rule makes no claim about a CSS file imported from JavaScript. An absolute template or one holding `..` fails analysis. Absolute means starting with `/` or `\\`, or with an ASCII letter and `:`, a Windows drive (`C:[name].[ext]`, `c:/x`), on every execution platform, since such a value is not portable; another `:` (`1:[name].[ext]`) is relative. Unset by default: the flag is not passed and Bun's default template applies, `[name]-[hash].[ext]` (bun.com/docs/bundler).""",
     ),
     "define": attr.string_dict(
-        doc = """Bun's `--define`, one flag per entry, sorted by key: the key is replaced by the value, which Bun parses as JSON or else as an expression.
+        doc = """Bun's `--define`, one flag per entry, sorted by key: the key is replaced by the value, as the pinned Bun reads it. A JSON value (`"x"`, `true`, `{"a": 1}`) is inlined as that value, and a value that starts with one as only that leading value (`1 + 2` gives `1`); a name or a chain of names joined by `.` (`foo.bar`) as that expression; any other text (`not json`, `foo()`) as a string. A value Bun cannot read, such as `{`, fails the build with Bun's error.
 
 A key holding `=` fails analysis. Empty by default.""",
     ),
@@ -587,7 +587,7 @@ A bundle built with `packages = "external"` needs those packages in the `deps` o
             values = ["external", "bundle", ""],
         ),
         "public_path": attr.string(
-            doc = "Bun's `--public-path`, a prefix Bun adds to the paths a bundle holds of other output files (an asset, a chunk) and of external modules. Unset by default: the flag is not passed and Bun's default applies, no prefix, so those paths stay relative (`./logo-<hash>.svg`; bun.com/docs/bundler: \"By default these imports are relative\", `publicPath` \"default is undefined\").",
+            doc = "Bun's `--public-path`, a prefix Bun adds to the paths of the output files a bundle names: an asset's and, with `splitting`, a chunk's. An external import keeps its specifier, unprefixed. Unset by default: the flag is not passed and Bun's default applies, no prefix, so those paths stay relative (`./logo-<hash>.svg`; bun.com/docs/bundler: \"By default these imports are relative\", `publicPath` \"default is undefined\").",
         ),
         "target": attr.string(
             doc = "Bun's `--target`: `browser`, `bun` or `node`; Bazel rejects any other value when it loads the `BUILD` file. Unset by default: the flag is not passed and Bun's default applies. The pinned Bun builds for `browser`, also with `format = \"cjs\"`, for which bun.com/docs/bundler gives `node`. For an entry point that starts with a Bun shebang (`#!/usr/bin/env bun`) it builds for `bun`, as bun.com gives, and does so whatever `target` is set to.",

@@ -1,0 +1,34 @@
+// Canary C-PUBLICPATH (research E77, E81, Part 5): pins what the pinned Bun prefixes with
+// `--public-path`, as bun_build's `public_path` doc states it: an asset's path and, with
+// `--splitting`, a chunk's path, while an external import keeps its specifier. No rule behavior relies
+// on it: the rule passes the value as one `--public-path`. When this fails, revisit the `public_path`
+// doc.
+
+import { describe, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { bunBuild, expectForm, red, scratch, writeFiles } from "./support";
+
+const ID = "C-PUBLICPATH";
+const RELIANCE = "the public_path doc of bun_build: what Bun prefixes (research E77, E81)";
+const PREFIX = "https://cdn.example/";
+
+const flip = red((value: boolean) => !value);
+
+describe(ID, () => {
+  test("--public-path prefixes an asset and a chunk, not an external import", () => {
+    const dir = scratch("c-publicpath");
+    writeFiles(dir, {
+      "a.ts": 'import logo from "./logo.svg";\nimport x from "ext-pkg";\nconst lazy = await import("./lazy.ts");\nconsole.log(logo, x, lazy.v);\n',
+      "lazy.ts": "export const v = 1;\n",
+      "logo.svg": "<svg/>",
+    });
+    const build = bunBuild(dir, ["a.ts", "--splitting", "--external=ext-pkg", `--public-path=${PREFIX}`, "--outdir=out"]);
+    expectForm(ID, RELIANCE, "exit code", build.exitCode, 0);
+    const bundle = readFileSync(join(dir, "out", "a.js"), "utf8");
+    expectForm(ID, RELIANCE, "the asset's path is prefixed", /"https:\/\/cdn\.example\/logo-\w+\.svg"/.test(bundle), flip(true));
+    expectForm(ID, RELIANCE, "the chunk's path is prefixed", /import\("https:\/\/cdn\.example\/lazy-\w+\.js"\)/.test(bundle), flip(true));
+    expectForm(ID, RELIANCE, "the external import is prefixed", bundle.includes(`${PREFIX}ext-pkg`), flip(false));
+    expectForm(ID, RELIANCE, "the external import keeps its specifier", bundle.includes('from "ext-pkg"'), flip(true));
+  });
+});
