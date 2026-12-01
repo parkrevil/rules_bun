@@ -220,6 +220,22 @@ bun_binary(
     entry_point = "dir_data_bin.ts",
 )
 
+# A produced directory holding node_modules/ in the data of a bun_test and a bun_binary with an
+# npm dependency (FR-008; tasks.md T093). The bun_test's deps make its launcher check for stale
+# package links.
+bun_test(
+    name = "data_npm_test",
+    srcs = ["data_npm.test.ts"],
+    data = [
+        "//bun/tests/build/fixtures/data_npm:main",
+        "//bun/tests/build/fixtures/data_npm:npm_dir",
+    ],
+    deps = [
+        "//bun/tests/build/fixtures:node_modules/bundle-esm",
+        "//bun/tests/support:spawn",
+    ],
+)
+
 bun_test(
     name = "dir_data_test",
     srcs = ["dir_data.test.ts"],
