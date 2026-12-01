@@ -1,0 +1,7 @@
+{
+  "name": "sub",
+  "version": "1.0.0",
+  "dependencies": {
+    "bundle-esm": "1.0.0"
+  }
+}

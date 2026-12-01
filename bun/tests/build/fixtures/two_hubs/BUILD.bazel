@@ -1,0 +1,35 @@
+load("@npm_two_hubs_one//:defs.bzl", "npm_link_all_packages")
+load("//bun:defs.bzl", "bun_build", "bun_compile")
+
+# Two hubs whose lockfiles, one.lock and two.lock, lie in this one package, each carrying
+# bundle-esm and its dependency bundle-dep (feature 008, tasks.md T110): the hub npm_two_hubs_one
+# links the root's packages here, npm_two_hubs_two the member sub's in sub/. A target with both in
+# deps carries one equivalent bundle-esm for both hubs, both of whose store roots are this
+# package's node_modules/.bun.
+package(default_visibility = ["//bun/tests:__subpackages__"])
+
+exports_files([
+    "one.lock",
+    "package.json",
+    "two.lock",
+])
+
+npm_link_all_packages()
+
+_DEPS = [
+    ":node_modules/bundle-esm",
+    "//bun/tests/build/fixtures/two_hubs/sub:node_modules/bundle-esm",
+]
+
+bun_build(
+    name = "bundle",
+    entry_point = "main.ts",
+    deps = _DEPS,
+)
+
+bun_compile(
+    name = "compiled",
+    entry_point = "main.ts",
+    tags = ["manual"],
+    deps = _DEPS,
+)

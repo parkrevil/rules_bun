@@ -1,0 +1,10 @@
+{
+  "name": "two-hubs",
+  "private": true,
+  "workspaces": [
+    "sub"
+  ],
+  "dependencies": {
+    "bundle-esm": "1.0.0"
+  }
+}

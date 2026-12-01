@@ -3477,3 +3477,29 @@ difference can only fail a build, never pass one.
   single-quoted escaped key, outside values in single quotes, under a bare key and in a single-quoted
   array, and `TSConfig.json` and `JSCONFIG.JSON` with an outside `extends`; the seven that the
   earlier scan let through were recorded red first, and the existing cases pass unchanged.
+
+### Tenth re-run of the final review (2026-12-02)
+
+The workflow's final reviews, run a tenth time after T109 (one Codex review, one Claude review),
+found three defects. Task IDs are those of `tasks.md`'s Phase 24.
+
+- **Codex, medium (code; T110).** Two hubs whose lockfiles lie in one Bazel package, both carrying
+  an equivalent package with a dependency, gave one store entry two lockfiles (`store_layout`,
+  R12), and `_inputs` mapped both to the same `node_modules/.bun`, so the request named each tree
+  and each of the entry's links twice; the driver failed copying the tree a second time
+  (`EACCES: permission denied, copyfile …`, the first copy being read-only) or, past that, linking
+  (`EEXIST`). Fix: `_inputs` takes each store root once; the driver lays out a link given twice
+  once and fails, naming both, for a link given two targets. Tests: the fixture
+  `//bun/tests/build/fixtures/two_hubs`, with the hubs `npm_two_hubs_one` and `npm_two_hubs_two`
+  (`one.lock` and `two.lock` in one package, the second's member `sub`), its `bundle` built by
+  `bazel test //...`; `build_test`'s `two_hubs_bundle` and `two_hubs_compile`, every `layout_test`
+  now checking that no tree or link is named twice; and `driver_test`'s two `layOut` cases, each
+  recorded red first.
+- **Claude (test; T111).** `dir_data_test` listed `multi:multi_dir` in its own `data` as well as
+  through `dir_data_lib`, so its case of an import through a `bun_library` dep's data passed without
+  that path. Fix: the direct entry is dropped; with `dir_data_lib` removed from `deps`, uncommitted,
+  the case now fails, where before its inputs, and so its cached result, were the same either way.
+- **Claude (test comment; T112).** `build_test.bzl`'s comment said that targets differing only in
+  the order of their entries have equal requests "and so the cache keys"; the test compares the
+  requests' `arguments`, and the requests differ in label and outputs. Fix: the comment says what
+  the test compares.

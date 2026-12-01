@@ -277,7 +277,8 @@ def _inputs(ctx, entries, deps):
     layout = store_layout(ctx, deps, {f: True for f in declared.values()})
     stores = {}
     for entry in layout.entries:
-        roots = [_store_root(lockfile) for lockfile in entry.lockfiles]
+        # Hubs whose lockfiles lie in one package share its store root, laid out once (T110).
+        roots = {_store_root(lockfile): True for lockfile in entry.lockfiles}.keys()
         stores[entry.path.partition("/")[0]] = roots
         trees.extend([(root + "/" + entry.path, entry.tree) for root in roots])
     links = []
