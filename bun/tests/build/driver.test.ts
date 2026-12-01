@@ -367,11 +367,11 @@ describe("checkInputs", () => {
 
   test("names every input outside S/root: under S beside root, and an absolute key", () => {
     const { S, root } = privateDir();
-    const text = message(() =>
-      driver.checkInputs("//p:app", metafile(["../tmp/x.ts", "/etc/hostname", "app/lib.ts"]), root, "linux"),
-    );
+    // The host's own platform: S/root is a real directory of this host (on Windows a drive path).
+    const outside = ["../tmp/x.ts", "/etc/hostname"];
+    const text = message(() => driver.checkInputs("//p:app", metafile([...outside, "app/lib.ts"]), root, process.platform));
     expect(text).toContain(join(S, "tmp", "x.ts"));
-    expect(text).toContain("/etc/hostname");
+    for (const key of outside) expect(text).toContain(resolve(root, key));
     expect(text).not.toContain("lib.ts");
   });
 
@@ -423,10 +423,14 @@ describe("checkInputs", () => {
 });
 
 describe("checkConfigs", () => {
-  /** A private root holding `files` (path relative to root -> text), and a directory beside it. */
+  /**
+   * A private root holding `files` (path relative to root -> text, `<outside>` standing for the
+   * directory beside it), and that directory's path with "/" separators, as a JSON string can hold
+   * it unescaped on every OS.
+   */
   function layout(files: Record<string, string>): { root: string; outside: string } {
     const { S, root } = privateDir();
-    const outside = join(S, "outside");
+    const outside = join(S, "outside").replaceAll("\\", "/");
     for (const [name, text] of Object.entries(files)) write(join(root, name), text.replaceAll("<outside>", outside));
     return { root, outside };
   }
