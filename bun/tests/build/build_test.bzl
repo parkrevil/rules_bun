@@ -251,6 +251,8 @@ _DIRECTORY_FAILURES = {
     "test_preload_directory": ["test_preload_directory", "preload", _PKG + "dir.js", "data"],
     "test_deps_directory": ["test_deps_directory", "deps", "//bun/tests/build/cases:lib_of_directory", _PKG + "dir.js", "data"],
     "build_deps_directory": ["build_deps_directory", "deps", "//bun/tests/build/cases:lib_of_directory", _PKG + "dir.js", "data"],
+    "build_entry_point_directory": ["build_entry_point_directory", "entry_point", _PKG + "dir.js", "an entry point must be a file"],
+    "build_entry_points_directory": ["build_entry_points_directory", "entry_points", _PKG + "dir.js", "an entry point must be a file"],
 }
 
 # Name -> flags the build request holds (research R7, E59).
@@ -285,6 +287,7 @@ _COMPILE_FAILURES = {
     "compile_deps_directory": ["compile_deps_directory", "deps", "//bun/tests/build/cases:lib_of_directory", _PKG + "dir.js", "data"],
     "compile_entry_css": ["entry_point", "main.css"],
     "compile_entry_two_files": ["entry_point", "one.ts", "two.ts"],
+    "compile_entry_point_directory": ["compile_entry_point_directory", "entry_point", "exactly one file", _PKG + "dir.js"],
     "compile_loader_value_dataurl": ["loader", "dataurl", "bun.com/docs/bundler/esbuild"],
     "compile_loader_value_binary": ["loader", "binary", "bun.com/docs/bundler/esbuild"],
     "compile_loader_value_base64": ["loader", "base64", "bun.com/docs/bundler/esbuild"],
