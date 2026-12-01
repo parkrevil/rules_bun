@@ -186,7 +186,9 @@ named as so resolved, with the target, and a missing `meta.json` or one without 
 output missing where Bun was to write it, named with the target (R5); in file mode, any file under
 the output directory, at any depth, beyond the declared bundle, map and CSS bundle, each named, with
 the target (R5); `S`'s absolute path inside an output, the executable included, with `/` and, on
-Windows, also with single and doubled `\` (R9). The driver then copies the declared outputs and
+Windows, also with single and doubled `\` (R9). Not checked: a module whose every `import()` tree
+shaking removes, and a macro (`with { type: "macro" }`), which Bun runs while it bundles and whose
+module and reads Bun does not list among its inputs (research S18, E74). The driver then copies the declared outputs and
 nothing else; the
 earlier checks of files written outside the outdir, of extra outputs in directory mode and
 `bun_compile` and of the compile-mode `.map` stay dropped (research R5, R10, Part 6). On a failed

@@ -487,6 +487,14 @@ lists `:run`, as bazel-skylib documents a `bzl_library`'s `deps` (B32), and a
 docs now leave only a module whose every `import()` tree shaking removes unchecked. The other
 principles are unchanged.
 
+Re-check after the third re-run of the final reviews (2026-12-02; research Part 6): II:
+`launcher.js`'s stale-link check takes a produced data directory, with the `node_modules/`
+directories in it, for declared, which `data_npm_test` checks for a `bun_test` and a `bun_binary`
+with an npm dependency, recorded red first (R11 corrected); the rules' docs, FR-003, FR-007 and
+FR-018 state that a macro is not checked, a limit with evidence (E74) and no claim of behavior. V:
+macros stay enabled, a bundler feature bun.com documents (S18); the rules pass no `--no-macros`, so
+no difference from running `bun build` by hand is added (P3). The other principles are unchanged.
+
 ## Project Structure
 
 ### Documentation (this feature)
