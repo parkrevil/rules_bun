@@ -575,8 +575,13 @@ outside this feature.
   inputs, the `extends` of every such file among the declared files and packages, and of each file
   such a chain extends among them, MUST be checked before Bun runs, a value naming a file outside
   them failing the build with an English error naming the target, the configuration file and the
-  value (research E73). One such read stays unchecked, because Bun does not list it either, and the
-  documentation MUST state it: a module whose every `import()` tree shaking removes. npm packages
+  value (research E73). Two reads stay unchecked, because Bun lists neither, and the documentation
+  MUST state them: a module whose every `import()` tree shaking removes, and a macro, a function a
+  declared source imports with `with { type: "macro" }`, which Bun runs while it bundles, its result
+  going into the outputs (research S18, E74): neither its module nor what it reads is checked, so
+  the documentation MUST say that a macro must read only declared files and must not put a value of
+  the machine that builds into the outputs. The rules do not disable macros, which bun.com documents
+  as a bundler feature (S18), so as to run `bun build` as a user would (P3). npm packages
   MUST resolve as the pinned Bun resolves them in the layout `bun_binary` and `bun_test` use
   (features 003 and 006).
 - **FR-004**: The target's outputs MUST be the files it declares, by mode (FR-005). In directory
@@ -636,7 +641,8 @@ outside this feature.
   the oracle run writes (P1), so they contain no absolute path and no path of Bazel's internal
   layout that the oracle run does not have.
 - **FR-007**: Two builds of the same target from the same inputs, in different output bases on the
-  same OS, MUST produce byte-identical outputs.
+  same OS, MUST produce byte-identical outputs; what a macro computes is the target's own code's
+  (FR-003).
 - **FR-008**: `bun_binary`, `bun_test` and `bun_library` MUST accept a directory produced by a rule
   (`ctx.actions.declare_directory`) in `data` (directly or through `deps`), copying it into the
   target's copy tree beside the other data, so a bundle target whose outputs are a directory can be
@@ -707,7 +713,8 @@ outside this feature.
   declares (name to literal value) and Bun's inlining modes (all declared variables, those with a
   prefix, none). A value MUST come only from the target: no variable of the shell or machine that
   runs Bazel MAY reach the bundle in any mode, on any OS, including the variables Bazel or the OS
-  puts in an action's environment (for example `PATH`, `SYSTEMROOT`, `TMP`). Changing a declared
+  puts in an action's environment (for example `PATH`, `SYSTEMROOT`, `TMP`), apart from what a
+  macro, the target's own code run while Bun bundles, puts there (FR-003). Changing a declared
   value that the mode (`env_mode`) selects MUST change the action's cache key; changing anything
   else in the invoking environment MUST NOT.
 - **FR-019**: Options of `bun build` other than those in FR-010 to FR-018 and FR-031 MUST NOT be

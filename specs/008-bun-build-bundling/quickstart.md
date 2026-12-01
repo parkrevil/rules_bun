@@ -43,7 +43,7 @@ same prefix (research E16, E61).
 ## V2. Consumers use the outputs (US1-3, US1-4, FR-005, FR-008)
 
 ```sh
-bazel test //bun/tests/build:consumers_test //bun/tests/build:dir_data_test
+bazel test //bun/tests/build:consumers_test //bun/tests/build:dir_data_test //bun/tests/build:data_npm_test
 bazel run //bun/tests/build/fixtures/basic:serve
 bazel run //bun/tests/build/fixtures/external:run_external
 ```
@@ -54,7 +54,9 @@ also with `--noenable_runfiles`, the file-mode `linked` target's `<name>.js.map`
 the fixture's line; a `packages = "external"` bundle runs under a `bun_binary` whose `deps` hold the
 packages and fails without them; the same bundle target built in the target and the exec
 configuration gives two outputs that both import; a directory output in `data` of `bun_binary`,
-`bun_test` and `bun_library` works (`dir_data_test`; their analysis in `//bun/tests:copy_tree`).
+`bun_test` and `bun_library` works (`dir_data_test`; their analysis in `//bun/tests:copy_tree`),
+also one holding `node_modules/` in the data of a `bun_test` and a `bun_binary` with an npm
+dependency, whose launcher's stale-link check takes it for declared (`data_npm_test`; T093).
 
 ## V3. Analysis and build failures (US1-5, US1-6, US2-9, US5-3, FR-016, edge cases)
 

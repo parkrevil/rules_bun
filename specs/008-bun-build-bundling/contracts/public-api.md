@@ -165,7 +165,10 @@ research G4, E71); that a `tsconfig.json` or `jsconfig.json` whose `extends` nam
 the private directory fails the build before Bun runs, naming it (tested by `build_failures_test`'s
 `abs_tsconfig` for `bun_build` and `cli:abs_tsconfig` for `bun_compile`, with the same strategies,
 and `driver_test`; research E73); that a module whose every `import()` tree shaking removes is not
-checked, Bun not listing it (S1, "splitting");
+checked, Bun not listing it (S1, "splitting"); that a macro (`with { type: "macro" }`) runs while
+Bun bundles and the rule checks neither its module nor what it reads, so a macro must read only
+declared files and must not put a value of the machine that builds into the outputs (research S18,
+E74; no test, a limit);
 that a directory a rule produced
 among the inputs, in `srcs` or in a `bun_library` dep's `data`, is copied (tested for `bun_build` by
 `oracle_test`'s `dir_input:from_srcs` and `dir_input:from_data`, and for `bun_compile` by
