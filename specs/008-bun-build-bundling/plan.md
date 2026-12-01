@@ -509,6 +509,12 @@ produced scope directory under `node_modules/` has `data_npm_test`'s, each recor
 the defaults the docs state rest on E76 and S1, no rule behavior relying on them, and canary
 C-TARGET pins them with a red mode (T101). The other principles are unchanged.
 
+Re-check after the sixth and seventh re-runs of the final reviews (2026-12-02; research Part 6):
+II: a produced directory as `bun_build`'s and `bun_compile`'s entry point (T102), the template and
+root checks of FR-016 (T105), coverage of a file of a produced directory (T104) and the driver's
+labelled layout failures (T106) have tests, each recorded red first; `public_path`'s doc states
+Bun's default (T103, E77). The other principles are unchanged.
+
 ## Project Structure
 
 ### Documentation (this feature)

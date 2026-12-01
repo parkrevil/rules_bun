@@ -404,6 +404,10 @@ def _bun_run_impl(ctx, mode):
         config["links"] = packages.links
     if data_directories:
         config["data_directories"] = sorted(data_directories.keys())
+
+        # Each directory's place in the copy tree and its original's path, to which coverage maps
+        # the records of the files under the copy (feature 008 FR-008; tasks.md T104).
+        config["data_directory_originals"] = [[path, originals[path].path] for path in sorted(data_directories.keys())]
     main_copies = [_rlocation_path(copies[_rlocation_path(f)]) for f in main_files]
     if mode == "bin":
         # The entry point is a file of the package's store entry.
@@ -554,9 +558,10 @@ Bazel's test protocol: `--test_filter` becomes `--test-name-pattern` (a test nam
 with its `describe` labels), and a filter that matches no test fails; `--test_filter` on a target
 with `shard_count` greater than 1 fails with an English error; a shard that gets no file passes;
 `XML_OUTPUT_FILE` receives Bun's JUnit report. Under `bazel coverage` the report is written to
-`COVERAGE_DIR` as `bunlcov_<uuid>.dat`, each record naming the source file of a declared file.
-Every file Bun reports must match exactly one declared file (its path read relative to the
-working directory or as an absolute path); otherwise, for example after the test calls
+`COVERAGE_DIR` as `bunlcov_<uuid>.dat`, each record naming the source file of a declared file,
+or, for a file under a directory a rule produced in `data`, that file's path under the produced
+directory's. Every file Bun reports must match exactly one declared file (its path read relative to
+the working directory or as an absolute path); otherwise, for example after the test calls
 `process.chdir`, the test fails with an English error naming the reported path and no coverage
 file is written. Snapshot tests (`toMatchSnapshot`) are not supported.
 

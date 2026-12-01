@@ -315,6 +315,54 @@ bun_build(
     tags = ["manual"],
 )
 
+# The template checks of FR-016 for each template and for a "\\" (tasks.md T105).
+bun_build(
+    name = "chunk_naming_absolute",
+    chunk_naming = "/x/[name].[ext]",
+    entry_point = "main.ts",
+    output_dir = True,
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "chunk_naming_parent",
+    chunk_naming = "../[name].[ext]",
+    entry_point = "main.ts",
+    output_dir = True,
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "asset_naming_absolute",
+    asset_naming = "/x/[name].[ext]",
+    entry_point = "main.ts",
+    output_dir = True,
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "entry_naming_backslash",
+    entry_naming = "\\x\\[name].[ext]",
+    entry_point = "main.ts",
+    output_dir = True,
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "entry_naming_parent_backslash",
+    entry_naming = "..\\[name].[ext]",
+    entry_point = "main.ts",
+    output_dir = True,
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "root_backslash",
+    entry_points = ["main.ts"],
+    root = "\\x",
+    tags = ["manual"],
+)
+
 bun_build(
     name = "entry_naming_parent",
     entry_naming = "../[name].[ext]",

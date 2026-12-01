@@ -168,7 +168,9 @@ S/                                   mkdtemp under the action's temporary direct
 ```
 
 Checks, in order, each failing the build with an English message naming what it found: an ancestor
-of `S` holding `node_modules`, `package.json`, `tsconfig.json` or `jsconfig.json` (R4); once
+of `S` holding `node_modules`, `package.json`, `tsconfig.json` or `jsconfig.json` (R4); while
+`S/root` is laid out, a declared file that is a checked-in source directory, named by its mirror
+path, any other failure of the layout starting with the target's label too (T106); once
 `S/root` is laid out, before Bun runs, every `extends` value (a string, or each string of an
 array, research TS1, TS2) of a `tsconfig.json` or `jsconfig.json` under `S/root`, at any depth and
 not through links, and of each file such a chain extends under `S/root`, each followed once and

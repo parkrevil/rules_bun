@@ -1619,3 +1619,13 @@ Defects the workflow's final reviews found when run a sixth time, after T101 (re
 
 - [X] T102 Cover the rejection of a directory a rule produced as `bun_build`'s `entry_point` and `entry_points` and `bun_compile`'s `entry_point` (FR-008; constitution II) with `build_test`'s `build_entry_point_directory`, `build_entry_points_directory` and `compile_entry_point_directory` (the produced directory `dir.js`), each expecting the English error naming the target, the attribute and the directory; red against `bun/private/build.bzl` with both `is_directory` branches removed, uncommitted, then green; name the case in `bun_build`'s doc and the contract
 - [X] T103 State `public_path`'s default in its doc (FR-051): Bun's default, no prefix, the paths of assets, chunks and external modules staying relative, checked against bun.com and the pinned Bun (research E77); docs only
+
+---
+
+## Phase 21: Seventh re-run final review fixes
+
+Defects the workflow's final reviews found when run a seventh time, after T103 (research Part 6, "Seventh re-run of the final review (2026-12-02)").
+
+- [X] T104 Map a coverage record of a file under the copy of a directory a rule produced in a `bun_test`'s data to that file's path under the produced directory's `File.path` (Codex finding, medium): `bun/private/run.bzl` writes `data_directory_originals` into the launch configuration and `bun/private/launcher.js`'s `rewriteCoverage` resolves records beneath those directories, at the copy-tree root; test-first with `//bun/tests/build:dir_data_coverage_test`, which runs the manual `dir_data_coverage_target_test` with `COVERAGE_DIR`, as `coverage_spawn_test` does; update `bun_test`'s doc, research R11 and quickstart V2
+- [X] T105 Add `build_test` cases for FR-016's documented template and root checks without one: `chunk_naming_absolute`, `chunk_naming_parent`, `asset_naming_absolute` (`bun_build`), `entry_naming_backslash`, `entry_naming_parent_backslash` and `root_backslash`, each expecting the check's own message, as `root_absolute` and `root_drive` now do; red against `_check_template` and `_root_argument`'s absolute test bypassed, uncommitted, then green
+- [X] T106 In `bun/private/build_driver.js`, fail for a checked-in source directory among the request's files naming it and `glob(["<dir>/**"])`, and start any failure of laying out the private copy with the target's label, keeping its message (the driver's statement that every diagnostic starts with the label); test-first with `driver_test`'s two `main` cases; update the rules' docs, the contract and data-model.md

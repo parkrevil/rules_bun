@@ -1071,6 +1071,10 @@ from the store directories: the load guard admits the files under each as it adm
 and the stale-link check takes each, with every `node_modules` directory under it, for declared
 (corrected on 2026-12-02, T093: it had walked into them and rejected their `node_modules` entries as
 stale links, where this text said it did not see them; Part 6, "Third re-run of the final review").
+Under `bazel coverage` the launcher maps a record of a file under such a copy to the file's path
+under the produced directory's `File.path`, as it maps a declared copy to its original's, from the
+launch configuration's `data_directory_originals` (added on 2026-12-02, T104: such a record had
+failed the test with `names no declared file`).
 
 ### R12. Shared layout code
 
@@ -3398,3 +3402,33 @@ review found two defects. Task IDs are those of `tasks.md`'s Phase 20.
 - **Claude, nit (docs; T103).** `public_path`'s doc said only "Unset by default." Fix: it states
   Bun's default, no prefix, the paths staying relative, as bun.com documents and the pinned Bun
   does (E77); docs only.
+
+### Seventh re-run of the final review (2026-12-02)
+
+The workflow's final reviews, run a seventh time after T103 (one Codex review, one Claude review),
+found three defects. Task IDs are those of `tasks.md`'s Phase 21.
+
+- **Codex, medium (code; T104).** A `bun_test` that imports a file of a directory a rule produced
+  in its data failed under `bazel coverage`: the launch configuration lists such directories in
+  `data_directories` apart from `copies`, and `rewriteCoverage` mapped records through `copies`
+  only, so Bun's record `SF:_main/bun/tests/build/fixtures/multi/multi_dir/x/main.js` named no
+  declared file. Fix: `run.bzl` writes `data_directory_originals`, each directory's place in the
+  copy tree and its original's `File.path`, and the launcher maps a record under the copy to the
+  file's path under that original (`bazel-out/<configuration>/bin/…/multi_dir/x/main.js`), the
+  copy taken at the copy-tree root, as `declaredSet` takes it (the runfiles tree expands a tree
+  artifact into a directory of its own, so the real path of the copy's runfile is not the copy's).
+  Test: `//bun/tests/build:dir_data_coverage_test`, which runs the manual
+  `dir_data_coverage_target_test` with `COVERAGE_DIR`, as `coverage_spawn_test` does, recorded red
+  first; `bazel coverage` of that target passes.
+- **Claude (test; T105).** The template and root checks of FR-016 had no case for `chunk_naming`
+  absolute or with `..`, `bun_build`'s `asset_naming` absolute, a value starting with `\` and a
+  `..\` segment. Fix: `build_test` cases for each, expecting the check's own message, which
+  `root_absolute` and `root_drive` now expect too, since the ancestor check's message also named
+  the value; their red is against `_check_template` and `_root_argument`'s absolute test bypassed,
+  uncommitted.
+- **Claude (code; T106).** A failure while the driver lays out the private copy did not start with
+  the target's label, against the driver's own statement, and a checked-in source directory among
+  the files, which the rules do not support and Bazel passes as a file (B17), ended in the pinned
+  Bun's `ENOTSUP: operation not supported on socket, copyfile …` on Linux. Fix: `layOut` fails for
+  such a directory naming it and `glob(["<dir>/**"])`, and `main` starts any layout failure with
+  the label; `driver_test` cases, recorded red first.

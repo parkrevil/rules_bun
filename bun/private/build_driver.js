@@ -83,9 +83,20 @@ function directoryLink(link, target, platform) {
   else symlinkSync(relative(dirname(link), target), link, "dir");
 }
 
-/** Lays out the request's files, produced directories, npm store entries and links under `root`. */
+/**
+ * Lays out the request's files, produced directories, npm store entries and links under `root`.
+ * Fails naming a checked-in source directory among the files, which the rules do not support and
+ * Bazel passes as a file (feature 008 FR-008; research B17).
+ */
 export function layOut(request, root, platform) {
-  for (const [mirror, path] of request.files) copyFile(path, join(root, mirror));
+  for (const [mirror, path] of request.files) {
+    if (statSync(path).isDirectory()) {
+      throw new Error(
+        `${mirror} is a checked-in source directory, which the rule does not support; pass its files with glob(["<dir>/**"])`,
+      );
+    }
+    copyFile(path, join(root, mirror));
+  }
   for (const [mirror, path] of request.trees) copyTree(path, join(root, mirror));
   for (const [link, target] of request.links) directoryLink(join(root, link), join(root, target), platform);
 }
@@ -514,7 +525,11 @@ export function main(requestPath, platform = process.platform) {
     }
     for (const dir of ["tmp", "cache", "root"]) mkdirSync(join(S, dir));
     const root = join(S, "root");
-    layOut(request, root, platform);
+    try {
+      layOut(request, root, platform);
+    } catch (error) {
+      throw new Error(`${request.label}: ${error.message}`);
+    }
     checkConfigs(request.label, root, platform);
     const output = runBun(request, S, platform);
     if (request.mode === "compile") {

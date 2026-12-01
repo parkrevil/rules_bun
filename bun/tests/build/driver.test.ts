@@ -585,9 +585,13 @@ describe("extendsTargets", () => {
 describe("main", () => {
   /**
    * A file-mode request of `//p:abs` whose entry `p/abs.ts` holds `source`, declaring also `extra`
-   * (mirror path -> text), and the declared bundle's path.
+   * (mirror path -> text) and `raw` (mirror path -> path as given), and the declared bundle's path.
    */
-  function request(source: string, extra: Record<string, string> = {}): { path: string; bundle: string } {
+  function request(
+    source: string,
+    extra: Record<string, string> = {},
+    raw: [string, string][] = [],
+  ): { path: string; bundle: string } {
     const dir = tmpDir();
     const bundle = join(dir, "out", "abs.js");
     const body = {
@@ -598,6 +602,7 @@ describe("main", () => {
       files: [
         ["p/abs.ts", write(join(dir, "src", "abs.ts"), source)],
         ...Object.entries(extra).map(([mirror, text]) => [mirror, write(join(dir, "src", mirror), text)]),
+        ...raw,
       ],
       trees: [],
       links: [],
@@ -624,6 +629,29 @@ describe("main", () => {
     expect(text).toContain(`p/tsconfig.json extends ${JSON.stringify(value)}`);
     expect(text).not.toContain("bun build failed");
     expect(existsSync(bundle)).toBe(false);
+  });
+
+  // The layout's failures start with the target's label, as every diagnostic of the driver does
+  // (tasks.md T106).
+  test("fails, naming the target and the directory, for a checked-in source directory among the files", () => {
+    const directory = join(tmpDir(), "assets");
+    write(join(directory, "a.txt"), "a");
+    const { path, bundle } = request("console.log(1);\n", {}, [["p/assets", directory]]);
+    const text = message(() => driver.main(path));
+    expect(text).toStartWith("//p:abs: ");
+    expect(text).toContain("p/assets");
+    expect(text).toContain("checked-in source directory");
+    expect(text).toContain('glob(["<dir>/**"])');
+    expect(existsSync(bundle)).toBe(false);
+  });
+
+  test("starts any other layout failure with the target's label, keeping its message", () => {
+    const missing = join(tmpDir(), "missing.ts");
+    const { path } = request("console.log(1);\n", {}, [["p/missing.ts", missing]]);
+    const text = message(() => driver.main(path));
+    expect(text).toStartWith("//p:abs: ");
+    expect(text).toContain("ENOENT");
+    expect(text).toContain("missing.ts");
   });
 
   test("builds an entry whose imports stay inside the private directory", () => {
