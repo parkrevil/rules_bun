@@ -506,8 +506,8 @@ doc states Bun's default as the pinned Bun applies it (E76), not as S1 gives it 
 file-mode doc gives FR-005's split between the rule's error and Bun's own; `entry_points` that give
 no file and the narrowed Windows-drive test of `_is_absolute` have `build_test` cases, and a
 produced scope directory under `node_modules/` has `data_npm_test`'s, each recorded red first. V:
-the defaults the docs state rest on E76 and S1, no rule behavior relying on them. The other
-principles are unchanged.
+the defaults the docs state rest on E76 and S1, no rule behavior relying on them, and canary
+C-TARGET pins them with a red mode (T101). The other principles are unchanged.
 
 ## Project Structure
 
@@ -556,7 +556,7 @@ bun/
     │   │                           #   write_lockfiles.ts gains the project build
     │   └── conformance/BUILD.bazel # the oracle library visible to //bun/tests/build/support
     ├── platforms/BUILD.bazel       # no_stub's comment names bun_compile too; no new platform
-    ├── canary/build/               # NEW  C-FILEMODE … C-COMPILE, C-METAFILE (research Part 5)
+    ├── canary/build/               # NEW  C-FILEMODE … C-COMPILE, C-METAFILE, C-TARGET (research Part 5)
     ├── integration/
     │   ├── BUILD.bazel             # build_failures_test, build_hermetic_test, build_reproducible_test
     │   ├── support/inner.ts        # Inner.run takes a per-run env
