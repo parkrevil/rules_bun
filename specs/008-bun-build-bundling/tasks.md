@@ -1610,3 +1610,12 @@ Defects the workflow's final reviews found when run a fifth time, after T095 (re
 - [X] T099 In `bun/private/build.bzl`, take a value for a Windows drive only when its first character is an ASCII letter and its second `:`, still on every execution platform, and say so in the docs of the naming templates and `root` (FR-016), test-first with `build_test`'s `entry_naming_digit_colon` and `compile_asset_naming_colon` (passing) beside `entry_naming_name_colon`, `entry_naming_drive_letter` and `root_drive`; update spec FR-016, the contract, data-model.md, quickstart.md and research R7
 - [X] T100 In `bun/private/launcher.js`, skip a declared entry of a `node_modules/` directory before expanding a scope, so that a produced data directory that is itself a scope directory (`node_modules/@scope`) is not taken for a stale link, while a stale link is still rejected (Codex finding, medium), test-first with `data_npm_test` and the fixture `//bun/tests/build/fixtures/data_npm:node_modules/@scope`
 - [X] T101 Add canary C-TARGET (`bun/tests/canary/build/c_target.test.ts`) pinning research E76's two observations, which `target`'s doc states since T096: `--format=cjs` with `--target` unset bundles as `--target=browser`, not `--target=node`, and an entry with a Bun shebang bundles for `bun` with `--target` unset, `browser` or `node`; a red mode naming the `target` doc, recorded green and then red as the canaries are; a row in research Part 5 (the lead's decision: no approval needed, no rule behavior relying on it; constitution II)
+
+---
+
+## Phase 20: Sixth re-run final review fixes
+
+Defects the workflow's final reviews found when run a sixth time, after T101 (research Part 6, "Sixth re-run of the final review (2026-12-02)").
+
+- [X] T102 Cover the rejection of a directory a rule produced as `bun_build`'s `entry_point` and `entry_points` and `bun_compile`'s `entry_point` (FR-008; constitution II) with `build_test`'s `build_entry_point_directory`, `build_entry_points_directory` and `compile_entry_point_directory` (the produced directory `dir.js`), each expecting the English error naming the target, the attribute and the directory; red against `bun/private/build.bzl` with both `is_directory` branches removed, uncommitted, then green; name the case in `bun_build`'s doc and the contract
+- [X] T103 State `public_path`'s default in its doc (FR-051): Bun's default, no prefix, the paths of assets, chunks and external modules staying relative, checked against bun.com and the pinned Bun (research E77); docs only

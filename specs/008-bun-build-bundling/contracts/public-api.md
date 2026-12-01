@@ -91,7 +91,7 @@ Analysis (`fail`), each naming the target, the attribute and the value:
 
 | Condition | Rule |
 |---|---|
-| Entry point extension not one of the eight | both |
+| Entry point extension not one of the eight, or an entry point that is a directory a rule produced (FR-008; `build_test`'s `build_entry_point_directory`, `build_entry_points_directory` and `compile_entry_point_directory`) | both |
 | `entry_point` not exactly one file (for example a `filegroup` of two): for `bun_compile` the rule's error, as `bun_binary`'s; for `bun_build`, whose `entry_point` is `allow_single_file = True` as in rules_nodejs's and rules_esbuild's bundlers, Bazel's own (`'<label>' must produce a single file`; research R6, B10, E55) | both |
 | Both `entry_point` and `entry_points` set, or neither (names both attributes, as rules_nodejs's bundler fails, research P1) | `bun_build` |
 | `entry_points` whose labels give no file, such as an empty `filegroup` (names `entry_points` and the labels; Bun would fail with "Missing entrypoints" instead, research Part 6, fifth re-run) | `bun_build` |

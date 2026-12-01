@@ -186,6 +186,25 @@ bun_binary(
     tags = ["manual"],
 )
 
+# The same directory as the entry point of bun_build and bun_compile (FR-008; tasks.md T102).
+bun_build(
+    name = "build_entry_point_directory",
+    entry_point = ":dir.js",
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "build_entry_points_directory",
+    entry_points = [":dir.js"],
+    tags = ["manual"],
+)
+
+bun_compile(
+    name = "compile_entry_point_directory",
+    entry_point = ":dir.js",
+    tags = ["manual"],
+)
+
 bun_binary(
     name = "binary_srcs_directory",
     srcs = [":dir.js"],
