@@ -3262,3 +3262,25 @@ three defects. Task IDs are those of `tasks.md`'s Phase 15.
 - **Claude (spec; T091).** `spec.md`'s status still read "Planned (the plan gate approved the plan
   on 2026-11-29)". The specs of features 001 to 007, each finished, keep the template's `Draft`
   (`.specify/templates/spec-template.md`), so it now reads `Draft`.
+
+### CI run 46674187728 (2026-12-02)
+
+The CI run of `be58e0c` (T088), the first since T085. Task IDs are those of `tasks.md`'s Phase 16.
+
+- **driver_test on Windows (test; T092).** The four Windows jobs of the root module failed only
+  `driver_test`'s case "checkInputs > names every input outside S/root: under S beside root, and
+  an absolute key": it laid out `S/root` in the host's temporary directory (`D:\…` on Windows) but
+  passed the platform `linux`, so `path.posix` resolved the Windows root as a relative path. The
+  driver is not at fault. Fix: the case passes `process.platform` and expects each key resolved
+  against the root; the `win32` case, on a Windows root written as text, stays. Reading T089's
+  `checkConfigs` cases for the same fault found another: their layout wrote the directory beside
+  the root into JSON unescaped, which on Windows is no JSON (`Bun.JSONC.parse` throws `JSONC Parse
+  error: Syntax Error` on `{"extends":"D:\_bazel\…\outside/base.json"}` with the pinned Bun), so the
+  driver would skip the file and four cases would fail; the layout now writes that path with `/`.
+- **Confirmations.** Every other job passed: `test` on `ubuntu-latest` and `macos-latest`,
+  `network-denied` on both, `manifest-only`, `coverage`, `windows-disk-cache`, `prek` and every
+  `e2e/smoke` job. The Windows root jobs ran every other test of the module, so C-METAFILE and
+  `build_failures_test`'s T088 cases (`local`) passed on Windows on x86_64 as on macOS: the pinned
+  Bun writes the metafile's `inputs` keys with `/` separators and `..` segments there too. The logs
+  hold no case lines (`--test_output=errors`), so whether `network-denied`'s Linux leg ran the
+  `linux-sandbox` cases or skipped them is not shown. T089 to T091 came after this run.
