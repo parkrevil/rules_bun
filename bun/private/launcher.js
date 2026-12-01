@@ -235,6 +235,8 @@ function staleLink(config, rlocation, paths) {
   const checkNodeModules = (rel) => {
     for (const entry of readdirSync(join(root, rel), { withFileTypes: true })) {
       const path = rel + sep + entry.name;
+      // A declared scope directory, the copy of a data directory, is declared with all it holds.
+      if (declared.has(path)) continue;
       if (entry.name.startsWith("@") && entry.isDirectory()) {
         for (const name of readdirSync(join(root, path))) checkEntry(path + sep + name);
       } else {

@@ -228,6 +228,7 @@ bun_test(
     srcs = ["data_npm.test.ts"],
     data = [
         "//bun/tests/build/fixtures/data_npm:main",
+        "//bun/tests/build/fixtures/data_npm:node_modules/@scope",
         "//bun/tests/build/fixtures/data_npm:npm_dir",
     ],
     deps = [

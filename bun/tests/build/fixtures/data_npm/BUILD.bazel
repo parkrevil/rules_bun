@@ -11,9 +11,20 @@ bun_build(
     entry_points = ["entry.ts"],
 )
 
+# A produced directory that is itself a scope directory under node_modules/ (tasks.md T100): its
+# output directory is node_modules/@scope, holding embedded/entry.js.
+bun_build(
+    name = "node_modules/@scope",
+    entry_naming = "embedded/[name].[ext]",
+    entry_points = ["entry.ts"],
+)
+
 bun_binary(
     name = "main",
-    data = [":npm_dir"],
+    data = [
+        ":node_modules/@scope",
+        ":npm_dir",
+    ],
     entry_point = "main.ts",
     deps = ["//bun/tests/build/fixtures:node_modules/bundle-esm"],
 )
