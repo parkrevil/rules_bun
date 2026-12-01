@@ -94,6 +94,10 @@ function bunBuild(cwd: string, args: string[], env: Record<string, string> = {})
 // Red records (FR-043): where Bun reads each undeclared file, it changes the bundle.
 const RED: [string, (dir: string) => void, string, string[]][] = [
   ["the root tsconfig.json", (dir) => rmSync(join(dir, "tsconfig.json")), ".", ["app/main.tsx"]],
+  // The entry //cli:compiled embeds: its class field changes with the root tsconfig.json's
+  // useDefineForClassFields. A bundle, not an executable, keeps the compile tests' disk and time as
+  // they are; the executable embeds this bundle (tasks.md T114).
+  ["the root tsconfig.json, for cli/cli.ts", (dir) => rmSync(join(dir, "tsconfig.json")), ".", ["cli/cli.ts"]],
   [
     'the root package.json\'s "type" and "sideEffects"',
     (dir) => writeFileSync(join(dir, "package.json"), plainManifest(readFileSync(join(dir, "package.json"), "utf8"))),

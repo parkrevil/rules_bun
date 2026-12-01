@@ -162,7 +162,7 @@ bun.com documents that Bun's isolated install lets such an import resolve (`inst
 path, which Bun reads though it is not an input of the action, fails the build naming it, as Bun's
 metafile lists it among its inputs (tested by `build_failures_test`'s `abs_workspace` and
 `abs_outside` for `bun_build` and `cli:abs_workspace` and `cli:abs_outside` for `bun_compile`,
-each with `--spawn_strategy=local` and, on Linux where the inner Bazel has it, `linux-sandbox`;
+each with `--spawn_strategy=local`, which ran in CI on Linux on x86_64, macOS on aarch64 and Windows on x86_64, and, on Linux where the inner Bazel has it, `linux-sandbox`, which ran in local runs on Linux on x86_64 only;
 research G4, E71); that a `tsconfig.json` or `jsconfig.json` whose `extends` names a file outside
 the private directory fails the build before Bun runs, naming it (tested by `build_failures_test`'s
 `abs_tsconfig` for `bun_build` and `cli:abs_tsconfig` for `bun_compile`, with the same strategies,
