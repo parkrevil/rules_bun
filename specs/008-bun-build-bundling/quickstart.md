@@ -167,8 +167,9 @@ bazel test //bun/tests/canary/build:all --test_env=RULES_BUN_CANARY_RED=1
 ```
 
 Expected: all pass; then all fail, each message naming the rule behavior it guards (research Part
-5), C-FILEMODE naming D2 (1), file mode's `<name>.[ext]` and `output_css`, and C-METAFILE naming G4,
-the driver's check that Bun read no file outside its private directory.
+5), C-FILEMODE naming D2 (1), file mode's `<name>.[ext]` and `output_css`, C-METAFILE naming G4,
+the driver's check that Bun read no file outside its private directory, and C-TARGET naming the
+`target` doc of `bun_build`.
 
 ## V6. Hermeticity (US3; FR-020, FR-021, FR-018; SC-005)
 
