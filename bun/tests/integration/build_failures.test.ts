@@ -424,3 +424,24 @@ for (const [rule, pkg, run, pkgLabel] of [
     );
   }
 }
+
+// A declared tsconfig.json with two top-level "extends" keys, the first naming by absolute path the
+// config beside the inner workspace: the pinned Bun applies the first, a JSON parser the last, so
+// the driver fails the build before Bun runs, naming the target and the config (research E78;
+// tasks.md T107). The test writes the config, since the absolute path exists only at test time.
+
+writeFileSync(
+  join(inner.dir, "app", "dup_tsconfig", "tsconfig.json"),
+  `{"extends": ${JSON.stringify(OUTSIDE_BASE.replaceAll("\\", "/"))}, "extends": "./local.json"}\n`,
+);
+
+test(
+  'bun_build dup_tsconfig, local strategy: a declared tsconfig.json with two "extends" keys fails the build, named',
+  async () => {
+    const output = await build("dup_tsconfig", ["--spawn_strategy=local"]);
+    expect(output).toMatch(new RegExp(`${label("dup_tsconfig")}: `));
+    expect(output).toContain('app/dup_tsconfig/tsconfig.json holds 2 top-level "extends" keys');
+    expect(output).not.toContain(DRIVER_LINE);
+  },
+  INNER_TIMEOUT,
+);

@@ -323,6 +323,66 @@ export function extendsTargets(dir, value, platform, resolve = resolveModule) {
 }
 
 /**
+ * The keys of the top-level object of the JSONC text `text`, decoded, in order (research E78): a
+ * scan of its tokens that skips line and block comments, decodes each string's escapes and counts
+ * nesting, so that a key of a nested object, a comment or a string value holding a key's name does not
+ * count. Empty when the text does not start with an object.
+ */
+export function topLevelKeys(text) {
+  const keys = [];
+  const escapes = { b: "\b", f: "\f", n: "\n", r: "\r", t: "\t" };
+  let depth = 0;
+  let started = false;
+  let expectKey = false;
+  for (let i = 0; i < text.length; ) {
+    const c = text[i];
+    if (c === "/" && text[i + 1] === "/") {
+      const end = text.indexOf("\n", i);
+      i = end === -1 ? text.length : end + 1;
+    } else if (c === "/" && text[i + 1] === "*") {
+      const end = text.indexOf("*/", i + 2);
+      i = end === -1 ? text.length : end + 2;
+    } else if (c === '"') {
+      if (!started) return keys;
+      let decoded = "";
+      let j = i + 1;
+      while (j < text.length && text[j] !== '"') {
+        if (text[j] !== "\\") {
+          decoded += text[j];
+          j += 1;
+        } else if (text[j + 1] === "u") {
+          decoded += String.fromCharCode(Number.parseInt(text.slice(j + 2, j + 6), 16));
+          j += 6;
+        } else {
+          decoded += escapes[text[j + 1]] ?? text[j + 1];
+          j += 2;
+        }
+      }
+      if (depth === 1 && expectKey) {
+        keys.push(decoded);
+        expectKey = false;
+      }
+      i = j + 1;
+    } else {
+      if (c === "{" || c === "[") {
+        if (!started && c !== "{") return keys;
+        started = true;
+        depth += 1;
+        if (depth === 1) expectKey = true;
+      } else if (c === "}" || c === "]") {
+        depth -= 1;
+      } else if (c === "," && depth === 1) {
+        expectKey = true;
+      } else if (!started && !/\s/.test(c) && c.charCodeAt(0) !== 0xfeff) {
+        return keys;
+      }
+      i += 1;
+    }
+  }
+  return keys;
+}
+
+/**
  * Before Bun runs, fails naming the target and, for each, the configuration file (relative to
  * `root`) and its `extends` value, when a value of the `extends` of a tsconfig.json or jsconfig.json
  * under `root`, or of a file such a chain extends inside `root`, names a file outside `root`,
@@ -330,30 +390,36 @@ export function extendsTargets(dir, value, platform, resolve = resolveModule) {
  * inputs (research E71, E73). `extends` is a string or, since TypeScript 5.0, an array of strings
  * (research TS1, TS2); each file is parsed with `Bun.JSONC.parse`, as Bun reads these files as JSONC
  * (research S8, S16), and one it cannot parse is left to Bun. A chain is followed through files
- * inside `root`, each once.
+ * inside `root`, each once. A file with more than one top-level `extends` key fails as well, before
+ * the files outside are named: the pinned Bun applies the first and `Bun.JSONC.parse` keeps the
+ * last, so which file it extends is ambiguous (research E78).
  */
 export function checkConfigs(label, root, platform, resolve = resolveModule) {
   const path = pathOf(platform);
   const pending = configFiles(root);
   const seen = new Set();
   const outside = [];
+  const ambiguous = [];
   while (pending.length > 0) {
     const config = pending.shift();
     if (seen.has(config)) continue;
     seen.add(config);
+    const name = path.relative(root, config).split(path.sep).join("/");
+    const text = readFileSync(config, "utf8");
     let parsed;
     try {
-      parsed = Bun.JSONC.parse(readFileSync(config, "utf8"));
+      parsed = Bun.JSONC.parse(text);
     } catch {
       continue;
     }
+    const count = topLevelKeys(text).filter((key) => key === "extends").length;
+    if (count > 1) ambiguous.push(`${name} holds ${count} top-level "extends" keys`);
     const value = parsed !== null && typeof parsed === "object" ? parsed.extends : undefined;
     const values = typeof value === "string" ? [value] : Array.isArray(value) ? value.filter((v) => typeof v === "string") : [];
     for (const v of values) {
       const targets = extendsTargets(path.dirname(config), v, platform, resolve);
       const escaped = targets.find((target) => outsideRoot(path, root, target));
       if (escaped !== undefined) {
-        const name = path.relative(root, config).split(path.sep).join("/");
         outside.push(`${name} extends ${JSON.stringify(v)}, which names ${escaped}`);
         continue;
       }
@@ -361,6 +427,12 @@ export function checkConfigs(label, root, platform, resolve = resolveModule) {
         if (existsSync(target) && statSync(target).isFile()) pending.push(target);
       }
     }
+  }
+  if (ambiguous.length > 0) {
+    throw new Error(
+      `${label}: ${ambiguous.join("; ")}; the pinned Bun applies the first and a JSON parser the last, ` +
+        'so which file a configuration file extends is ambiguous; keep one "extends"',
+    );
   }
   if (outside.length === 0) return;
   throw new Error(

@@ -177,7 +177,9 @@ not through links, and of each file such a chain extends under `S/root`, each fo
 parsed with `Bun.JSONC.parse` (one it cannot parse left to Bun), that names a file outside
 `S/root`: resolved against the file's directory as a path, as the pinned Bun reads it, also with
 `.json` added, and, for a value neither relative nor absolute, as the module `Bun.resolveSync`
-finds, each such value named with the configuration file and the target (research E73); Bun's
+finds, each such value named with the configuration file and the target (research E73), and
+before them every such file with more than one top-level `extends` key, found by a scan of its
+tokens that skips comments, decodes strings and counts nesting (research E78); Bun's
 command line over 32,767 characters, on a Windows execution platform only (R13); once Bun exits,
 whatever its status, a non-empty `cache/` (R14); Bun's exit status (its captured output written
 after the cache error, with one line saying that `S/root` stands for the workspace root); after a

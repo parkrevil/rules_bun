@@ -577,7 +577,9 @@ outside this feature.
   inputs, the `extends` of every such file among the declared files and packages, and of each file
   such a chain extends among them, MUST be checked before Bun runs, a value naming a file outside
   them failing the build with an English error naming the target, the configuration file and the
-  value (research E73). Two reads stay unchecked, because Bun lists neither, and the documentation
+  value (research E73); a configuration file with more than one top-level `extends` key MUST fail
+  the build the same way, naming the target and the file, since the pinned Bun applies the first and
+  a JSON parser the last (research E78). Two reads stay unchecked, because Bun lists neither, and the documentation
   MUST state them: a module whose every `import()` tree shaking removes, and a macro, a function a
   declared source imports with `with { type: "macro" }`, which Bun runs while it bundles, its result
   going into the outputs (research S18, E74): neither its module nor what it reads is checked, so
