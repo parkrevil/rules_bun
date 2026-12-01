@@ -88,7 +88,10 @@ over 32,767 characters on Windows; the driver's error naming the target and the 
 that imports by absolute path an undeclared file of the inner workspace (`abs_workspace`) or a file
 beside it (`abs_outside`), for `bun_build` in `app/` and `bun_compile` in `cli/`, each built with
 `--spawn_strategy=local` and, on Linux where the inner Bazel has it, `--spawn_strategy=linux-sandbox`
-(FR-003; research G4, E71); analysis fails, naming the attributes, for both or neither of
+(FR-003; research G4, E71); the driver's error, before Bun runs, naming the target, the declared
+`tsconfig.json` and its `extends` value for `abs_tsconfig`, whose declared `tsconfig.json` extends by
+absolute path a configuration beside the inner workspace, in `app/` and `cli/`, with the same
+strategies (FR-003; research E73); analysis fails, naming the attributes, for both or neither of
 `entry_point` and `entry_points`, in file mode for a naming template, `root` and a target name
 holding `[` (research R5), in directory mode for a `root` that is not an ancestor of every entry
 point, naming the root and the entry (FR-016; research R7), for `output_css = True` in directory
@@ -98,9 +101,12 @@ including a declared output Bun did not write, a file-mode file beyond the bundl
 CSS bundle, also one in a subdirectory for a target name holding `/` (research E64), an
 executable holding the private directory's path, a file Bun's metafile lists outside the private
 root (an absolute key, a `..` key, and with `win32` a key on another drive) and a missing or
-malformed metafile, and a request whose entry imports a file by absolute path, run through the
-driver's `main`; the Windows-only checks and the inputs check are called with the platform `win32`
-on every OS.
+malformed metafile, an `extends` outside the private root (absolute, relative, joined through a
+name, in an array, at the end of a chain inside it, through a package `Bun.resolveSync` finds, in a
+JSONC `jsconfig.json` of a package of the store) while a cycle, an unresolved package and an
+unparsable config pass, and requests whose entry imports a file by absolute path or whose declared
+`tsconfig.json` extends one, run through the driver's `main`; the Windows-only checks, the inputs
+check and the resolution of an `extends` value are called with the platform `win32` on every OS.
 
 ## V4. Standalone executables (US4; FR-030–FR-035)
 

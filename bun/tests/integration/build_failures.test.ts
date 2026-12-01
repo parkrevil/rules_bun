@@ -3,7 +3,8 @@
 // a package that is not in deps fail with Bun's own "Could not resolve", with the default strategy
 // and with --spawn_strategy=local; in file mode, a file Bun writes beyond the declared outputs, or
 // a declared CSS output it does not write, fails the build naming the target (tasks.md T028). A file
-// a declared source imports by absolute path fails the build naming it (research G4, E71).
+// a declared source imports by absolute path, or a declared tsconfig.json extends by one, fails the
+// build naming it (research G4, E71, E73).
 
 import { afterAll, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -27,7 +28,7 @@ const DRIVER_LINE =
 async function build(target: string, strategy: string[] = []): Promise<string> {
   const result = await inner.run(["build", `//app:${target}`, ...strategy]);
   const output = (result.stdout + result.stderr).replaceAll("\\", "/");
-  console.log(output.split("\n").filter((l) => /error|could not|bun build|did not|mode|output_css/i.test(l)).join("\n"));
+  console.log(output.split("\n").filter((l) => /error|could not|bun build|did not|mode|output_css|outside/i.test(l)).join("\n"));
   expect(result.exitCode, output).not.toBe(0);
   return output;
 }
@@ -164,7 +165,7 @@ const optsLabel = (target: string) => `(?:@@)?//opts:${target}`;
 async function buildOpts(target: string): Promise<string> {
   const result = await inner.run(["build", `//opts:${target}`]);
   const output = (result.stdout + result.stderr).replaceAll("\\", "/");
-  console.log(output.split("\n").filter((l) => /error|could not|bun build|did not|mode|output_css/i.test(l)).join("\n"));
+  console.log(output.split("\n").filter((l) => /error|could not|bun build|did not|mode|output_css|outside/i.test(l)).join("\n"));
   expect(result.exitCode, output).not.toBe(0);
   return output;
 }
@@ -256,7 +257,7 @@ const cliLabel = (target: string) => `(?:@@)?//cli:${target}`;
 async function buildCli(target: string, strategy: string[] = []): Promise<string> {
   const result = await inner.run(["build", `//cli:${target}`, ...strategy]);
   const output = (result.stdout + result.stderr).replaceAll("\\", "/");
-  console.log(output.split("\n").filter((l) => /error|could not|bun build|did not|mode/i.test(l)).join("\n"));
+  console.log(output.split("\n").filter((l) => /error|could not|bun build|did not|mode|outside/i.test(l)).join("\n"));
   expect(result.exitCode, output).not.toBe(0);
   return output;
 }
@@ -387,5 +388,39 @@ for (const [rule, pkg, run, pkgLabel] of [
         INNER_TIMEOUT,
       );
     }
+  }
+}
+
+// A declared tsconfig.json whose extends names, by absolute path, a config beside the inner
+// workspace that sets jsxFactory (finding A, the re-run final review; research G4, E71, E73): Bun
+// reads that config, and its jsxFactory reaches the output, but does not list it among the
+// metafile's inputs, so the driver fails the build before Bun runs, naming the target, the declared
+// config and the extends value. The test writes the declared config, since the absolute path exists
+// only at test time.
+
+const OUTSIDE_BASE = join(inner.root, "outside", "tsconfig.base.json");
+writeFileSync(OUTSIDE_BASE, `${JSON.stringify({ compilerOptions: { jsx: "react", jsxFactory: "OUTSIDE_FACTORY" } })}\n`);
+for (const pkg of ["app", "cli"]) {
+  const config = { extends: OUTSIDE_BASE.replaceAll("\\", "/") };
+  writeFileSync(join(inner.dir, pkg, "abs_tsconfig", "tsconfig.json"), `${JSON.stringify(config)}\n`);
+}
+
+for (const [rule, pkg, run, pkgLabel] of [
+  ["bun_build", "app", build, label],
+  ["bun_compile", "cli", buildCli, cliLabel],
+] as [string, string, (target: string, strategy: string[]) => Promise<string>, (target: string) => string][]) {
+  for (const [name, strategy, skip] of ABSOLUTE_STRATEGIES) {
+    test.skipIf(skip)(
+      `${rule} abs_tsconfig, ${name}: a declared tsconfig.json extending a config outside fails the build, named`,
+      async () => {
+        const output = await run("abs_tsconfig", strategy);
+        expect(output).toMatch(new RegExp(`${pkgLabel("abs_tsconfig")}: `));
+        expect(output).toContain(`${pkg}/abs_tsconfig/tsconfig.json extends "`);
+        expect(output).toContain(`${basename(inner.root)}/outside/tsconfig.base.json`);
+        // The driver fails before Bun runs: no line for Bun's own failure.
+        expect(output).not.toContain(DRIVER_LINE);
+      },
+      INNER_TIMEOUT,
+    );
   }
 }

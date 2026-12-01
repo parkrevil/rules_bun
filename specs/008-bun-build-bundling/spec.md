@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-27
 
-**Status**: Planned (the plan gate approved the plan on 2026-11-29)
+**Status**: Draft
 
 **Input**: User description: "Bundling with `bun build` (feature 008). Add a public rule that
 bundles JavaScript and TypeScript with the registered toolchain's Bun (`bun build`), so a repository
@@ -570,11 +570,15 @@ outside this feature.
   sandboxed and with `--spawn_strategy=local`. A file that a declared file names by an absolute
   path, which Bun reads from the host's file system wherever it lies, MUST fail the build with an
   English error naming the target and the file, found among the inputs Bun's metafile lists, with
-  `--spawn_strategy=local` and in Bazel's Linux sandbox (research G4, E71, approved 2026-12-01);
-  two such reads stay unchecked, because Bun lists neither among its inputs, and the documentation
-  MUST state them: a file a `tsconfig.json` `extends` by an absolute path, and a module whose every
-  `import()` tree shaking removes. npm packages MUST resolve as the pinned Bun resolves
-  them in the layout `bun_binary` and `bun_test` use (features 003 and 006).
+  `--spawn_strategy=local` and in Bazel's Linux sandbox (research G4, E71, approved 2026-12-01).
+  Since Bun does not list the file a `tsconfig.json` or `jsconfig.json` `extends` among its
+  inputs, the `extends` of every such file among the declared files and packages, and of each file
+  such a chain extends among them, MUST be checked before Bun runs, a value naming a file outside
+  them failing the build with an English error naming the target, the configuration file and the
+  value (research E73). One such read stays unchecked, because Bun does not list it either, and the
+  documentation MUST state it: a module whose every `import()` tree shaking removes. npm packages
+  MUST resolve as the pinned Bun resolves them in the layout `bun_binary` and `bun_test` use
+  (features 003 and 006).
 - **FR-004**: The target's outputs MUST be the files it declares, by mode (FR-005). In directory
   mode they are one directory, `<name>`, holding every file Bun writes under the target's output
   directory. In file mode they are the files FR-005 lists, which also states how the build fails for

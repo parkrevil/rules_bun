@@ -1,3 +1,4 @@
+load("@bazel_skylib//rules:build_test.bzl", "build_test")
 load("//bun:defs.bzl", "bun_binary", "bun_library", "bun_test")
 load("//bun/tests/build/support:configs.bzl", "both_configs")
 load(":build_test.bzl", "build_test_suite")
@@ -233,6 +234,21 @@ bun_test(
 )
 
 build_test_suite(name = "build_test")
+
+# The bzl_library of build.bzl lists every file build.bzl loads, as bazel-skylib's bzl_library
+# documents its deps: starlark_doc_extract fails for a loaded file its deps do not provide
+# (research B31, B32).
+starlark_doc_extract(
+    name = "build_bzl_doc",
+    testonly = True,
+    src = "//bun/private:build.bzl",
+    deps = ["//bun/private:build"],
+)
+
+build_test(
+    name = "build_bzl_library_test",
+    targets = [":build_bzl_doc"],
+)
 
 bun_test(
     name = "driver_test",

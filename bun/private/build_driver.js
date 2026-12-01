@@ -6,9 +6,10 @@
 //
 // It copies every declared file as a regular file into a private directory S outside the
 // execution root, at its workspace-relative ("mirror") path under S/root, lays out npm packages
-// as the pinned Bun's isolated install does, runs `bun build` there with S/root as the working
-// directory and its metafile at S/meta.json, checks what Bun read and wrote, and copies the
-// declared outputs to the target's outputs. Every
+// as the pinned Bun's isolated install does, checks the `extends` of the copied tsconfig.json and
+// jsconfig.json files, runs `bun build` there with S/root as the working directory and its
+// metafile at S/meta.json, checks what Bun read and wrote, and copies the declared outputs to the
+// target's outputs. Every
 // diagnostic is English and starts with the target's label; each check is an exported function
 // that throws an Error whose message is the diagnostic.
 
@@ -207,6 +208,17 @@ function metafilePath(S) {
   return join(S, "meta.json");
 }
 
+/** The path functions of `platform`: `path.win32` for `win32`, `path.posix` otherwise. */
+function pathOf(platform) {
+  return platform === "win32" ? win32 : posix;
+}
+
+/** Whether `file`, an absolute path, lies outside `root`: the relative path leaves it or is absolute (another drive). */
+function outsideRoot(path, root, file) {
+  const rel = path.relative(root, file);
+  return rel === ".." || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel);
+}
+
 /**
  * Fails naming the target and every file Bun read from outside `root`, its working directory: each
  * `inputs` key of Bun's metafile `metafile` is resolved against `root` and is outside it when the
@@ -217,7 +229,7 @@ function metafilePath(S) {
  * object, fails as well, so that a change in Bun's form fails the build instead of passing it.
  */
 export function checkInputs(label, metafile, root, platform) {
-  const path = platform === "win32" ? win32 : posix;
+  const path = pathOf(platform);
   const unreadable = (why) =>
     new Error(
       `${label}: ${why}; the rule reads the metafile's "inputs" object to check that Bun read only the declared files`,
@@ -236,14 +248,116 @@ export function checkInputs(label, metafile, root, platform) {
   const outside = [];
   for (const key of Object.keys(inputs)) {
     const file = path.resolve(root, key);
-    const rel = path.relative(root, file);
-    if (rel === ".." || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) outside.push(file);
+    if (outsideRoot(path, root, file)) outside.push(file);
   }
   if (outside.length === 0) return;
   throw new Error(
     `${label}: Bun read files outside its private copy of the declared files: ${outside.join(", ")}. ` +
       "A declared file names each by absolute path (an import, a tsconfig.json paths entry, a package.json field such as main, a CSS @import), " +
       "so it is not an input of the action; declare it and name it by a relative path or a package name",
+  );
+}
+
+/** The configuration files whose `extends` Bun follows (research E73). */
+const CONFIG_NAMES = ["tsconfig.json", "jsconfig.json"];
+
+/**
+ * The tsconfig.json and jsconfig.json files under `root`, at any depth, not through links; each
+ * directory is listed once by its real path, in case a link were reported as a directory.
+ */
+function configFiles(root) {
+  const found = [];
+  const listed = new Set();
+  const visit = (dir) => {
+    const real = realpathSync(dir);
+    if (listed.has(real)) return;
+    listed.add(real);
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const child = join(dir, entry.name);
+      if (entry.isDirectory()) visit(child);
+      else if (entry.isFile() && CONFIG_NAMES.includes(entry.name)) found.push(child);
+    }
+  };
+  visit(root);
+  return found.sort();
+}
+
+/** The file `Bun.resolveSync` resolves `specifier` to from `dir` (bun.com/docs/runtime/utils), or undefined. */
+function resolveModule(specifier, dir) {
+  try {
+    return Bun.resolveSync(specifier, dir);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The files an `extends` value of a configuration file in `dir` can name, as absolute paths: the
+ * value resolved against `dir` as a path, as the pinned Bun reads a string value whatever its form
+ * (research E73), and the same with `.json` appended when it does not end in `.json`, as
+ * TypeScript tries (research TS1); for a value that is neither relative (`./`, `../`) nor
+ * absolute, also the module `resolve(value, dir)` finds, TypeScript's Node.js-style resolution of a
+ * package (TS1), when it finds one.
+ */
+export function extendsTargets(dir, value, platform, resolve = resolveModule) {
+  const path = pathOf(platform);
+  const joined = path.resolve(dir, value);
+  const targets = [joined];
+  if (!joined.endsWith(".json")) targets.push(`${joined}.json`);
+  const slashed = platform === "win32" ? value.replaceAll("\\", "/") : value;
+  const relative = slashed === "." || slashed === ".." || slashed.startsWith("./") || slashed.startsWith("../");
+  if (!relative && !path.isAbsolute(value)) {
+    const found = resolve(value, dir);
+    if (typeof found === "string" && path.isAbsolute(found)) targets.push(path.resolve(found));
+  }
+  return [...new Set(targets)];
+}
+
+/**
+ * Before Bun runs, fails naming the target and, for each, the configuration file (relative to
+ * `root`) and its `extends` value, when a value of the `extends` of a tsconfig.json or jsconfig.json
+ * under `root`, or of a file such a chain extends inside `root`, names a file outside `root`,
+ * whether or not it exists: Bun reads an extended file without listing it among its metafile's
+ * inputs (research E71, E73). `extends` is a string or, since TypeScript 5.0, an array of strings
+ * (research TS1, TS2); each file is parsed with `Bun.JSONC.parse`, as Bun reads these files as JSONC
+ * (research S8, S16), and one it cannot parse is left to Bun. A chain is followed through files
+ * inside `root`, each once.
+ */
+export function checkConfigs(label, root, platform, resolve = resolveModule) {
+  const path = pathOf(platform);
+  const pending = configFiles(root);
+  const seen = new Set();
+  const outside = [];
+  while (pending.length > 0) {
+    const config = pending.shift();
+    if (seen.has(config)) continue;
+    seen.add(config);
+    let parsed;
+    try {
+      parsed = Bun.JSONC.parse(readFileSync(config, "utf8"));
+    } catch {
+      continue;
+    }
+    const value = parsed !== null && typeof parsed === "object" ? parsed.extends : undefined;
+    const values = typeof value === "string" ? [value] : Array.isArray(value) ? value.filter((v) => typeof v === "string") : [];
+    for (const v of values) {
+      const targets = extendsTargets(path.dirname(config), v, platform, resolve);
+      const escaped = targets.find((target) => outsideRoot(path, root, target));
+      if (escaped !== undefined) {
+        const name = path.relative(root, config).split(path.sep).join("/");
+        outside.push(`${name} extends ${JSON.stringify(v)}, which names ${escaped}`);
+        continue;
+      }
+      for (const target of targets) {
+        if (existsSync(target) && statSync(target).isFile()) pending.push(target);
+      }
+    }
+  }
+  if (outside.length === 0) return;
+  throw new Error(
+    `${label}: a configuration file extends a file outside the private copy of the declared files: ${outside.join("; ")}. ` +
+      "Bun reads an extended file without listing it among the files it read, so it is not an input of the action; " +
+      "declare it and name it by a relative path",
   );
 }
 
@@ -383,8 +497,8 @@ function writeOutput(output) {
 }
 
 /**
- * Runs one build request: lays out S, runs Bun, checks what Bun read (its metafile's inputs) and
- * then the outputs, and copies them; removes S.
+ * Runs one build request: lays out S, checks the `extends` of its configuration files, runs Bun,
+ * checks what Bun read (its metafile's inputs) and then the outputs, and copies them; removes S.
  */
 export function main(requestPath, platform = process.platform) {
   const request = JSON.parse(readFileSync(requestPath, "utf8"));
@@ -403,6 +517,7 @@ export function main(requestPath, platform = process.platform) {
     for (const dir of ["tmp", "cache", "root"]) mkdirSync(join(S, dir));
     const root = join(S, "root");
     layOut(request, root, platform);
+    checkConfigs(request.label, root, platform);
     const output = runBun(request, S, platform);
     if (request.mode === "compile") {
       try {
