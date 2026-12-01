@@ -141,7 +141,7 @@ rejects, and reaches a program through `data`.
 | `mode` | `"file"` (file mode), `"directory"` or `"compile"` |
 | `files` | `[[mirror path, execroot path], …]`: every declared file to copy, a `File` whose `is_directory` is false among the entries, `srcs`, and the `deps`' sources and data; a produced directory among them is in `trees` only |
 | `trees` | `[[mirror path, execroot path of the tree artifact], …]`: npm store entries, each at `<lockfile dir>/node_modules/.bun/<store directory>/node_modules/<package>` under the directory of each lockfile it comes from (R3), and every directory a rule produced among the declared inputs (`srcs`, `deps`' data; a `File` whose `is_directory` is true, research B17; one among `deps`' sources fails analysis, FR-008), at its mirror path (`File.short_path`); copied recursively as regular files (R3). A checked-in source directory is not supported (spec FR-008; research Part 4, eighth analysis, finding C1). |
-| `links` | `[[mirror path, mirror path of the target directory], …]`: package edges and `node_modules` links |
+| `links` | `[[mirror path, mirror path of the target directory], …]`: package edges and `node_modules` links; each link and tree once: hubs whose lockfiles lie in one package share that package's store, laid out once (tasks.md T110), and the driver lays out a link given twice once and fails for a link given two targets |
 | `arguments` | Bun's arguments after `build`, with the placeholder `{outdir}` (file: `<bin dir>/<package>`, also for a target name holding `/`, research E64; directory: the output directory's mirror path) or `{outfile}` (compile); the driver appends `--metafile=<S>/meta.json` in every mode, a path known only in the action (research G4) |
 | `outputs` | `[[mirror path Bun writes, execroot path of the declared output], …]`: the bundle and, when declared, its map and CSS bundle (file), or the executable (compile); or the tree artifact's execroot path (directory). In file mode any other file under the output directory fails the build (R5) |
 | `executable_path` | compile: execroot path of the target platform's Bun |
@@ -170,7 +170,8 @@ S/                                   mkdtemp under the action's temporary direct
 Checks, in order, each failing the build with an English message naming what it found: an ancestor
 of `S` holding `node_modules`, `package.json`, `tsconfig.json` or `jsconfig.json` (R4); while
 `S/root` is laid out, a declared file that is a checked-in source directory, named by its mirror
-path, any other failure of the layout starting with the target's label too (T106); once
+path, and a link given two targets, naming both (T110), any other failure of the layout starting
+with the target's label too (T106); once
 `S/root` is laid out, before Bun runs, every `extends` value (a string, or each string of an
 array, research TS1, TS2) of a `tsconfig.json` or `jsconfig.json` under `S/root`, at any depth and
 not through links, and of each file such a chain extends under `S/root`, each followed once and

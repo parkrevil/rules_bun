@@ -87,6 +87,11 @@ def _layout_test_impl(ctx):
     asserts.true(env, request != None, "no build request <name>.bun_build.json is written")
     if request:
         trees = [mirror for mirror, _ in request["trees"]]
+
+        # Each tree and link once: the driver copies and links each entry it is given (T110).
+        asserts.equals(env, len(trees), len({t: True for t in trees}), "the request's trees hold a duplicate: {}".format(trees))
+        links = [" -> ".join(link) for link in request["links"]]
+        asserts.equals(env, len(links), len({link: True for link in links}), "the request's links hold a duplicate: {}".format(links))
         for tree in ctx.attr.trees:
             asserts.true(env, tree in trees, "the request's trees lack {}: {}".format(tree, trees))
         for absent in ctx.attr.absent:
@@ -338,8 +343,9 @@ _FIXTURES = "//bun/tests/build/fixtures/"
 _PUBLIC_A = json.encode("say \"hi\"\né")
 
 # Target -> the request's exact arguments (data-model.md "Passed as"; flags sorted by key). Targets
-# that differ only in the order of their `define`, `loader` or `env` entries share one list: the
-# requests, and so the cache keys, are equal (US2-7, FR-018). The url pair differs in exactly one
+# that differ only in the order of their `define`, `loader` or `env` entries share one list: their
+# requests' `arguments` are equal, which is what the test compares (US2-7, FR-018); the requests
+# also hold each target's label and outputs, which differ. The url pair differs in exactly one
 # define (FR-018).
 _ARGUMENTS = {
     "define/define_a": ["--outdir={outdir}", "--define=A=\"x\"", "--define=nested.flag=true", "bun/tests/build/fixtures/define/main.ts", "bun/tests/build/fixtures/define/other.ts"],
@@ -426,6 +432,24 @@ def build_test_suite(name):
         messages = ["entry_point must be exactly one file with one of the extensions"],
     )
     tests.append(_test_name(name, "binary_of_directory"))
+
+    # Two hubs whose lockfiles lie in one package carry one bundle-esm, whose store root both name:
+    # each tree and link once (tasks.md T110).
+    two_hubs = "bun/tests/build/fixtures/two_hubs/node_modules/"
+    two_hubs_layout = {
+        "links": [
+            two_hubs + ".bun/bundle-esm@1.0.0/node_modules/bundle-dep -> " + two_hubs + ".bun/bundle-dep@1.0.0/node_modules/bundle-dep",
+            two_hubs + "bundle-esm -> " + two_hubs + ".bun/bundle-esm@1.0.0/node_modules/bundle-esm",
+            "bun/tests/build/fixtures/two_hubs/sub/node_modules/bundle-esm -> " + two_hubs + ".bun/bundle-esm@1.0.0/node_modules/bundle-esm",
+        ],
+        "trees": [
+            two_hubs + ".bun/bundle-dep@1.0.0/node_modules/bundle-dep",
+            two_hubs + ".bun/bundle-esm@1.0.0/node_modules/bundle-esm",
+        ],
+    }
+    layout_test(name = _test_name(name, "two_hubs_bundle"), target_under_test = "//bun/tests/build/fixtures/two_hubs:bundle", **two_hubs_layout)
+    compile_layout_test(name = _test_name(name, "two_hubs_compile"), target_under_test = "//bun/tests/build/fixtures/two_hubs:compiled", **two_hubs_layout)
+    tests.extend([_test_name(name, "two_hubs_bundle"), _test_name(name, "two_hubs_compile")])
 
     # A lockfile Bun installs hoisted (configVersion 0): its package b is laid out as Bun's isolated
     # install lays it out, under the lockfile's directory (LD-3; research R3).

@@ -86,7 +86,7 @@ function directoryLink(link, target, platform) {
 /**
  * Lays out the request's files, produced directories, npm store entries and links under `root`.
  * Fails naming a checked-in source directory among the files, which the rules do not support and
- * Bazel passes as a file (feature 008 FR-008; research B17).
+ * Bazel passes as a file (feature 008 FR-008; research B17), and a link given two targets.
  */
 export function layOut(request, root, platform) {
   for (const [mirror, path] of request.files) {
@@ -98,7 +98,16 @@ export function layOut(request, root, platform) {
     copyFile(path, join(root, mirror));
   }
   for (const [mirror, path] of request.trees) copyTree(path, join(root, mirror));
-  for (const [link, target] of request.links) directoryLink(join(root, link), join(root, target), platform);
+  // A link given twice is laid out once; one given two targets fails naming both (tasks.md T110).
+  const linked = new Map();
+  for (const [link, target] of request.links) {
+    const to = join(root, target);
+    const earlier = linked.get(link);
+    if (earlier === to) continue;
+    if (earlier !== undefined) throw new Error(`the npm layout links ${link} to both ${earlier} and ${to}`);
+    linked.set(link, to);
+    directoryLink(join(root, link), to, platform);
+  }
 }
 
 /** The files under `dir`, by path relative to it with "/" separators, at every depth. */

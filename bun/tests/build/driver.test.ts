@@ -345,6 +345,32 @@ describe("checkCommandLine", () => {
   }
 });
 
+describe("layOut", () => {
+  /** A request with no files or trees and `links`, mirror path pairs under the private root. */
+  function linkRequest(links: [string, string][]) {
+    return { label: "//p:app", files: [], trees: [], links };
+  }
+
+  // An identical link given twice is laid out once; two targets for one link fail naming both
+  // (tasks.md T110).
+  test("lays out a link given twice once", () => {
+    const { root } = privateDir(["node_modules/.bun/b@1.0.0/node_modules/b/index.js"]);
+    const link: [string, string] = ["node_modules/.bun/a@1.0.0/node_modules/b", "node_modules/.bun/b@1.0.0/node_modules/b"];
+    driver.layOut(linkRequest([link, link]), root, process.platform);
+    expect(readdirSync(join(root, "node_modules/.bun/a@1.0.0/node_modules/b"))).toEqual(["index.js"]);
+  });
+
+  test("fails naming the link and both targets when a link is given two targets", () => {
+    const { root } = privateDir(["x/index.js", "y/index.js"]);
+    const text = message(() =>
+      driver.layOut(linkRequest([["node_modules/l", "x"], ["node_modules/l", "y"]]), root, process.platform),
+    );
+    expect(text).toContain("node_modules/l");
+    expect(text).toContain(join(root, "x"));
+    expect(text).toContain(join(root, "y"));
+  });
+});
+
 describe("checkInputs", () => {
   // A private root on a Windows execution platform, for path arithmetic only.
   const WINDOWS_ROOT = "C:\\Users\\r\\AppData\\Local\\Temp\\rules_bun_build-abc\\root";

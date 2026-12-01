@@ -256,10 +256,7 @@ bun_test(
 bun_test(
     name = "dir_data_test",
     srcs = ["dir_data.test.ts"],
-    data = [
-        ":dir_data_bin",
-        _FIXTURES + "/multi:multi_dir",
-    ],
+    data = [":dir_data_bin"],
     deps = [
         ":dir_data_lib",
         "//bun/tests/support:spawn",

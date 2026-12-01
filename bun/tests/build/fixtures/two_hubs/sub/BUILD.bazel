@@ -1,0 +1,8 @@
+load("@npm_two_hubs_two//:defs.bzl", "npm_link_all_packages")
+
+# The member sub of two.lock (tasks.md T110).
+package(default_visibility = ["//bun/tests:__subpackages__"])
+
+exports_files(["package.json"])
+
+npm_link_all_packages()

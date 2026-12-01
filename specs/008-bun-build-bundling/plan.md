@@ -526,6 +526,14 @@ of what Bun could read (any case of the names, keys in either quotes or bare, ev
 found), so it relies on no form of Bun's reading, a difference only failing a build (E79). II: each
 form has a `driver_test` case, recorded red first. The other principles are unchanged.
 
+Re-check after the tenth re-run of the final reviews (2026-12-02; research Part 6): II: hubs whose
+lockfiles share a package lay out their shared store once, with a fixture of two such hubs, its
+`build_test` layout cases, which now check for a tree or link named twice, and `driver_test`'s
+`layOut` cases, each recorded red first; `dir_data_test` exercises the `deps` path it names, and
+`build_test`'s comment claims only what it compares. The root module gains the dev hubs
+`npm_two_hubs_one` and `npm_two_hubs_two` (`dev_dependency` extension, constitution IV unaffected).
+The other principles are unchanged.
+
 ## Project Structure
 
 ### Documentation (this feature)

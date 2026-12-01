@@ -1646,3 +1646,13 @@ Defects the workflow's final reviews found when run a ninth time, after T107 (re
 
 - [X] T108 In `bun/private/build_driver.js`, replace `topLevelKeys` by `topLevelEntries` on a token scan (`jsoncTokens`) that takes keys and string values in double or single quotes, escapes decoded, and bare keys; count every top-level `extends` key in any form (more than one fails, as before) and check the value of each one the scan finds (a string, or the strings of an array, in either quotes) beside `Bun.JSONC.parse`'s, also when it rejects the file (research E79); test-first with `driver_test`'s cases of single-quoted, mixed and bare duplicate keys, a single-quoted escaped key, and outside values in single quotes, under a bare key and in a single-quoted array
 - [X] T109 In `bun/private/build_driver.js`, match `tsconfig.json` and `jsconfig.json` without regard to case on every platform, as the pinned Bun looks the names up (research E79); test-first with `driver_test`'s `TSConfig.json` and `JSCONFIG.JSON` cases; update for both tasks the "**Files read by absolute path.**" docs of both rules, spec FR-003, the contract, data-model.md, quickstart.md, plan.md and research
+
+---
+
+## Phase 24: Tenth re-run final review fixes
+
+Defects the workflow's final reviews found when run a tenth time, after T109 (research Part 6, "Tenth re-run of the final review (2026-12-02)").
+
+- [X] T110 In `bun/private/build.bzl`'s `_inputs`, take each store root once, so that hubs whose lockfiles lie in one package lay out their shared store once (Codex finding, medium); in `bun/private/build_driver.js`'s `layOut`, lay out a link given twice once and fail, naming both, for a link given two targets; test-first with the fixture `//bun/tests/build/fixtures/two_hubs` (dev hubs `npm_two_hubs_one` and `npm_two_hubs_two` in `MODULE.bazel`), `build_test`'s `two_hubs_bundle` and `two_hubs_compile` with every `layout_test` checking for a tree or link named twice, and `driver_test`'s `layOut` cases
+- [X] T111 Drop `multi:multi_dir` from `dir_data_test`'s own `data`, so that its case of an import through a `bun_library` dep's data exercises that path; shown by the case failing with `dir_data_lib` removed from `deps`, uncommitted
+- [X] T112 Correct `build_test.bzl`'s comment on targets that differ only in the order of their entries: the test compares the requests' `arguments`, not whole requests or cache keys

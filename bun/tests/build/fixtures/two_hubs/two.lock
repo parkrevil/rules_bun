@@ -1,0 +1,26 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "two-hubs",
+      "dependencies": {
+        "bundle-esm": "1.0.0",
+      },
+    },
+    "sub": {
+      "name": "sub",
+      "version": "1.0.0",
+      "dependencies": {
+        "bundle-esm": "1.0.0",
+      },
+    },
+  },
+  "packages": {
+    "bundle-dep": ["bundle-dep@1.0.0", "http://127.0.0.1:28761/bundle-dep/-/bundle-dep-1.0.0.tgz", {}, "sha512-FFe6TQXujL9TIJ745/znHpaWGHr8Ybg4+I3Sn7BHzYX1JUmvp+yO3uqlKiVydwH6v7u3V/8znZYy6ymCgZqslg=="],
+
+    "bundle-esm": ["bundle-esm@1.0.0", "http://127.0.0.1:28761/bundle-esm/-/bundle-esm-1.0.0.tgz", { "dependencies": { "bundle-dep": "1.0.0" } }, "sha512-Mbb3sfUr88P7cofud71bWaCk6MR0SV9TbXgdrNRo97UuwRKoBMd8gAkry73H7NVaTlw3z+8K+kUGOU59hsFgfg=="],
+
+    "sub": ["sub@workspace:sub"],
+  }
+}
