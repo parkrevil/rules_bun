@@ -260,6 +260,7 @@ binaries fetched with `bazel fetch`. Each "E" row is the evidence behind a decis
 | E77 | The pinned Bun 1.4.4 (`bun --config=<empty file> --no-env-file build index.ts --outdir=out …`, an environment of `TMPDIR` and `BUN_INSTALL_CACHE_DIR` only), 2026-12-02 (T103): `index.ts` importing `./logo.svg` (the `file` loader) and logging it, built without `--public-path`, with `--public-path=https://cdn.example.com/` and with `--public-path=`; `bun build --help`; bun.com/docs/bundler.md, section `publicPath` and the CLI table | Without the flag, `var logo_default = "./logo-7cr55x2a.svg";`; with it, `"https://cdn.example.com/logo-7cr55x2a.svg"`; with an empty value the same as without. `--help`: `--public-path=<val>  A prefix to be appended to any import paths in bundled code`, with no default. bun.com: "By default these imports are relative" (an asset import gives `var logo = "./logo-a7305bdef.svg";`) and `publicPath: 'https://cdn.example.com/', // default is undefined`; the CLI table: "Prefix the bundler adds to import paths in bundled code". The `public_path` doc states that default (T103) |
 | E78 | The pinned Bun 1.4.4 (`bun --config=<empty file> --no-env-file build app/main.tsx --metafile=…`, an environment of `TMPDIR` and `BUN_INSTALL_CACHE_DIR` only), 2026-12-02 (T107): `app/main.tsx` holding `console.log(<div />)`, a declared `app/local.json` setting `jsxFactory` `LOCAL_FACTORY`, a configuration outside the working directory setting `OUT_FACTORY`, and an `app/tsconfig.json` with two top-level `extends` keys: (a) the outside one, by absolute path, first; (b) the declared one first; (c) the first key written with a JSON escape for its `e`; (d) as (a) with comments, one holding `"extends": "./local.json"`, and a trailing comma; (e) as (a) in a `jsconfig.json`; then `Bun.JSONC.parse` and `JSON.parse` of `{"extends": "a", "extends": "b"}` and `Bun.JSONC.parse` of the escaped key | (a), (c), (d), (e): exit 0, `OUT_FACTORY("div", null)`; (b): `LOCAL_FACTORY("div", null)`; each `inputs` only `app/main.tsx`: Bun's configuration reader applies the first `extends` key, an escaped one included, and lists neither file. `Bun.JSONC.parse` and `JSON.parse` give `{"extends":"b"}`, the last, and the escaped key parses as `extends`. So the check that read `parsed.extends` passed (a), letting the outside file in; the driver now fails for more than one top-level `extends` key, found by a scan of the file's tokens (`topLevelKeys`), whichever comes first (T107) |
 | E79 | The pinned Bun 1.4.4 (as E78), 2026-12-02 (T108, T109): an `app/tsconfig.json` (a) `{'extends': '<outside>', 'extends': './local.json'}`; (b) `{'extends': '<outside>'}`; (c) `{'extends': '<outside>', "extends": './local.json'}`; (d) `{extends: '<outside>'}` and `{extends: "<outside>"}`; (e) `{'extends': ['<outside>']}`; then a lone `app/TSConfig.json`, and a lone `app/JSCONFIG.JSON`, each `{"extends": "<outside>"}`; and `Bun.JSONC.parse` of `{'extends': 'a', 'extends': 'b'}`, `{extends: 'a'}` and `{'extends': ['a']}` | (a), (b), (c): exit 0, `OUT_FACTORY("div", null)`: Bun's configuration reader accepts single-quoted keys and strings and applies the first key. (d): exit 1, `error: Expected string but found "extends"`: it rejects a bare key. (e): no extended file applies (an array, as E73). `TSConfig.json` and `JSCONFIG.JSON` on Linux: `error: Cannot find tsconfig file "…/app/tsconfig.json"` (and `…/app/jsconfig.json`), then Bun's default JSX: Bun matches the name in the directory's listing without regard to case and then opens the lower-case path, which a case-sensitive file system does not have; on a case-insensitive one (macOS's and Windows' defaults) that open would find the file, not run here. `Bun.JSONC.parse`: `{"extends":"b"}`, the last key; for the bare key it throws `JSONC Parse error: Expected string but found "extends"`; `{"extends":["a"]}`. So the scan of E78, which took only double-quoted keys, missed (a) and (c), and the scan of names, which took them in lower case only, missed the other names. The driver now reads these files as a superset of what Bun could (T108, T109): any case of the names, keys in either quotes or bare, and every top-level `extends` value the scan finds checked beside `Bun.JSONC.parse`'s |
+| E80 | The pinned Bun 1.4.4 (`bun --config=<empty file> --no-env-file build cli/cli.ts`, and `build --compile cli/cli.ts --outfile=…`), 2026-12-02 (T114): `cli/cli.ts` declaring `class Counter { count = 1; }`, in a directory whose root `tsconfig.json` sets `"useDefineForClassFields": false` beside `build_hermetic`'s `jsx` and `jsxImportSource`, and in one without it | With the file, the bundle emits `constructor() { this.count = 1; }`; without it, `count = 1;` as a field; the two executables differ too (`cmp`). The root `tsconfig.json` of `build_hermetic` sets only `jsx` and `jsxImportSource` before T114, which `cli/cli.ts`, holding no JSX, does not use, so its removal could not change `//cli:compiled`; with `useDefineForClassFields` and the class field it would |
 
 E24–E29 were run on 2026-11-27 after the analyses, the same way, to settle findings E1, E7, M1 and
 M5 of the analysis reports and a defect in the hermeticity workspace's JSX (its `bun_build`
@@ -3503,3 +3504,36 @@ found three defects. Task IDs are those of `tasks.md`'s Phase 24.
   the order of their entries have equal requests "and so the cache keys"; the test compares the
   requests' `arguments`, and the requests differ in label and outputs. Fix: the comment says what
   the test compares.
+
+### Eleventh re-run of the final review (2026-12-02)
+
+The workflow's final reviews, run an eleventh time after T112: the Claude review found two gaps in
+tested claims; the Codex review did not run (its usage limit). Task IDs are those of `tasks.md`'s
+Phase 25.
+
+- **Claude (docs; T113).** The "**Files read by absolute path.**" docs said both checks were tested
+  on Linux on x86_64 with `local` and `linux-sandbox`. `build_failures_test`'s `local` cases are
+  never skipped and `build_failures_test` is compatible with every OS, and CI run 46725576555 (head
+  `ef8e8a5`, which holds T088 and T089's cases) succeeded in every job: `test (ubuntu-latest, .)`
+  (job 142922797509, `Testing //bun/tests/integration:build_failures_test; 24s disk-cache,
+  processwrapper-sandbox`, `629 tests pass and 4 were skipped`), `test (macos-latest, .)` (142922797654,
+  `626 tests pass and 7 were skipped`, no `FAILED` line) and `test (windows-latest, .)` (142922797333,
+  `Testing //bun/tests/integration:build_failures_test; 20s local, disk-cache`, `624 tests pass and 9
+  were skipped`); in CI run 46754856295 (head `5351b94`, which adds T107's `dup_tsconfig`) the three
+  `test` jobs succeeded too, one other job still running when read. The `linux-sandbox` cases ran
+  in local runs on Linux on x86_64 (tdd-log, T088, T089); in CI's `test` job, whose tests run in the
+  process-wrapper sandbox without the AppArmor step, the inner Bazel can have no `linux-sandbox`
+  strategy, the runner restricting unprivileged user namespaces (U1–U3;
+  `kernel.apparmor_restrict_unprivileged_userns = 1`, tdd-log T079), so the test skips them there, an
+  inference the logs do not show; whether `network-denied`'s Linux leg ran them its logs do not show
+  either (`--test_output=errors` prints no case of a passing test). Fix: both docs name `local` in CI on the
+  three platforms and `linux-sandbox` in local runs only, and the contract the same.
+- **Claude (test; T114).** `build_hermetic_test` listed the root `tsconfig.json` among
+  `CLI_UNDECLARED`, but it set only `jsx` and `jsxImportSource`, which `cli/cli.ts` does not use,
+  so the `//cli:compiled` legs could not fail for it (E80). Fix: the root `tsconfig.json` also sets
+  `useDefineForClassFields: false` and `cli/cli.ts` declares a class field; a red record of the
+  pinned Bun's own `bun build` of `cli/cli.ts` with and without the file (a bundle, so that the
+  compile tests' disk and time stay as they are; the executable embeds that bundle, and E80 shows
+  the executables differ too). With the driver changed, uncommitted, to copy the execution root's
+  `tsconfig.json` into the private copy, the `local` leg now fails (`local strategy: //cli:compiled
+  equals the clean copy's`), where with the earlier `cli/cli.ts` it passed.

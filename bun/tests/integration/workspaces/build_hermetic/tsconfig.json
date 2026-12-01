@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "jsx": "react-jsx",
-    "jsxImportSource": "leak"
+    "jsxImportSource": "leak",
+    "useDefineForClassFields": false
   }
 }

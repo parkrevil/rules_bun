@@ -534,6 +534,12 @@ lockfiles share a package lay out their shared store once, with a fixture of two
 `npm_two_hubs_one` and `npm_two_hubs_two` (`dev_dependency` extension, constitution IV unaffected).
 The other principles are unchanged.
 
+Re-check after the eleventh re-run of the final reviews (2026-12-02; research Part 6): II: the
+absolute-path docs name where their tests ran, `local` in CI on Linux on x86_64, macOS on aarch64
+and Windows on x86_64 and `linux-sandbox` in local runs on Linux only, and `build_hermetic_test`'s
+root `tsconfig.json` can now change `//cli:compiled`, with a red record and a recorded red. The
+other principles are unchanged.
+
 ## Project Structure
 
 ### Documentation (this feature)

@@ -249,7 +249,10 @@ the `bun_compile` target `compiled`, which declares the root `bunfig.toml` and `
 own, which an oracle run reads only with that package as its working directory (E31); `cli/` is
 written before `bun_compile` exists, so its load error is the red and `app/` keeps loading (seventh
 analysis, finding F1). Its root package holds the `manual` probe `//:shell_env`, which shows that
-the shell variable reached the inner Bazel (eighth analysis, finding H2).
+the shell variable reached the inner Bazel (eighth analysis, finding H2). Its root `tsconfig.json`
+sets `jsx` and `jsxImportSource`, which change `app/main.tsx`'s bundle, and
+`useDefineForClassFields: false`, which changes `cli/cli.ts`'s class field, so it would change
+both outputs if Bun read it (research E80; tasks.md T114).
 
 | Group | Targets |
 |---|---|
