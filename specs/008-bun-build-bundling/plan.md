@@ -520,6 +520,12 @@ configuration file with more than one top-level `extends` key fails the build, t
 JSON parsers disagreeing on which applies (E78), with `driver_test` and `build_failures_test`
 cases recorded red first. The other principles are unchanged.
 
+Re-check after the ninth re-run of the final reviews (2026-12-02; research Part 6): V: the `extends`
+check no longer emulates the pinned Bun's reader of configuration files; it reads them as a superset
+of what Bun could read (any case of the names, keys in either quotes or bare, every top-level value
+found), so it relies on no form of Bun's reading, a difference only failing a build (E79). II: each
+form has a `driver_test` case, recorded red first. The other principles are unchanged.
+
 ## Project Structure
 
 ### Documentation (this feature)

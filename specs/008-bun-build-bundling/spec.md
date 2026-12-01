@@ -579,7 +579,10 @@ outside this feature.
   them failing the build with an English error naming the target, the configuration file and the
   value (research E73); a configuration file with more than one top-level `extends` key MUST fail
   the build the same way, naming the target and the file, since the pinned Bun applies the first and
-  a JSON parser the last (research E78). Two reads stay unchecked, because Bun lists neither, and the documentation
+  a JSON parser the last (research E78). These configuration files MUST be read as a superset of
+  what the pinned Bun could read, so that a difference can only fail a build: their names in any
+  case, keys in double or single quotes or bare, and every top-level `extends` value found
+  (research E79). Two reads stay unchecked, because Bun lists neither, and the documentation
   MUST state them: a module whose every `import()` tree shaking removes, and a macro, a function a
   declared source imports with `with { type: "macro" }`, which Bun runs while it bundles, its result
   going into the outputs (research S18, E74): neither its module nor what it reads is checked, so

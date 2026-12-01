@@ -540,6 +540,44 @@ describe("checkConfigs", () => {
     });
   }
 
+  // The scan is a superset of what the pinned Bun reads (research E79): keys and strings in single
+  // quotes, which Bun and Bun.JSONC.parse accept, and bare keys, which Bun rejects, count too, and
+  // every top-level "extends" value the scan finds is checked (tasks.md T108).
+  for (const [what, text] of [
+    ["in single quotes", "{'extends': '<outside>/base.json', 'extends': './local.json'}"],
+    ["in mixed quotes", "{'extends': '<outside>/base.json', \"extends\": './local.json'}"],
+    ["one a bare key", "{extends: '<outside>/base.json', 'extends': './local.json'}"],
+    ["the first in single quotes with a JSON escape", `{'${ESCAPED_EXTENDS}': '<outside>/base.json', 'extends': './local.json'}`],
+  ]) {
+    test(`fails naming the config of a duplicate "extends" key ${what}`, () => {
+      const { root } = layout({ "app/tsconfig.json": text, "app/local.json": "{}" });
+      expect(message(() => driver.checkConfigs("//p:app", root, process.platform))).toContain(
+        'app/tsconfig.json holds 2 top-level "extends" keys',
+      );
+    });
+  }
+
+  for (const [what, text] of [
+    ["in single quotes", "{'extends': '<outside>/base.json'}"],
+    ["under a bare key, which Bun's reader rejects", "{extends: '<outside>/base.json'}"],
+    ["in an array in single quotes", "{'extends': ['./local.json', '<outside>/base.json']}"],
+  ]) {
+    test(`fails for an "extends" value outside S/root ${what}`, () => {
+      const { root } = layout({ "app/tsconfig.json": text, "app/local.json": "{}" });
+      const text_ = message(() => driver.checkConfigs("//p:app", root, process.platform));
+      expect(text_).toContain("app/tsconfig.json extends");
+      expect(text_).toContain("/base.json");
+    });
+  }
+
+  // The pinned Bun looks a config's name up without regard to case (research E79; tasks.md T109).
+  for (const name of ["TSConfig.json", "JSCONFIG.JSON"]) {
+    test(`fails for an "extends" outside S/root in a config named ${name}`, () => {
+      const { root } = layout({ [`app/${name}`]: '{"extends": "<outside>/base.json"}' });
+      expect(message(() => driver.checkConfigs("//p:app", root, process.platform))).toContain(`app/${name} extends`);
+    });
+  }
+
   test('passes a nested "extends", comments and a string holding "extends" beside one top-level key', () => {
     const { root } = layout({
       "app/tsconfig.json": [
