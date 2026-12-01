@@ -1637,3 +1637,12 @@ Defects the workflow's final reviews found when run a seventh time, after T103 (
 The defect the workflow's final reviews found when run an eighth time, after T106 (research Part 6, "Eighth re-run of the final review (2026-12-02)").
 
 - [X] T107 In `bun/private/build_driver.js`, fail the build, naming the target and the file, when a `tsconfig.json` or `jsconfig.json` the `extends` check reads has more than one top-level `extends` key, which the pinned Bun applies first and `Bun.JSONC.parse` last (research E78): `topLevelKeys`, a scan of the file's tokens (strings decoded, comments skipped, nesting counted), not a regular expression; test-first with `driver_test`'s duplicate cases (the outside key first, the declared one first, an escaped first key) and a passing case of a nested key, comments and a string holding `extends`, and `build_failures_test`'s `dup_tsconfig` for `bun_build` with `local`; update the "**Files read by absolute path.**" docs of both rules, spec FR-003, the contract, data-model.md, quickstart.md, plan.md and research
+
+---
+
+## Phase 23: Ninth re-run final review fixes
+
+Defects the workflow's final reviews found when run a ninth time, after T107 (research Part 6, "Ninth re-run of the final review (2026-12-02)"). The lead's decision: the `extends` check reads configuration files as a superset of what the pinned Bun could read, so that a difference can only fail a build.
+
+- [X] T108 In `bun/private/build_driver.js`, replace `topLevelKeys` by `topLevelEntries` on a token scan (`jsoncTokens`) that takes keys and string values in double or single quotes, escapes decoded, and bare keys; count every top-level `extends` key in any form (more than one fails, as before) and check the value of each one the scan finds (a string, or the strings of an array, in either quotes) beside `Bun.JSONC.parse`'s, also when it rejects the file (research E79); test-first with `driver_test`'s cases of single-quoted, mixed and bare duplicate keys, a single-quoted escaped key, and outside values in single quotes, under a bare key and in a single-quoted array
+- [X] T109 In `bun/private/build_driver.js`, match `tsconfig.json` and `jsconfig.json` without regard to case on every platform, as the pinned Bun looks the names up (research E79); test-first with `driver_test`'s `TSConfig.json` and `JSCONFIG.JSON` cases; update for both tasks the "**Files read by absolute path.**" docs of both rules, spec FR-003, the contract, data-model.md, quickstart.md, plan.md and research

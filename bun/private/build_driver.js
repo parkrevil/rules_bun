@@ -269,7 +269,10 @@ export function checkInputs(label, metafile, root, platform) {
   );
 }
 
-/** The configuration files whose `extends` Bun follows (research E73). */
+/**
+ * The configuration files whose `extends` Bun follows (research E73), by name in lower case: the
+ * pinned Bun looks a name up without regard to case (research E79), so the scan matches any case.
+ */
 const CONFIG_NAMES = ["tsconfig.json", "jsconfig.json"];
 
 /**
@@ -284,7 +287,7 @@ function configFiles(root) {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const child = join(dir, entry.name);
       if (entry.isDirectory()) visit(child);
-      else if (entry.isFile() && CONFIG_NAMES.includes(entry.name)) found.push(child);
+      else if (entry.isFile() && CONFIG_NAMES.includes(entry.name.toLowerCase())) found.push(child);
     }
   };
   visit(root);
@@ -323,17 +326,15 @@ export function extendsTargets(dir, value, platform, resolve = resolveModule) {
 }
 
 /**
- * The keys of the top-level object of the JSONC text `text`, decoded, in order (research E78): a
- * scan of its tokens that skips line and block comments, decodes each string's escapes and counts
- * nesting, so that a key of a nested object, a comment or a string value holding a key's name does not
- * count. Empty when the text does not start with an object.
+ * The tokens of the JSONC text `text`, for the scan of its top-level keys (research E78, E79): a
+ * string in double or single quotes, its escapes decoded; a bare word, a run of characters that are
+ * no space, quote, comma, colon or bracket; and the punctuation `{ } [ ] , :`. Line and block
+ * comments and anything else are skipped.
  */
-export function topLevelKeys(text) {
-  const keys = [];
+function jsoncTokens(text) {
+  const tokens = [];
   const escapes = { b: "\b", f: "\f", n: "\n", r: "\r", t: "\t" };
-  let depth = 0;
-  let started = false;
-  let expectKey = false;
+  const bare = /[^\s"',:[\]{}/]/;
   for (let i = 0; i < text.length; ) {
     const c = text[i];
     if (c === "/" && text[i + 1] === "/") {
@@ -342,44 +343,81 @@ export function topLevelKeys(text) {
     } else if (c === "/" && text[i + 1] === "*") {
       const end = text.indexOf("*/", i + 2);
       i = end === -1 ? text.length : end + 2;
-    } else if (c === '"') {
-      if (!started) return keys;
-      let decoded = "";
+    } else if (c === '"' || c === "'") {
+      let value = "";
       let j = i + 1;
-      while (j < text.length && text[j] !== '"') {
+      while (j < text.length && text[j] !== c) {
         if (text[j] !== "\\") {
-          decoded += text[j];
+          value += text[j];
           j += 1;
         } else if (text[j + 1] === "u") {
-          decoded += String.fromCharCode(Number.parseInt(text.slice(j + 2, j + 6), 16));
+          value += String.fromCharCode(Number.parseInt(text.slice(j + 2, j + 6), 16));
           j += 6;
         } else {
-          decoded += escapes[text[j + 1]] ?? text[j + 1];
+          value += escapes[text[j + 1]] ?? text[j + 1];
           j += 2;
         }
       }
-      if (depth === 1 && expectKey) {
-        keys.push(decoded);
-        expectKey = false;
-      }
+      tokens.push({ type: "string", value });
       i = j + 1;
+    } else if ("{}[],:".includes(c)) {
+      tokens.push({ type: c });
+      i += 1;
+    } else if (bare.test(c)) {
+      let j = i;
+      while (j < text.length && bare.test(text[j])) j += 1;
+      tokens.push({ type: "bare", value: text.slice(i, j) });
+      i = j;
     } else {
-      if (c === "{" || c === "[") {
-        if (!started && c !== "{") return keys;
-        started = true;
-        depth += 1;
-        if (depth === 1) expectKey = true;
-      } else if (c === "}" || c === "]") {
-        depth -= 1;
-      } else if (c === "," && depth === 1) {
-        expectKey = true;
-      } else if (!started && !/\s/.test(c) && c.charCodeAt(0) !== 0xfeff) {
-        return keys;
-      }
       i += 1;
     }
   }
-  return keys;
+  return tokens;
+}
+
+/**
+ * The entries of the top-level object of the JSONC text `text`, in order, each its key, decoded,
+ * and the strings of its value: the value itself when it is a string, the strings directly in it
+ * when it is an array, none otherwise (research E78, E79). A key counts in double or single quotes,
+ * which the pinned Bun accepts, and bare, which it rejects, so that the scan finds every key Bun could
+ * read; a key of a nested object, a comment or a string value naming a key does not count. Empty
+ * when the text does not start with an object.
+ */
+export function topLevelEntries(text) {
+  const tokens = jsoncTokens(text);
+  const entries = [];
+  if (tokens[0]?.type !== "{") return entries;
+  let depth = 0;
+  let expectKey = false;
+  for (let i = 0; i < tokens.length; i += 1) {
+    const token = tokens[i];
+    if (depth === 1 && expectKey && (token.type === "string" || token.type === "bare")) {
+      expectKey = false;
+      const strings = [];
+      if (tokens[i + 1]?.type === ":") {
+        const value = tokens[i + 2];
+        if (value?.type === "string") strings.push(value.value);
+        if (value?.type === "[") {
+          let nested = 0;
+          for (let k = i + 3; k < tokens.length; k += 1) {
+            const element = tokens[k];
+            if (element.type === "{" || element.type === "[") nested += 1;
+            else if ((element.type === "}" || element.type === "]") && nested-- === 0) break;
+            else if (nested === 0 && element.type === "string") strings.push(element.value);
+          }
+        }
+      }
+      entries.push({ key: token.value, strings });
+    } else if (token.type === "{" || token.type === "[") {
+      depth += 1;
+      if (depth === 1) expectKey = true;
+    } else if (token.type === "}" || token.type === "]") {
+      depth -= 1;
+    } else if (token.type === "," && depth === 1) {
+      expectKey = true;
+    }
+  }
+  return entries;
 }
 
 /**
@@ -388,11 +426,14 @@ export function topLevelKeys(text) {
  * under `root`, or of a file such a chain extends inside `root`, names a file outside `root`,
  * whether or not it exists: Bun reads an extended file without listing it among its metafile's
  * inputs (research E71, E73). `extends` is a string or, since TypeScript 5.0, an array of strings
- * (research TS1, TS2); each file is parsed with `Bun.JSONC.parse`, as Bun reads these files as JSONC
- * (research S8, S16), and one it cannot parse is left to Bun. A chain is followed through files
- * inside `root`, each once. A file with more than one top-level `extends` key fails as well, before
- * the files outside are named: the pinned Bun applies the first and `Bun.JSONC.parse` keeps the
- * last, so which file it extends is ambiguous (research E78).
+ * (research TS1, TS2). The values checked are a superset of those the pinned Bun could read, so that
+ * a difference between its reading and the driver's can only fail a build (research E78, E79): the
+ * `extends` of `Bun.JSONC.parse`'s result, as Bun reads these files as JSONC (research S8, S16),
+ * and the value of every top-level `extends` key `topLevelEntries` finds, in either quotes or bare,
+ * also when `Bun.JSONC.parse` rejects the file. A chain is followed through files inside `root`,
+ * each once. A file with more than one top-level `extends` key fails as well, before the files
+ * outside are named: the pinned Bun applies the first and `Bun.JSONC.parse` keeps the last, so
+ * which file it extends is ambiguous (research E78).
  */
 export function checkConfigs(label, root, platform, resolve = resolveModule) {
   const path = pathOf(platform);
@@ -410,12 +451,13 @@ export function checkConfigs(label, root, platform, resolve = resolveModule) {
     try {
       parsed = Bun.JSONC.parse(text);
     } catch {
-      continue;
+      parsed = undefined;
     }
-    const count = topLevelKeys(text).filter((key) => key === "extends").length;
-    if (count > 1) ambiguous.push(`${name} holds ${count} top-level "extends" keys`);
+    const scanned = topLevelEntries(text).filter((entry) => entry.key === "extends");
+    if (scanned.length > 1) ambiguous.push(`${name} holds ${scanned.length} top-level "extends" keys`);
     const value = parsed !== null && typeof parsed === "object" ? parsed.extends : undefined;
-    const values = typeof value === "string" ? [value] : Array.isArray(value) ? value.filter((v) => typeof v === "string") : [];
+    const parsedValues = typeof value === "string" ? [value] : Array.isArray(value) ? value.filter((v) => typeof v === "string") : [];
+    const values = [...new Set([...parsedValues, ...scanned.flatMap((entry) => entry.strings)])];
     for (const v of values) {
       const targets = extendsTargets(path.dirname(config), v, platform, resolve);
       const escaped = targets.find((target) => outsideRoot(path, root, target));

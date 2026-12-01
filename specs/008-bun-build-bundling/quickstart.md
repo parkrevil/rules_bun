@@ -115,7 +115,9 @@ JSONC `jsconfig.json` of a package of the store) while a cycle, an unresolved pa
 unparsable config pass, a directory link to an ancestor (a junction on Windows) ends the scan and a
 config reached through a link to its directory is named once, a config with two top-level
 `extends` keys fails whichever comes first and whether escaped (a nested key, comments and a string
-holding `extends` do not count), and requests whose entry imports a file by absolute path or whose declared
+holding `extends` do not count), also with keys in single quotes or bare, an outside value in single
+quotes, under a bare key or in a single-quoted array fails, and so does a config named
+`TSConfig.json` or `JSCONFIG.JSON`, and requests whose entry imports a file by absolute path or whose declared
 `tsconfig.json` extends one, run through the driver's `main`; the Windows-only checks, the inputs
 check and the resolution of an `extends` value are called with the platform `win32` on every OS.
 

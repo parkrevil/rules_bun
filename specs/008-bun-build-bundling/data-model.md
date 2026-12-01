@@ -179,7 +179,10 @@ parsed with `Bun.JSONC.parse` (one it cannot parse left to Bun), that names a fi
 `.json` added, and, for a value neither relative nor absolute, as the module `Bun.resolveSync`
 finds, each such value named with the configuration file and the target (research E73), and
 before them every such file with more than one top-level `extends` key, found by a scan of its
-tokens that skips comments, decodes strings and counts nesting (research E78); Bun's
+tokens that skips comments, decodes strings in double or single quotes, takes bare keys and counts
+nesting (research E78, E79); the files are found whatever the case of their names, and every
+top-level `extends` value the scan finds is checked beside the one `Bun.JSONC.parse` keeps, a
+superset of what the pinned Bun reads (E79); Bun's
 command line over 32,767 characters, on a Windows execution platform only (R13); once Bun exits,
 whatever its status, a non-empty `cache/` (R14); Bun's exit status (its captured output written
 after the cache error, with one line saying that `S/root` stands for the workspace root); after a
