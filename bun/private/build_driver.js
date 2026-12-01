@@ -7,7 +7,8 @@
 // It copies every declared file as a regular file into a private directory S outside the
 // execution root, at its workspace-relative ("mirror") path under S/root, lays out npm packages
 // as the pinned Bun's isolated install does, runs `bun build` there with S/root as the working
-// directory, checks what Bun wrote, and copies the declared outputs to the target's outputs. Every
+// directory and its metafile at S/meta.json, checks what Bun read and wrote, and copies the
+// declared outputs to the target's outputs. Every
 // diagnostic is English and starts with the target's label; each check is an exported function
 // that throws an Error whose message is the diagnostic.
 
@@ -25,7 +26,7 @@ import {
   symlinkSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { dirname, join, posix, relative, resolve, sep, win32 } from "node:path";
 
 /** The line added to Bun's own diagnostics when it fails (contracts/public-api.md "Errors"). */
 const PRIVATE_ROOT_NOTE =
@@ -201,6 +202,51 @@ export function checkAbsolutePaths(label, files, paths, platform) {
   }
 }
 
+/** The metafile Bun writes, in `S` beside `S/root`, so never an output (research G4). */
+function metafilePath(S) {
+  return join(S, "meta.json");
+}
+
+/**
+ * Fails naming the target and every file Bun read from outside `root`, its working directory: each
+ * `inputs` key of Bun's metafile `metafile` is resolved against `root` and is outside it when the
+ * relative path from `root` leaves it or is absolute (another drive on `win32`). The pinned Bun
+ * writes each key relative to its working directory, with "/" separators and ".." segments for a
+ * file outside it (research G4, E71, C-METAFILE); a key such as `node:path`, a polyfill Bun bundles
+ * for target browser, resolves inside `root` (E72). A missing metafile, or one without an `inputs`
+ * object, fails as well, so that a change in Bun's form fails the build instead of passing it.
+ */
+export function checkInputs(label, metafile, root, platform) {
+  const path = platform === "win32" ? win32 : posix;
+  const unreadable = (why) =>
+    new Error(
+      `${label}: ${why}; the rule reads the metafile's "inputs" object to check that Bun read only the declared files`,
+    );
+  if (!existsSync(metafile)) throw unreadable(`Bun exited with status 0 but wrote no metafile at ${metafile}`);
+  let meta;
+  try {
+    meta = JSON.parse(readFileSync(metafile, "utf8"));
+  } catch (error) {
+    throw unreadable(`Bun's metafile ${metafile} is not JSON (${error.message})`);
+  }
+  const inputs = meta === null || typeof meta !== "object" ? undefined : meta.inputs;
+  if (inputs === null || typeof inputs !== "object" || Array.isArray(inputs)) {
+    throw unreadable(`Bun's metafile ${metafile} has no "inputs" object`);
+  }
+  const outside = [];
+  for (const key of Object.keys(inputs)) {
+    const file = path.resolve(root, key);
+    const rel = path.relative(root, file);
+    if (rel === ".." || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) outside.push(file);
+  }
+  if (outside.length === 0) return;
+  throw new Error(
+    `${label}: Bun read files outside its private copy of the declared files: ${outside.join(", ")}. ` +
+      "A declared file names each by absolute path (an import, a tsconfig.json paths entry, a package.json field such as main, a CSS @import), " +
+      "so it is not an input of the action; declare it and name it by a relative path or a package name",
+  );
+}
+
 /** Fails naming `cacheDir` when it holds anything: `bun build` is not to install (research R14). */
 export function checkCache(label, cacheDir) {
   if (readdirSync(cacheDir).length === 0) return;
@@ -266,15 +312,23 @@ function bunEnvironment(S, platform) {
 }
 
 /**
- * Runs `bun --config=<config> --no-env-file build <arguments>` with working directory `S/root`,
- * in an `S` its caller has laid out, with Bun's stdout and stderr captured. On a non-zero exit it
+ * Runs `bun --config=<config> --no-env-file build <arguments> --metafile=<S>/meta.json` with
+ * working directory `S/root`, in an `S` its caller has laid out, with Bun's stdout and stderr
+ * captured. On a non-zero exit it
  * throws an Error holding Bun's captured output and the line that `S/root` stands for the
  * workspace root; otherwise it returns the captured output, which the driver writes after the
  * checks that follow. As soon as Bun exits, whatever its status, it checks that Bun's install
  * cache `S/cache` stayed empty; that error comes first in the message it throws.
  */
 export function runBun(request, S, platform) {
-  const command = [process.execPath, `--config=${resolve(request.config)}`, "--no-env-file", "build", ...bunArguments(request)];
+  const command = [
+    process.execPath,
+    `--config=${resolve(request.config)}`,
+    "--no-env-file",
+    "build",
+    ...bunArguments(request),
+    `--metafile=${metafilePath(S)}`,
+  ];
   checkCommandLine(request.label, command, platform);
   const result = Bun.spawnSync(
     command,
@@ -328,7 +382,10 @@ function writeOutput(output) {
   if (output.stderr) process.stderr.write(output.stderr);
 }
 
-/** Runs one build request: lays out S, runs Bun, checks and copies the outputs; removes S. */
+/**
+ * Runs one build request: lays out S, runs Bun, checks what Bun read (its metafile's inputs) and
+ * then the outputs, and copies them; removes S.
+ */
 export function main(requestPath, platform = process.platform) {
   const request = JSON.parse(readFileSync(requestPath, "utf8"));
   // Canonical, so that /var -> /private/var or an 8.3 short name does not make Bun's working
@@ -349,6 +406,7 @@ export function main(requestPath, platform = process.platform) {
     const output = runBun(request, S, platform);
     if (request.mode === "compile") {
       try {
+        checkInputs(request.label, metafilePath(S), root, platform);
         finishCompile(request, S, platform, [...new Set([S, created])]);
       } catch (error) {
         writeOutput(output);
@@ -358,6 +416,7 @@ export function main(requestPath, platform = process.platform) {
       return;
     }
     try {
+      checkInputs(request.label, metafilePath(S), root, platform);
       checkOutputsWritten(request, root);
       checkFileModeFiles(request, root);
       checkAbsolutePaths(request.label, outputFiles(request, root), [...new Set([S, created])], platform);

@@ -20,7 +20,9 @@ Structure; fixtures and their option values are in [data-model.md](data-model.md
   two parts (`[ext]` = `js` for the bundle, approved at the analysis gate and reinstated; the CSS
   bundle named by the entry template with `[ext]` = `css`, approved at the plan gate; C-FILEMODE), and LD-3's extension (a
   bundled package's phantom import failing where the oracle's install resolves it); D4 stays
-  withdrawn, G2 being approved (research Part 4, Part 6).
+  withdrawn, G2 being approved (research Part 4, Part 6). The gate of the final review for G4
+  (2026-12-01): relying on the metafile's `inputs` keys being relative to Bun's working directory
+  (C-METAFILE).
 
 ## V1. Bundles equal the oracle (US1, US2; FR-041, SC-002)
 
@@ -82,16 +84,23 @@ E58), and `output_css = True` without a CSS import with the driver's missing-out
 `<name>.css` (research R5, E53); a `.xsqlite` mapped to `sqlite`, which fails with the driver's
 absolute-path error (research E41), colliding outputs in directory mode and a `define` value it
 cannot parse, and the driver's errors for an absolute path in an output (LD-1) and a command line
-over 32,767 characters on Windows; analysis fails, naming the attributes, for both or neither of
+over 32,767 characters on Windows; the driver's error naming the target and the file for an entry
+that imports by absolute path an undeclared file of the inner workspace (`abs_workspace`) or a file
+beside it (`abs_outside`), for `bun_build` in `app/` and `bun_compile` in `cli/`, each built with
+`--spawn_strategy=local` and, on Linux where the inner Bazel has it, `--spawn_strategy=linux-sandbox`
+(FR-003; research G4, E71); analysis fails, naming the attributes, for both or neither of
 `entry_point` and `entry_points`, in file mode for a naming template, `root` and a target name
 holding `[` (research R5), in directory mode for a `root` that is not an ancestor of every entry
 point, naming the root and the entry (FR-016; research R7), for `output_css = True` in directory
 mode, whether `output_dir`, `entry_points` or `splitting = True` gives it (research E55), and for an
 `exec_argv` element holding whitespace; `driver_test` shows every driver check of the contract,
 including a declared output Bun did not write, a file-mode file beyond the bundle, its map and the
-CSS bundle, also one in a subdirectory for a target name holding `/` (research E64), and an
-executable holding the private directory's path, and the Windows-only checks called with the
-platform `win32` on every OS.
+CSS bundle, also one in a subdirectory for a target name holding `/` (research E64), an
+executable holding the private directory's path, a file Bun's metafile lists outside the private
+root (an absolute key, a `..` key, and with `win32` a key on another drive) and a missing or
+malformed metafile, and a request whose entry imports a file by absolute path, run through the
+driver's `main`; the Windows-only checks and the inputs check are called with the platform `win32`
+on every OS.
 
 ## V4. Standalone executables (US4; FR-030–FR-035)
 
@@ -146,7 +155,8 @@ bazel test //bun/tests/canary/build:all --test_env=RULES_BUN_CANARY_RED=1
 ```
 
 Expected: all pass; then all fail, each message naming the rule behavior it guards (research Part
-5), C-FILEMODE naming D2 (1), file mode's `<name>.[ext]` and `output_css`.
+5), C-FILEMODE naming D2 (1), file mode's `<name>.[ext]` and `output_css`, and C-METAFILE naming G4,
+the driver's check that Bun read no file outside its private directory.
 
 ## V6. Hermeticity (US3; FR-020, FR-021, FR-018; SC-005)
 

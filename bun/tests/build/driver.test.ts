@@ -4,8 +4,8 @@
 // diagnostic, starting with the target's label.
 
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 
 // The driver is a data file of this test, copied beside it: <copy tree>/_main/bun/private/.
 const driver = await import(join(import.meta.dir, "..", "..", "private", "build_driver.js"));
@@ -343,4 +343,115 @@ describe("checkCommandLine", () => {
       driver.checkCommandLine("//p:app", ["x".repeat(2 * LIMIT)], platform);
     });
   }
+});
+
+describe("checkInputs", () => {
+  // A private root on a Windows execution platform, for path arithmetic only.
+  const WINDOWS_ROOT = "C:\\Users\\r\\AppData\\Local\\Temp\\rules_bun_build-abc\\root";
+
+  /** Bun's metafile in a fresh directory, `inputs` keyed by `keys` as `--metafile=` writes it (research E71). */
+  function metafile(keys: string[]): string {
+    const inputs = Object.fromEntries(keys.map((key) => [key, { bytes: 1, imports: [] }]));
+    return write(join(tmpDir(), "meta.json"), JSON.stringify({ inputs, outputs: {} }));
+  }
+
+  test("fails naming the target and an input outside S/root, as the path it resolves to", () => {
+    const { root } = privateDir();
+    const text = message(() =>
+      driver.checkInputs("//p:app", metafile(["app/main.ts", "../../outside/far.ts"]), root, process.platform),
+    );
+    expect(text).toStartWith("//p:app: ");
+    expect(text).toContain(resolve(root, "../../outside/far.ts"));
+    expect(text).not.toContain("main.ts");
+  });
+
+  test("names every input outside S/root: under S beside root, and an absolute key", () => {
+    const { S, root } = privateDir();
+    const text = message(() =>
+      driver.checkInputs("//p:app", metafile(["../tmp/x.ts", "/etc/hostname", "app/lib.ts"]), root, "linux"),
+    );
+    expect(text).toContain(join(S, "tmp", "x.ts"));
+    expect(text).toContain("/etc/hostname");
+    expect(text).not.toContain("lib.ts");
+  });
+
+  test("passes inputs inside S/root: sources, a package of the store, a name starting with .., Bun's node: modules", () => {
+    const { root } = privateDir();
+    const keys = [
+      "app/main.ts",
+      "node_modules/.bun/foo@1.0.0/node_modules/foo/index.js",
+      "..lib/x.ts",
+      // The polyfills Bun bundles for target browser (research E72).
+      "node:path",
+    ];
+    driver.checkInputs("//p:app", metafile(keys), root, process.platform);
+  });
+
+  test("on win32 fails for a key on another drive, an absolute key and a .. key with \\, naming each", () => {
+    const keys = ["D:/x/far.ts", "C:\\Windows\\far.ts", "..\\..\\outside\\far.ts", "app\\main.ts", "app/lib.ts"];
+    const text = message(() => driver.checkInputs("//p:app", metafile(keys), WINDOWS_ROOT, "win32"));
+    expect(text).toStartWith("//p:app: ");
+    expect(text).toContain("D:\\x\\far.ts");
+    expect(text).toContain("C:\\Windows\\far.ts");
+    expect(text).toContain("C:\\Users\\r\\AppData\\Local\\Temp\\outside\\far.ts");
+    expect(text).not.toContain("main.ts");
+    expect(text).not.toContain("lib.ts");
+  });
+
+  test("fails naming the metafile when Bun wrote none", () => {
+    const { root } = privateDir();
+    const missing = join(tmpDir(), "meta.json");
+    const text = message(() => driver.checkInputs("//p:app", missing, root, process.platform));
+    expect(text).toStartWith("//p:app: ");
+    expect(text).toContain(missing);
+  });
+
+  for (const [what, content] of [
+    ["is not JSON", "{"],
+    ["has no inputs", '{"outputs":{}}'],
+    ["has inputs that are not an object", '{"inputs":["app/main.ts"],"outputs":{}}'],
+  ]) {
+    test(`fails naming the metafile when it ${what}`, () => {
+      const { root } = privateDir();
+      const path = write(join(tmpDir(), "meta.json"), content);
+      const text = message(() => driver.checkInputs("//p:app", path, root, process.platform));
+      expect(text).toStartWith("//p:app: ");
+      expect(text).toContain(path);
+      expect(text).toContain("inputs");
+    });
+  }
+});
+
+describe("main", () => {
+  /** A file-mode request of `//p:abs` whose entry `p/abs.ts` holds `source`, and the declared bundle's path. */
+  function request(source: string): { path: string; bundle: string } {
+    const dir = tmpDir();
+    const bundle = join(dir, "out", "abs.js");
+    const body = {
+      label: "//p:abs",
+      mode: "file",
+      arguments: ["--outdir={outdir}", "--entry-naming=abs.[ext]", "p/abs.ts"],
+      outputs: [[`${BIN}/p/abs.js`, bundle]],
+      files: [["p/abs.ts", write(join(dir, "src", "abs.ts"), source)]],
+      trees: [],
+      links: [],
+      config: write(join(dir, "bunfig.toml"), ""),
+    };
+    return { path: write(join(dir, "abs.bun_build.json"), JSON.stringify(body)), bundle };
+  }
+
+  test("fails naming a file a declared source imports by absolute path, and copies no output", () => {
+    const far = realpathSync.native(write(join(tmpDir(), "outside", "far.ts"), 'export const far = "far";\n'));
+    const { path, bundle } = request(`import { far } from ${JSON.stringify(far.replaceAll("\\", "/"))};\nconsole.log(far);\n`);
+    const text = message(() => driver.main(path));
+    expect(text).toStartWith("//p:abs: ");
+    expect(text).toContain(far);
+    expect(existsSync(bundle)).toBe(false);
+  });
+
+  test("builds an entry whose imports stay inside the private directory", () => {
+    const { path, bundle } = request('const x: string = "inside";\nconsole.log(x);\n');
+    driver.main(path);
+    expect(readFileSync(bundle, "utf8")).toContain('"inside"');
+  });
 });

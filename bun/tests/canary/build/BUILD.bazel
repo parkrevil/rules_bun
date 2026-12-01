@@ -59,6 +59,12 @@ bun_test(
     deps = [":support"],
 )
 
+bun_test(
+    name = "c_metafile_test",
+    srcs = ["c_metafile.test.ts"],
+    deps = [":support"],
+)
+
 # Its host builds use process.execPath; only the Windows target's base executable
 # is in data (plan.md's disk budget).
 bun_test(

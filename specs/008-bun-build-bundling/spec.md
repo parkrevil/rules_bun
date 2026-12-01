@@ -567,7 +567,13 @@ outside this feature.
 - **FR-003**: Bun MUST be able to load only the files the target and its `deps` declare: an import
   of any other file (a sibling, a `../` path, a workspace-root file, a source-tree `node_modules`,
   a hub package not in `deps`) MUST fail the build with Bun's module-not-found error, on every OS,
-  sandboxed and with `--spawn_strategy=local`. npm packages MUST resolve as the pinned Bun resolves
+  sandboxed and with `--spawn_strategy=local`. A file that a declared file names by an absolute
+  path, which Bun reads from the host's file system wherever it lies, MUST fail the build with an
+  English error naming the target and the file, found among the inputs Bun's metafile lists, with
+  `--spawn_strategy=local` and in Bazel's Linux sandbox (research G4, E71, approved 2026-12-01);
+  two such reads stay unchecked, because Bun lists neither among its inputs, and the documentation
+  MUST state them: a file a `tsconfig.json` `extends` by an absolute path, and a module whose every
+  `import()` tree shaking removes. npm packages MUST resolve as the pinned Bun resolves
   them in the layout `bun_binary` and `bun_test` use (features 003 and 006).
 - **FR-004**: The target's outputs MUST be the files it declares, by mode (FR-005). In directory
   mode they are one directory, `<name>`, holding every file Bun writes under the target's output
@@ -892,7 +898,8 @@ outside this feature.
 - The toolchain version is the one the ruleset pins (Bun 1.4.4); registering the toolchain stays
   the consumer's job.
 - The options the user listed are the scope. Other documented `bun build` options (`--watch`,
-  `--app`, `--no-bundle`, `--metafile`, `--banner`, `--footer`, `--drop`, `--conditions`,
+  `--app`, `--no-bundle`, `--metafile` as an option of the target (the rule passes its own to
+  check what Bun read, FR-003), `--banner`, `--footer`, `--drop`, `--conditions`,
   `--keep-names`, `--css-chunking`, `--check`, the JSX and React options, `--bytecode`,
   `--bytecode-order`, `--asset`, the `--windows-*` metadata, and `--trim`,
   `--disallow-code-generation-from-strings` and `bun compile` (`--aot`), which bun.com documents
