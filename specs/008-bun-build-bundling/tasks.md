@@ -1674,3 +1674,11 @@ Errors in the docs the workflow's final reviews found when run a twelfth time, a
 
 - [X] T115 State in `public_path`'s doc and data-model.md what the pinned Bun prefixes: an asset's path and, with `splitting`, a chunk's, not an external import (research E81); pin it with canary C-PUBLICPATH, recorded green and then in its red mode, since no test backed the statement (constitution II)
 - [X] T116 State in `define`'s doc, spec's edge case and data-model.md how the pinned Bun reads a `--define` value: a JSON value as that value, a value that starts with one as only that leading value (`1 + 2` gives `1`), a name or a chain of names joined by `.` as that expression, other text as a string, `{` failing (research E24, E81); pin it with canary C-DEFINE, recorded green and then in its red mode
+
+---
+
+## Phase 27: Thirteenth re-run final review fix
+
+The omission the workflow's final reviews found when run a thirteenth time, after T116 (research Part 6, "Thirteenth re-run of the final review (2026-12-02)").
+
+- [X] T117 Name in `public_path`'s doc and data-model.md the map's path in the `//# sourceMappingURL=` comment, which Bun prefixes with `sourcemap = "linked"` (research E61, E82); C-PUBLICPATH's build also passes `--sourcemap=linked` and checks the comment, recorded green and then in its red mode; docs and canary only

@@ -587,7 +587,7 @@ A bundle built with `packages = "external"` needs those packages in the `deps` o
             values = ["external", "bundle", ""],
         ),
         "public_path": attr.string(
-            doc = "Bun's `--public-path`, a prefix Bun adds to the paths of the output files a bundle names: an asset's and, with `splitting`, a chunk's. An external import keeps its specifier, unprefixed. Unset by default: the flag is not passed and Bun's default applies, no prefix, so those paths stay relative (`./logo-<hash>.svg`; bun.com/docs/bundler: \"By default these imports are relative\", `publicPath` \"default is undefined\").",
+            doc = "Bun's `--public-path`, a prefix Bun adds to the paths of the output files a bundle names: an asset's, with `splitting` a chunk's, and with `sourcemap = \"linked\"` the map's in the `//# sourceMappingURL=` comment. An external import keeps its specifier, unprefixed. Unset by default: the flag is not passed and Bun's default applies, no prefix, so those paths stay relative (`./logo-<hash>.svg`; bun.com/docs/bundler: \"By default these imports are relative\", `publicPath` \"default is undefined\").",
         ),
         "target": attr.string(
             doc = "Bun's `--target`: `browser`, `bun` or `node`; Bazel rejects any other value when it loads the `BUILD` file. Unset by default: the flag is not passed and Bun's default applies. The pinned Bun builds for `browser`, also with `format = \"cjs\"`, for which bun.com/docs/bundler gives `node`. For an entry point that starts with a Bun shebang (`#!/usr/bin/env bun`) it builds for `bun`, as bun.com gives, and does so whatever `target` is set to.",
