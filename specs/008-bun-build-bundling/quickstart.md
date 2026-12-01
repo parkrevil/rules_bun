@@ -43,7 +43,8 @@ same prefix (research E16, E61).
 ## V2. Consumers use the outputs (US1-3, US1-4, FR-005, FR-008)
 
 ```sh
-bazel test //bun/tests/build:consumers_test //bun/tests/build:dir_data_test //bun/tests/build:data_npm_test
+bazel test //bun/tests/build:consumers_test //bun/tests/build:dir_data_test //bun/tests/build:data_npm_test \
+  //bun/tests/build:dir_data_coverage_test
 bazel run //bun/tests/build/fixtures/basic:serve
 bazel run //bun/tests/build/fixtures/external:run_external
 ```
@@ -57,7 +58,9 @@ configuration gives two outputs that both import; a directory output in `data` o
 `bun_test` and `bun_library` works (`dir_data_test`; their analysis in `//bun/tests:copy_tree`),
 also one holding `node_modules/` in the data of a `bun_test` and a `bun_binary` with an npm
 dependency, whose launcher's stale-link check takes it for declared, and one that is a scope
-directory under `node_modules/` itself (`data_npm_test`; T093, T100).
+directory under `node_modules/` itself (`data_npm_test`; T093, T100); under `COVERAGE_DIR`, as `bazel
+coverage` runs it, a `bun_test` importing a file of a produced directory reports it under the
+produced directory's path (`dir_data_coverage_test`; T104).
 
 ## V3. Analysis and build failures (US1-5, US1-6, US2-9, US5-3, FR-016, edge cases)
 

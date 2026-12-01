@@ -237,6 +237,22 @@ bun_test(
     ],
 )
 
+# A bun_test that imports a file of a produced directory, run by dir_data_coverage_test with
+# COVERAGE_DIR, as bazel coverage runs it (FR-008; tasks.md T104).
+bun_test(
+    name = "dir_data_coverage_target_test",
+    srcs = ["dir_data_coverage.test.ts"],
+    tags = ["manual"],
+    deps = [":dir_data_lib"],
+)
+
+bun_test(
+    name = "dir_data_coverage_test",
+    srcs = ["dir_data_coverage_spawn.test.ts"],
+    data = [":dir_data_coverage_target_test"],
+    deps = ["//bun/tests/support:spawn"],
+)
+
 bun_test(
     name = "dir_data_test",
     srcs = ["dir_data.test.ts"],

@@ -126,8 +126,10 @@ function runfilesResolver(error = fail) {
 // Rewrites Bun's LCOV report for Bazel (research R8, G7, G15). Each SF: value is
 // read joined to the second process's working directory and, when absolute, as
 // itself; a record naming this file is removed, and a record naming exactly one
-// declared copy is rewritten to that copy's original File.path. A record naming
-// no declared copy or several fails the test without a report.
+// declared copy, or a file under the copy of a directory a rule produced in the
+// target's data (feature 008 FR-008; tasks.md T104), is rewritten to that copy's
+// original File.path, or to the file's path under the original directory's. A
+// record naming no declared file or several fails the test without a report.
 function rewriteCoverage(config, rlocation, lcov, cwd) {
   const self = normalize(realpathSync(import.meta.path));
   const originals = new Map();
@@ -135,6 +137,12 @@ function rewriteCoverage(config, rlocation, lcov, cwd) {
     originals.set(normalize(realpathSync(rlocation(copy))), original);
   }
   const root = realpathSync(cwd);
+  // The copy of each produced directory lies at its runfiles path under the copy-tree root, the
+  // working directory of `bun test` (declaredSet).
+  const directories = (config.data_directory_originals ?? []).map(([directory, original]) => [
+    normalize(join(root, directory.split("/").join(sep))) + sep,
+    original,
+  ]);
 
   const records = [];
   let record = [];
@@ -155,14 +163,20 @@ function rewriteCoverage(config, rlocation, lcov, cwd) {
     const readings = [normalize(join(root, value))];
     if (isAbsolute(value)) readings.push(normalize(value));
     if (readings.includes(self)) continue;
-    const matches = [...new Set(readings.filter((r) => originals.has(r)))];
-    if (matches.length === 0) {
+    const matches = new Set();
+    for (const reading of readings) {
+      if (originals.has(reading)) matches.add(originals.get(reading));
+      for (const [prefix, original] of directories) {
+        if (reading.startsWith(prefix)) matches.add(`${original}/${reading.slice(prefix.length).split(sep).join("/")}`);
+      }
+    }
+    if (matches.size === 0) {
       fail(`${config.label}: coverage record SF:${value} names no declared file`);
     }
-    if (matches.length > 1) {
+    if (matches.size > 1) {
       fail(`${config.label}: coverage record SF:${value} names several declared files`);
     }
-    lines[index] = `SF:${originals.get(matches[0])}`;
+    lines[index] = `SF:${[...matches][0]}`;
     out.push(...lines);
   }
   return out.length ? out.join("\n") + "\n" : "";

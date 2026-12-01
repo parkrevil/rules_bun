@@ -118,6 +118,7 @@ ignored, except in file mode (research R5):
 | Condition |
 |---|
 | An ancestor of the private directory holds `node_modules`, `package.json`, `tsconfig.json` or `jsconfig.json` (G1) |
+| A declared file is a checked-in source directory, which Bazel passes as a file (names it and says to pass its files with `glob(["<dir>/**"])`; spec FR-008, research B17); any other failure of laying out the private copy starts with the target's label and keeps its message (tasks.md T106) |
 | Before Bun runs: a `tsconfig.json` or `jsconfig.json` in the private root, or a file such a chain extends there, has an `extends` value (a string, or each string of an array) naming a file outside the private root, as a path relative to the file's directory, with `.json` added, or as a package `Bun.resolveSync` finds; names the target, the configuration file (relative to the private root) and the value. Bun does not list an extended file among its metafile's inputs (research E71, E73, TS1, TS2) |
 | On a Windows execution platform: Bun's command line longer than 32,767 characters, Windows' limit, where Bun's own run fails too (names length and limit; research R13) |
 | Bun fails: Bun's own diagnostic, plus a line saying the private root stands for the workspace root |
