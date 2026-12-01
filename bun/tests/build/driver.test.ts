@@ -521,6 +521,41 @@ describe("checkConfigs", () => {
     expect(text).toContain("node_modules/.bun/q@1.0.0/node_modules/q/jsconfig.json");
   });
 
+  // More than one top-level "extends" key: the pinned Bun applies the first, Bun.JSONC.parse and
+  // JSON.parse keep the last, so the config is ambiguous and fails, whichever comes first
+  // (research E78; tasks.md T107). The keys are compared decoded; nested keys, comments and strings
+  // holding "extends" do not count.
+  const ESCAPED_EXTENDS = "\\" + "u0065xtends";
+
+  for (const [what, text] of [
+    ["the outside one first", '{"extends": "<outside>/base.json", "extends": "./local.json"}'],
+    ["the inside one first", '{"extends": "./local.json", "extends": "<outside>/base.json"}'],
+    ["the first spelled with a JSON escape", `{"${ESCAPED_EXTENDS}": "<outside>/base.json", "extends": "./local.json"}`],
+  ]) {
+    test(`fails naming the config of a duplicate "extends" key, ${what}`, () => {
+      const { root } = layout({ "app/tsconfig.json": text, "app/local.json": "{}" });
+      const message_ = message(() => driver.checkConfigs("//p:app", root, process.platform));
+      expect(message_).toStartWith("//p:app: ");
+      expect(message_).toContain('app/tsconfig.json holds 2 top-level "extends" keys');
+    });
+  }
+
+  test('passes a nested "extends", comments and a string holding "extends" beside one top-level key', () => {
+    const { root } = layout({
+      "app/tsconfig.json": [
+        "{",
+        '  // "extends": "<outside>/a.json",',
+        '  /* "extends": "<outside>/b.json", */',
+        '  "compilerOptions": { "extends": "x", "paths": { "extends": ["y"] } },',
+        '  "description": "a \\"extends\\": key",',
+        '  "extends": "./local.json",',
+        "}",
+      ].join("\n"),
+      "app/local.json": "{}",
+    });
+    driver.checkConfigs("//p:app", root, process.platform);
+  });
+
   /** A directory link at `path` to `target`: a junction on Windows, which needs no privilege; a symlink elsewhere. */
   function dirLink(target: string, path: string): void {
     mkdirSync(dirname(path), { recursive: true });

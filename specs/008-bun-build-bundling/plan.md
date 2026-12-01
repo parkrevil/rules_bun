@@ -515,6 +515,11 @@ root checks of FR-016 (T105), coverage of a file of a produced directory (T104) 
 labelled layout failures (T106) have tests, each recorded red first; `public_path`'s doc states
 Bun's default (T103, E77). The other principles are unchanged.
 
+Re-check after the eighth re-run of the final reviews (2026-12-02; research Part 6): II: a
+configuration file with more than one top-level `extends` key fails the build, the pinned Bun and
+JSON parsers disagreeing on which applies (E78), with `driver_test` and `build_failures_test`
+cases recorded red first. The other principles are unchanged.
+
 ## Project Structure
 
 ### Documentation (this feature)

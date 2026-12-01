@@ -113,7 +113,9 @@ malformed metafile, an `extends` outside the private root (absolute, relative, j
 name, in an array, at the end of a chain inside it, through a package `Bun.resolveSync` finds, in a
 JSONC `jsconfig.json` of a package of the store) while a cycle, an unresolved package and an
 unparsable config pass, a directory link to an ancestor (a junction on Windows) ends the scan and a
-config reached through a link to its directory is named once, and requests whose entry imports a file by absolute path or whose declared
+config reached through a link to its directory is named once, a config with two top-level
+`extends` keys fails whichever comes first and whether escaped (a nested key, comments and a string
+holding `extends` do not count), and requests whose entry imports a file by absolute path or whose declared
 `tsconfig.json` extends one, run through the driver's `main`; the Windows-only checks, the inputs
 check and the resolution of an `extends` value are called with the platform `win32` on every OS.
 

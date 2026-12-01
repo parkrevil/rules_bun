@@ -152,6 +152,20 @@ bun_build(
 
 # The test writes abs_tsconfig/tsconfig.json, whose extends names by absolute path, known only at
 # test time, a config beside the workspace that sets jsxFactory (research G4, E71, E73).
+# The test writes dup_tsconfig/tsconfig.json, whose two top-level "extends" keys name, the first by
+# absolute path, a config beside the workspace that sets jsxFactory and the declared local.json
+# (research E78; tasks.md T107).
+bun_build(
+    name = "dup_tsconfig",
+    srcs = [
+        "dup_tsconfig/local.json",
+        "dup_tsconfig/main.tsx",
+        "dup_tsconfig/tsconfig.json",
+    ],
+    entry_point = "dup_tsconfig/main.tsx",
+    tags = ["manual"],
+)
+
 bun_build(
     name = "abs_tsconfig",
     srcs = [
