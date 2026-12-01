@@ -2,9 +2,12 @@
 // private copy of the declared files, so an undeclared import, a source node_modules directory and
 // a package that is not in deps fail with Bun's own "Could not resolve", with the default strategy
 // and with --spawn_strategy=local; in file mode, a file Bun writes beyond the declared outputs, or
-// a declared CSS output it does not write, fails the build naming the target (tasks.md T028).
+// a declared CSS output it does not write, fails the build naming the target (tasks.md T028). A file
+// a declared source imports by absolute path fails the build naming it (research G4, E71).
 
 import { afterAll, expect, test } from "bun:test";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { rlocation } from "../support/spawn.ts";
 import { Inner, INNER_TIMEOUT } from "./support/inner.ts";
 
@@ -312,3 +315,77 @@ test.skipIf(process.platform !== "win32")(
   },
   INNER_TIMEOUT,
 );
+
+// A declared source that imports by absolute path a file the target does not declare (finding A;
+// research G4, E71): Bun reads it from the host's file system and succeeds, and the driver then
+// fails the build, naming the target and the file, which it finds among the inputs of Bun's
+// metafile. The absolute paths exist only at test time, so the test writes the entry points: each
+// imports either sibling.ts, an undeclared file of its package in the inner workspace, or a file the
+// test writes beside the inner workspace, under TEST_TMPDIR, not under /tmp, which Bazel's Linux
+// sandbox replaces with a directory of its own (E71). Each builds with --spawn_strategy=local and,
+// on Linux where the inner Bazel has the strategy, --spawn_strategy=linux-sandbox.
+
+const OUTSIDE = join(inner.root, "outside", "abs_outside.ts");
+mkdirSync(dirname(OUTSIDE), { recursive: true });
+writeFileSync(OUTSIDE, 'export const outside = "abs-outside";\n');
+
+/** The path of a file as an import specifier, with "/" separators. */
+const specifier = (path: string) => JSON.stringify(path.replaceAll("\\", "/"));
+
+// Target, the binding it imports, the file it imports by absolute path in a package, and that
+// file's path as the driver names it, from the inner root's directory on.
+const ABSOLUTE: [string, string, (pkg: string) => string, (pkg: string) => string][] = [
+  ["abs_workspace", "sibling", (pkg) => join(inner.dir, pkg, "sibling.ts"), (pkg) => `${basename(inner.root)}/w/${pkg}/sibling.ts`],
+  ["abs_outside", "outside", () => OUTSIDE, () => `${basename(inner.root)}/outside/abs_outside.ts`],
+];
+
+for (const pkg of ["app", "cli"]) {
+  for (const [target, binding, imported] of ABSOLUTE) {
+    const source = `import { ${binding} } from ${specifier(imported(pkg))};\nconsole.log(${binding});\n`;
+    writeFileSync(join(inner.dir, pkg, `${target}.ts`), source);
+  }
+}
+
+/**
+ * Whether the inner Bazel has the linux-sandbox strategy: Bazel registers it only where its Linux
+ * sandbox works, and rejects a strategy it did not register before it loads a package.
+ */
+async function hasLinuxSandbox(): Promise<boolean> {
+  if (process.platform !== "linux") return false;
+  const result = await inner.run(["build", "--nobuild", "--spawn_strategy=linux-sandbox", "//app:syntax_error.ts"]);
+  if (result.exitCode === 0) return true;
+  const output = result.stdout + result.stderr;
+  if (output.includes("'linux-sandbox' was requested for explicit default strategies but no strategy with that identifier was registered")) {
+    console.log("The linux-sandbox cases are skipped: the inner Bazel has no linux-sandbox strategy on this machine.");
+    return false;
+  }
+  throw new Error(`the inner Bazel's probe of linux-sandbox failed:\n${output}`);
+}
+
+const LINUX_SANDBOX = await hasLinuxSandbox();
+
+const ABSOLUTE_STRATEGIES: [string, string[], boolean][] = [
+  ["local strategy", ["--spawn_strategy=local"], false],
+  ["linux-sandbox", ["--spawn_strategy=linux-sandbox"], !LINUX_SANDBOX],
+];
+
+for (const [rule, pkg, run, pkgLabel] of [
+  ["bun_build", "app", build, label],
+  ["bun_compile", "cli", buildCli, cliLabel],
+] as [string, string, (target: string, strategy: string[]) => Promise<string>, (target: string) => string][]) {
+  for (const [target, , , named] of ABSOLUTE) {
+    for (const [name, strategy, skip] of ABSOLUTE_STRATEGIES) {
+      test.skipIf(skip)(
+        `${rule} ${target}, ${name}: the file imported by absolute path fails the build, named`,
+        async () => {
+          const output = await run(target, strategy);
+          expect(output).toMatch(new RegExp(`${pkgLabel(target)}: Bun read files outside its private copy of the declared files: `));
+          expect(output).toContain(named(pkg));
+          // Bun succeeded: the driver's line for Bun's own failure is absent.
+          expect(output).not.toContain(DRIVER_LINE);
+        },
+        INNER_TIMEOUT,
+      );
+    }
+  }
+}

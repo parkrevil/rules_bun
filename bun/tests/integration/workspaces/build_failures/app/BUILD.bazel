@@ -133,6 +133,23 @@ bun_build(
     target = "bun",
 )
 
+# The test writes the entry points of abs_workspace and abs_outside, since the absolute path each
+# imports exists only at test time: sibling.ts of this package, undeclared, and a file beside the
+# workspace (research G4, E71).
+bun_build(
+    name = "abs_workspace",
+    srcs = ["abs_workspace.ts"],
+    entry_point = "abs_workspace.ts",
+    tags = ["manual"],
+)
+
+bun_build(
+    name = "abs_outside",
+    srcs = ["abs_outside.ts"],
+    entry_point = "abs_outside.ts",
+    tags = ["manual"],
+)
+
 # A define value of 33,000 characters: on Windows, Bun's command line is over the limit of 32,767
 # and the driver fails naming it (research R13); elsewhere the test skips it.
 bun_build(

@@ -1,8 +1,9 @@
 // The oracle run of the bun_build and bun_compile tests (spec P1, research R15): the pinned Bun's
 // own `bun build` (`process.execPath`, the registered toolchain's Bun, constitution III) in a
 // fresh directory laid out as the workspace, the fixture packages installed there by the pinned
-// Bun's isolated install, with the rule-owned options, so its outputs are what the rules must
-// write byte for byte.
+// Bun's isolated install, with the rule-owned options but `--metafile`, which writes only a file
+// outside the outputs and leaves them byte-identical (research E71), so its outputs are what the
+// rules must write byte for byte.
 
 import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";

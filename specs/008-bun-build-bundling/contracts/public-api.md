@@ -119,6 +119,7 @@ ignored, except in file mode (research R5):
 | An ancestor of the private directory holds `node_modules`, `package.json`, `tsconfig.json` or `jsconfig.json` (G1) |
 | On a Windows execution platform: Bun's command line longer than 32,767 characters, Windows' limit, where Bun's own run fails too (names length and limit; research R13) |
 | Bun fails: Bun's own diagnostic, plus a line saying the private root stands for the workspace root |
+| Bun exits with status 0 but its metafile lists among its `inputs` a file outside the private root, one a declared file names by absolute path; names the target and each such file, its key resolved against the private root; a missing metafile, or one without an `inputs` object, fails too (research G4, E71; checked before the outputs) |
 | Bun exits with status 0 but a declared output is missing where Bun was to write it, `<name>.css` of an `output_css = True` target that imports no CSS among them (names the target and the output; research R5) |
 | In file mode, Bun wrote a file into the output directory beyond the declared bundle, map and CSS bundle: `<name>.css` without `output_css` (the message says to set `output_css = True`), or an HTML import's `<name>.html` and `page-<hash>.js`, an asset, a `.node`, `.wasm` or embedded-database copy (the message says that such imports need directory mode); names the target and each file (research R5, E53) |
 | An output, a `bun_compile` executable included, holds the private directory's absolute path (`__filename`, `__dirname`; LD-1) |
@@ -131,8 +132,9 @@ rule covers it, the test named below for each rule (constitution II): every attr
 default; the values `target`, `format`, `sourcemap` and `packages` accept, Bazel rejecting any
 other when it loads the `BUILD` file (tested by `build_failures_test`'s `values/` for `bun_build`
 and `cli_values/` for `bun_compile`; research R6, E69); the outputs and where they land; the rule-owned options (`--config=`, `--no-env-file`,
-`--outdir` and, in file mode, `--entry-naming=<name>.[ext]`, and for `bun_compile` `--compile`,
-`--target`, `--compile-executable-path`, `--outfile`); the mode, which `output_dir`, `entry_points`
+`--metafile=<private directory>/meta.json`, `--outdir` and, in file mode,
+`--entry-naming=<name>.[ext]`, and for `bun_compile` `--compile`, `--target`,
+`--compile-executable-path`, `--outfile`; research G4); the mode, which `output_dir`, `entry_points`
 and `splitting` select as in rules_nodejs's bundler, and the file-mode outputs `<name>.js`, for
 `sourcemap` `linked` and `external` `<name>.js.map`, and for `output_css = True` `<name>.css`
 (research R5); that `root` must be an ancestor of every entry point, analysis failing otherwise
@@ -153,9 +155,14 @@ which the target's `deps` do not provide, fails with Bun's module-not-found erro
 E60), because the rules do not lay out the fallback `node_modules/.bun/node_modules` through which
 bun.com documents that Bun's isolated install lets such an import resolve (`install.hoist`, default
 `true`; research R3, LD-3, E54); environment inlining through `define` and Bun's empty environment
-(LD-2); absolute-path failures (LD-1); the ancestor check (G1); that the rule does not keep Bun from reading a
-file a declared file names by an absolute path, which is not an input of the action (research E71;
-gate item G4, open); that a directory a rule produced
+(LD-2); absolute-path failures (LD-1); the ancestor check (G1); that a file a declared file names by an absolute
+path, which Bun reads though it is not an input of the action, fails the build naming it, as Bun's
+metafile lists it among its inputs (tested by `build_failures_test`'s `abs_workspace` and
+`abs_outside` for `bun_build` and `cli:abs_workspace` and `cli:abs_outside` for `bun_compile`,
+each with `--spawn_strategy=local` and, on Linux where the inner Bazel has it, `linux-sandbox`;
+research G4, E71), while a file a `tsconfig.json` `extends` by an absolute path and a module whose
+every `import()` tree shaking removes are not checked, Bun listing neither (E71; S1, "splitting");
+that a directory a rule produced
 among the inputs, in `srcs` or in a `bun_library` dep's `data`, is copied (tested for `bun_build` by
 `oracle_test`'s `dir_input:from_srcs` and `dir_input:from_data`, and for `bun_compile` by
 `compile:oracle_test`'s and `compile:run_test`'s `hello`, in `srcs`, and `hello_off`, in a
