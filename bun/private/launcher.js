@@ -198,22 +198,33 @@ function declaredSet(config, rlocation) {
 // build no longer declares, so a link an earlier build made can remain and
 // point into a store entry the target still carries (research R6, "Stale
 // links"). Checked are the `node_modules` directories of the declared store
-// entries and every `node_modules` directory outside `.store`.
+// entries and every `node_modules` directory outside `.store`, except those
+// inside the copy of a directory a rule produced in the target's data, which
+// is declared as a whole with every file under it (feature 008 research R11;
+// tasks.md T093).
 function staleLink(config, rlocation, paths) {
   const root = copyTreeRoot(config, rlocation);
   const native = (path) => path.split("/").join(sep);
+  const dataDirectories = new Set((config.data_directories ?? []).map(native));
   const declared = new Set([...config.links, ...config.directories].map(native));
-  // Directories under a node_modules directory that hold a declared copy.
+  // Directories under a node_modules directory that hold a declared copy or a declared data directory.
   const holders = new Set();
-  for (const path of paths) {
-    if (!path.startsWith(root + sep)) continue;
-    const parts = path.slice(root.length + 1).split(sep);
-    declared.add(parts.join(sep));
+  const hold = (parts) => {
     for (let i = 0; i < parts.length - 2; i++) {
       if (parts[i] !== "node_modules") continue;
       const end = parts[i + 1].startsWith("@") ? i + 3 : i + 2;
       if (end < parts.length) holders.add(parts.slice(0, end).join(sep));
     }
+  };
+  for (const path of paths) {
+    if (!path.startsWith(root + sep)) continue;
+    const parts = path.slice(root.length + 1).split(sep);
+    declared.add(parts.join(sep));
+    hold(parts);
+  }
+  for (const directory of dataDirectories) {
+    declared.add(directory);
+    hold(directory.split(sep));
   }
   let found;
   const checkEntry = (rel) => {
@@ -236,6 +247,8 @@ function staleLink(config, rlocation, paths) {
       // Links are not followed: a link outside node_modules is no output of this ruleset.
       if (!entry.isDirectory() || (rel === "" && entry.name === ".store")) continue;
       const path = rel === "" ? entry.name : rel + sep + entry.name;
+      // A declared data directory's node_modules directories are its own files, not package links.
+      if (dataDirectories.has(path)) continue;
       if (entry.name === "node_modules") checkNodeModules(path);
       else visit(path);
     }

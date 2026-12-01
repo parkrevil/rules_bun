@@ -1,0 +1,19 @@
+load("//bun:defs.bzl", "bun_binary", "bun_build")
+
+# A directory a rule produced that holds node_modules/, in the data of targets with an npm
+# dependency (FR-008; tasks.md T093): bun_build's directory mode writes the bundle under
+# node_modules/. Under the lockfile's directory, so that bundle-esm resolves.
+package(default_visibility = ["//bun/tests/build:__pkg__"])
+
+bun_build(
+    name = "npm_dir",
+    entry_naming = "node_modules/embedded/[name].[ext]",
+    entry_points = ["entry.ts"],
+)
+
+bun_binary(
+    name = "main",
+    data = [":npm_dir"],
+    entry_point = "main.ts",
+    deps = ["//bun/tests/build/fixtures:node_modules/bundle-esm"],
+)
