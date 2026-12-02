@@ -445,3 +445,24 @@ test(
   },
   INNER_TIMEOUT,
 );
+
+// A declared tsconfig.json whose line comment a CR ends, then two top-level "extends" keys, the first
+// naming by absolute path the config beside the inner workspace: the pinned Bun ends the comment at
+// the CR and applies the first key, so the driver, reading the comment as Bun does, fails the build
+// (research E86; tasks.md T122).
+
+writeFileSync(
+  join(inner.dir, "app", "cr_tsconfig", "tsconfig.json"),
+  `{// a comment\r"extends": ${JSON.stringify(OUTSIDE_BASE.replaceAll("\\", "/"))}, "extends": "./local.json"}\n`,
+);
+
+test(
+  "bun_build cr_tsconfig, local strategy: a line comment ended by a CR before two \"extends\" keys fails the build, named",
+  async () => {
+    const output = await build("cr_tsconfig", ["--spawn_strategy=local"]);
+    expect(output).toMatch(new RegExp(`${label("cr_tsconfig")}: `));
+    expect(output).toContain('app/cr_tsconfig/tsconfig.json holds 2 top-level "extends" keys');
+    expect(output).not.toContain(DRIVER_LINE);
+  },
+  INNER_TIMEOUT,
+);

@@ -386,8 +386,10 @@ function jsoncTokens(text) {
   for (let i = 0; i < text.length; ) {
     const c = text[i];
     if (c === "/" && text[i + 1] === "/") {
-      const end = text.indexOf("\n", i);
-      i = end === -1 ? text.length : end + 1;
+      // A line comment ends at any ECMAScript line terminator, as the pinned Bun ends it (E86).
+      let end = i + 2;
+      while (end < text.length && !LINE_TERMINATORS.includes(text[end])) end += 1;
+      i = end;
     } else if (c === "/" && text[i + 1] === "*") {
       const end = text.indexOf("*/", i + 2);
       i = end === -1 ? text.length : end + 2;
@@ -469,6 +471,37 @@ export function topLevelEntries(text) {
   return entries;
 }
 
+/** `Bun.JSONC.parse` (research S16), which reads a configuration file as the pinned Bun does (E86). */
+function jsoncParse(text) {
+  return Bun.JSONC.parse(text);
+}
+
+/** The strings of an `extends` value: the value when a string, the strings directly in it when an array. */
+function extendsStrings(value) {
+  if (typeof value === "string") return [value];
+  return Array.isArray(value) ? value.filter((v) => typeof v === "string") : [];
+}
+
+/**
+ * How the scan's reading of a configuration file differs from `parsed`, the object
+ * `Bun.JSONC.parse` read from it, or undefined: their top-level keys, the scan's taken once each, and
+ * their last `extends` values must be the same (research E86; tasks.md T122).
+ */
+function readingDifference(entries, parsed) {
+  const scannedKeys = [...new Set(entries.map((entry) => entry.key))].sort();
+  const parsedKeys = Object.keys(parsed).sort();
+  if (JSON.stringify(scannedKeys) !== JSON.stringify(parsedKeys)) {
+    return `its scan finds the top-level keys ${JSON.stringify(scannedKeys)}, Bun.JSONC.parse ${JSON.stringify(parsedKeys)}`;
+  }
+  const last = entries.filter((entry) => entry.key === "extends").at(-1);
+  const scannedValue = last ? last.strings : [];
+  const parsedValue = extendsStrings(parsed.extends);
+  if (JSON.stringify(scannedValue) !== JSON.stringify(parsedValue)) {
+    return `its scan reads the "extends" value ${JSON.stringify(scannedValue)}, Bun.JSONC.parse ${JSON.stringify(parsedValue)}`;
+  }
+  return undefined;
+}
+
 /**
  * Before Bun runs, fails naming the target and, for each, the configuration file (relative to
  * `root`) and its `extends` value, when a value of the `extends` of a tsconfig.json or jsconfig.json
@@ -482,14 +515,18 @@ export function topLevelEntries(text) {
  * also when `Bun.JSONC.parse` rejects the file. A chain is followed through files inside `root`,
  * each once. A file with more than one top-level `extends` key fails as well, before the files
  * outside are named: the pinned Bun applies the first and `Bun.JSONC.parse` keeps the last, so
- * which file it extends is ambiguous (research E78).
+ * which file it extends is ambiguous (research E78). Where `Bun.JSONC.parse` (`parse`, replaced in
+ * tests) reads a file, the scan's top-level keys and last `extends` value must be its own, or the
+ * build fails naming the file, so that a difference between the two readers can only fail a build
+ * (research E86).
  */
-export function checkConfigs(label, root, platform, resolve = resolveModule) {
+export function checkConfigs(label, root, platform, resolve = resolveModule, parse = jsoncParse) {
   const path = pathOf(platform);
   const pending = configFiles(root);
   const seen = new Set();
   const outside = [];
   const ambiguous = [];
+  const differences = [];
   while (pending.length > 0) {
     const config = pending.shift();
     if (seen.has(config)) continue;
@@ -498,19 +535,26 @@ export function checkConfigs(label, root, platform, resolve = resolveModule) {
     const text = readFileSync(config, "utf8");
     let parsed;
     try {
-      parsed = Bun.JSONC.parse(text);
+      parsed = parse(text);
     } catch {
       parsed = undefined;
     }
+    const entries = topLevelEntries(text);
+    // Where Bun.JSONC.parse reads the file, the scan must read it alike, or the build fails, so that a
+    // difference between the two readers can only fail a build (research E86; tasks.md T122).
+    if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
+      const difference = readingDifference(entries, parsed);
+      if (difference !== undefined) differences.push(`the rule reads ${name} differently from Bun: ${difference}`);
+    }
     // A key written with a backslash may be "extends" as some reader decodes it, so it counts as one
     // and its value is checked (research E84; tasks.md T119).
-    const scanned = topLevelEntries(text).filter((entry) => entry.key === "extends" || entry.escaped);
+    const scanned = entries.filter((entry) => entry.key === "extends" || entry.escaped);
     if (scanned.length > 1) {
       const note = scanned.some((entry) => entry.escaped) ? " (a key written with a backslash escape counts as one)" : "";
       ambiguous.push(`${name} holds ${scanned.length} top-level "extends" keys${note}`);
     }
     const value = parsed !== null && typeof parsed === "object" ? parsed.extends : undefined;
-    const parsedValues = typeof value === "string" ? [value] : Array.isArray(value) ? value.filter((v) => typeof v === "string") : [];
+    const parsedValues = extendsStrings(value);
     const values = [...new Set([...parsedValues, ...scanned.flatMap((entry) => entry.strings)])];
     for (const v of values) {
       const targets = extendsTargets(path.dirname(config), v, platform, resolve);
@@ -530,6 +574,12 @@ export function checkConfigs(label, root, platform, resolve = resolveModule) {
         'so which file a configuration file extends is ambiguous; keep one "extends"',
     );
   }
+  if (differences.length > 0) {
+    throw new Error(
+      `${label}: ${differences.join("; ")}. The rule's scan of a configuration file and Bun.JSONC.parse, ` +
+        "which reads it as the pinned Bun does, must read the same keys and extends value",
+    );
+  }
   if (outside.length === 0) return;
   throw new Error(
     `${label}: a configuration file extends a file outside the private copy of the declared files: ${outside.join("; ")}. ` +
@@ -545,50 +595,40 @@ export function checkCache(label, cacheDir) {
 }
 
 // CreateProcessW limits a command line to 32,767 characters, including the terminating null
-// (research R13, W1); carried over from bun/private/launcher.js (L46-L71).
+// (research R13, W1).
 const MAX_COMMAND_LINE = 32767;
 
-// Quotes an argument as libuv's quote_cmd_arg does, through which the pinned Bun spawns a process
-// on Windows (research SRC7-SRC9, E83): an empty argument as "", one without a space, tab or double
-// quote as it is, a newline or vertical tab alone needing no quotes, and any other in quotes, with
-// each double quote and each backslash before one or at the end escaped.
-function quoteWindowsArgument(arg) {
-  if (arg !== "" && !/[ \t"]/.test(arg)) return arg;
-  let quoted = '"';
-  let backslashes = 0;
-  for (const ch of arg) {
-    if (ch === "\\") {
-      backslashes++;
-      continue;
-    }
-    quoted += ch === '"' ? "\\".repeat(2 * backslashes + 1) + ch : "\\".repeat(backslashes) + ch;
-    backslashes = 0;
-  }
-  return quoted + "\\".repeat(2 * backslashes) + '"';
-}
-
 /**
- * The length, in UTF-16 code units, of the command line `platform` builds from `args`, with the
- * terminating null (launcher.js, commandLineLength, which reads process.platform itself).
+ * The least and the most length, in UTF-16 code units with the terminating null, that the Windows
+ * command line built from `args` can have, whatever quoting the library that spawns Bun applies:
+ * the least with no argument quoted, the most with every argument quoted and each double quote and
+ * backslash escaped. No quoting rule is relied on, none being documented (research R13; tasks.md
+ * T123).
  */
-export function commandLineLength(args, platform) {
-  const parts = platform === "win32" ? args.map(quoteWindowsArgument) : args;
-  return parts.join(" ").length + 1;
+export function commandLineBounds(args) {
+  const least = args.join(" ").length + 1;
+  const escapes = (arg) => arg.match(/["\\]/g)?.length ?? 0;
+  const most = args.reduce((sum, arg) => sum + arg.length + 2 + escapes(arg), 0) + Math.max(args.length - 1, 0) + 1;
+  return { least, most };
 }
 
 /**
- * On a Windows execution platform, fails naming the length of Bun's command line and the limit
- * when it is over 32,767 characters, where Bun's own run would fail too (research R13); on every
- * other platform the command line is passed whole.
+ * On a Windows execution platform, fails before Bun runs, naming the length and the limit, when
+ * even the least length of Bun's command line is over 32,767 characters; otherwise returns
+ * `"within"` when the most length is within the limit and `"unknown"` when quoting decides, where
+ * Bun runs and a failure names the limit as a possible cause (`runBun`), so that a command line
+ * within the limit always reaches Bun (US5-3). On every other platform it returns `"within"`.
  */
 export function checkCommandLine(label, args, platform) {
-  if (platform !== "win32") return;
-  const length = commandLineLength(args, platform);
-  if (length <= MAX_COMMAND_LINE) return;
-  throw new Error(
-    `${label}: Bun's command line is ${length} characters long, over Windows' limit of 32,767 characters ` +
-      "(CreateProcessW, the terminating null included); shorten the target's define, env or loader values",
-  );
+  if (platform !== "win32") return "within";
+  const { least, most } = commandLineBounds(args);
+  if (least > MAX_COMMAND_LINE) {
+    throw new Error(
+      `${label}: Bun's command line is at least ${least} characters long, over Windows' limit of 32,767 characters ` +
+        "(CreateProcessW, the terminating null included); shorten the target's define, env or loader values",
+    );
+  }
+  return most <= MAX_COMMAND_LINE ? "within" : "unknown";
 }
 
 /** Bun's environment: exactly data-model.md's table, nothing of the action's but SYSTEMROOT on Windows. */
@@ -612,9 +652,13 @@ function bunEnvironment(S, platform) {
  * throws an Error holding Bun's captured output and the line that `S/root` stands for the
  * workspace root; otherwise it returns the captured output, which the driver writes after the
  * checks that follow. As soon as Bun exits, whatever its status, it checks that Bun's install
- * cache `S/cache` stayed empty; that error comes first in the message it throws.
+ * cache `S/cache` stayed empty; that error comes first in the message it throws. On a Windows
+ * execution platform, when quoting decides whether Bun's command line fits (`checkCommandLine`),
+ * a failure, Bun's own or `spawn` throwing, also names the limit as a possible cause: bun.com
+ * documents `Bun.spawnSync`'s result, `exitCode` and `success`, but not how a process that does
+ * not start shows, so both are covered (research R13, S19; tasks.md T123).
  */
-export function runBun(request, S, platform) {
+export function runBun(request, S, platform, spawn = Bun.spawnSync) {
   const command = [
     process.execPath,
     `--config=${resolve(request.config)}`,
@@ -623,11 +667,27 @@ export function runBun(request, S, platform) {
     ...bunArguments(request),
     `--metafile=${metafilePath(S)}`,
   ];
-  checkCommandLine(request.label, command, platform);
-  const result = Bun.spawnSync(
-    command,
-    { cwd: join(S, "root"), env: bunEnvironment(S, platform), stdin: "ignore", stdout: "pipe", stderr: "pipe" },
-  );
+  const fit = checkCommandLine(request.label, command, platform);
+  let limitNote = "";
+  if (fit === "unknown") {
+    const { least, most } = commandLineBounds(command);
+    limitNote =
+      `${request.label}: Bun's command line is ${least} to ${most} characters long as Windows quotes its arguments, ` +
+      "and Windows' limit is 32,767 characters (CreateProcessW, the terminating null included); the limit may be why Bun failed";
+  }
+  let result;
+  try {
+    result = spawn(command, {
+      cwd: join(S, "root"),
+      env: bunEnvironment(S, platform),
+      stdin: "ignore",
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+  } catch (error) {
+    if (limitNote) throw new Error(`${limitNote}: ${error instanceof Error ? error.message : String(error)}`);
+    throw error;
+  }
   const output = { stdout: result.stdout.toString(), stderr: result.stderr.toString() };
   let cacheError = "";
   try {
@@ -636,7 +696,7 @@ export function runBun(request, S, platform) {
     cacheError = `${error.message}\n`;
   }
   if (result.exitCode !== 0) {
-    throw new Error(`${cacheError}${output.stdout}${output.stderr}${request.label}: ${PRIVATE_ROOT_NOTE}`);
+    throw new Error(`${cacheError}${output.stdout}${output.stderr}${request.label}: ${PRIVATE_ROOT_NOTE}${limitNote ? `\n${limitNote}` : ""}`);
   }
   if (cacheError) throw new Error(`${cacheError}${output.stdout}${output.stderr}`.trimEnd());
   return output;

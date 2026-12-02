@@ -450,6 +450,15 @@ bun_build(
     tags = ["manual"],
 )
 
+# A name that is a JavaScript identifier but not of the ASCII characters the rule accepts (tasks.md T124).
+bun_build(
+    name = "env_name_non_ascii",
+    entry_point = "main.ts",
+    env = {"ÉTAT": "x"},
+    env_mode = "inline",
+    tags = ["manual"],
+)
+
 bun_build(
     name = "env_mode_everything",
     entry_point = "main.ts",

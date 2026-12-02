@@ -423,11 +423,13 @@ existing job whose output root path contains a space.
    **Then** they pass.
 2. **Given** the output-root-with-space job, **When** the bundling and compile tests run, **Then**
    they pass.
-3. **Given** a target whose command line would exceed Windows' limit of 32,767 characters,
-   **When** built on a Windows execution platform, **Then** the build fails with an English error
-   naming the limit and the length, where Bun's own run fails too, the limit being the operating
-   system's (`CreateProcessW`'s command line, 32,767 characters with its terminating null; research
-   R13); a command line within the limit is passed to Bun whole, never truncated. **Given** the same
+3. **Given** a target whose command line would exceed Windows' limit of 32,767 characters however
+   its arguments are quoted, **When** built on a Windows execution platform, **Then** the build fails
+   with an English error naming the limit and the length, where Bun's own run fails too, the limit
+   being the operating system's (`CreateProcessW`'s command line, 32,767 characters with its
+   terminating null; research R13); when only the arguments' quoting decides, Bun runs and a failure
+   names the limit as a possible cause, no quoting rule being relied on (T123); a command line
+   within the limit is passed to Bun whole, never truncated. **Given** the same
    target on Linux or macOS, **When** built, **Then** the rule passes the command line whole, as Bun
    accepts it, and the outputs equal the oracle run's.
 
@@ -582,9 +584,11 @@ outside this feature.
   the build the same way, naming the target and the file, since the pinned Bun applies the first and
   a JSON parser the last (research E78). These configuration files MUST be read as a superset of
   what the pinned Bun could read, so that a difference can only fail a build: their names in any
-  case, keys in double or single quotes or bare, decoded as JavaScript strings, any key written
-  with a backslash escape counting as a possible `extends`, and every top-level `extends` value
-  found (research E79, E84). Two reads stay unchecked, because Bun lists neither, and the documentation
+  case, comments and white space as ECMAScript ends and skips them, keys in double or single quotes
+  or bare, decoded as JavaScript strings, any key written with a backslash escape counting as a
+  possible `extends`, and every top-level `extends` value found (research E79, E84, E86); where
+  `Bun.JSONC.parse` reads a file, the two readings MUST find the same keys and `extends` value, or the
+  build MUST fail naming the file. Two reads stay unchecked, because Bun lists neither, and the documentation
   MUST state them: a module whose every `import()` tree shaking removes, and a macro, a function a
   declared source imports with `with { type: "macro" }`, which Bun runs while it bundles, its result
   going into the outputs (research S18, E74): neither its module nor what it reads is checked, so
