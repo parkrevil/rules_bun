@@ -880,8 +880,9 @@ T099: any character before `:` had counted as a drive, so `1:[name].[ext]` faile
 the embedded asset by the template, and a `..` names one outside `/$bunfs/root/`
 (`/$bunfs/root/../logo.png`, E44), which bun.com does not describe (second round of the review, Part
 6). `root` is relative to the target's package (`.` is the package), joined to its mirror path and
-normalized; it may hold `..` segments while it stays inside the workspace, and fails analysis when
-it is absolute or leaves the workspace root (the root of the mirror). The default root is the first
+normalized; it may hold `..` segments while it stays inside the root of the target's repository,
+and fails analysis when it is absolute or leaves that root: the workspace root (the root of the
+mirror) for the main repository, `external/<repository>` for another (since T120, FR-016). The default root is the first
 common ancestor of the entry points' mirror paths (S1's term: the deepest directory that holds every
 entry point; E13). E59 (twelfth analysis) shows what Bun does with other roots. A root above
 `S/root` would put the names of `S`'s directories (`root`, `rules_bun_build-<random>`) into the
@@ -3667,3 +3668,18 @@ high defect, the Claude review one constitution V finding and two minor ones. Ta
   checked. Fix: C-COMPILE's existing `--sourcemap=external` build lists its output directory, and its
   existing `--splitting` build, now also with `--sourcemap=external`, lists its own (E87), with no
   further build and no further disk; recorded green and in its red mode.
+
+### Seventeenth re-run of the final review (2026-12-02)
+
+The workflow's final reviews, run a seventeenth time after T122–T125: the Codex review approved, the
+Claude review found no code defect and one stale statement. Task IDs are those of `tasks.md`'s
+Phase 31.
+
+- **Claude (doc; T126).** Spec's edge case on naming templates said `root` may hold `..` segments
+  while it stays inside the workspace and fails only when it leaves the workspace, as did the
+  contract's parenthesis, while FR-016 and the rule since T120 bound it by the root of the target's
+  repository (`root_mirror_path`), so a root of `..` at another repository's top-level package
+  fails analysis. Fix: the edge case, the contract, R7, plan.md's `root` paragraph, FR-016's
+  ancestor sentence and `_root_argument`'s docstring name the root of the target's repository; the
+  older records of Part 6 and of Phase 4's tasks keep their wording. Docs only; `build_test`'s unit test
+  `root_mirror_path` is the test.
