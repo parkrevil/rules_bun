@@ -7,7 +7,8 @@ action of `<name>.bun_build.json`, whose `content` holds it, research B16); outp
 from `build.bzl`.
 """
 
-load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts")
+load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts", "unittest")
+load("//bun/private:build.bzl", "root_mirror_path")
 
 _CASES = "//bun/tests/build/cases:"
 
@@ -356,6 +357,24 @@ _ARGUMENTS = {
     "env/url_b": ["--outdir={outdir}", "--define=process.env.PUBLIC_A=" + _PUBLIC_A, "--define=process.env.PUBLIC_B=\"b\"", "--define=process.env.PUBLIC_UNUSED=\"u\"", "--define=process.env.PUBLIC_URL=\"https://b.example\"", "bun/tests/build/fixtures/env/main.ts"],
 }
 
+def _root_mirror_path_test_impl(ctx):
+    env = unittest.begin(ctx)
+
+    # The main repository: bounded by the workspace root (FR-016).
+    asserts.equals(env, "bun/tests", root_mirror_path("", "bun/tests/build/cases", "../.."))
+    asserts.equals(env, "", root_mirror_path("", "bun/tests/build/cases", "../../../.."))
+    asserts.equals(env, None, root_mirror_path("", "bun/tests/build/cases", "../../../../.."))
+
+    # An external repository: bounded by that repository's root, so that no output path holds its
+    # canonical name (tasks.md T120).
+    asserts.equals(env, "external/foo+/a/c", root_mirror_path("foo+", "a/b", "../c"))
+    asserts.equals(env, "external/foo+", root_mirror_path("foo+", "pkg", ".."))
+    asserts.equals(env, None, root_mirror_path("foo+", "pkg", "../.."))
+    asserts.equals(env, None, root_mirror_path("foo+", "", ".."))
+    return unittest.end(env)
+
+root_mirror_path_test = unittest.make(_root_mirror_path_test_impl)
+
 def _test_name(name, case):
     return "{}_{}_test".format(name, case.replace("[", "_").replace("]", "_").replace("/", "_"))
 
@@ -467,4 +486,6 @@ def build_test_suite(name):
     for case, messages in _DIRECTORY_FAILURES.items():
         failure_test(name = _test_name(name, case), target_under_test = _CASES + case, messages = messages)
         tests.append(_test_name(name, case))
+    root_mirror_path_test(name = _test_name(name, "root_mirror_path"))
+    tests.append(_test_name(name, "root_mirror_path"))
     native.test_suite(name = name, tests = [":" + t for t in tests])

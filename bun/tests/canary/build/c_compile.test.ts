@@ -1,12 +1,14 @@
 // Canary C-COMPILE (research R10, E17-E22, E37, E56, E57, E66; Part 4, D2 (3)): pins three forms of
 // `bun build --compile` with `--compile-executable-path`: the pinned `bun.exe` as the base executable
-// of a `bun-windows-x64` build whose `--outfile` ends in `.exe` (kept as named); an executable built
+// of a `bun-windows-x64` build whose `--outfile` ends in `.exe` (kept as named), its entry importing a
+// PNG named by `--asset-naming`, of which Bun writes no file (E85, T121); an executable built
 // for the host's Linux target with `--sourcemap=external`, which run alone, without the `app.map` Bun
 // wrote beside it, prints a stack naming the source file; and one built with `--splitting` from an
 // entry with a dynamic import, which run alone prints the export and exits 0. Each build leaves its
-// empty `BUN_INSTALL_CACHE_DIR` empty. Which other files Bun writes beside an executable is not
-// pinned: the rule ignores them (research Part 5, D2 (2) and D2 (4) dropped). When this fails, revisit bun_compile's base executable, its
-// .exe output name and the one-file output with `sourcemap` and `splitting` (research R10).
+// empty `BUN_INSTALL_CACHE_DIR` empty. Which other files Bun writes beside an executable built with
+// `sourcemap` or `splitting` is not pinned: the rule ignores them (research Part 5, D2 (2) and D2 (4)
+// dropped). When this fails, revisit bun_compile's base executable, its .exe output name, the
+// one-file output with `sourcemap` and `splitting` (research R10) and `asset_naming`'s doc.
 
 import { afterEach, describe, test } from "bun:test";
 import { existsSync, readdirSync, rmSync } from "node:fs";
@@ -16,7 +18,7 @@ import { bunBuild, expectForm, red, runAlone, scratch, writeFiles } from "./supp
 
 const ID = "C-COMPILE";
 const RELIANCE =
-  "bun_compile's base executable, its .exe output, and the executable as its only output with sourcemap and splitting (research R10)";
+  "bun_compile's base executable, its .exe output, the executable as its only output with sourcemap and splitting (research R10), and asset_naming's doc that Bun writes no asset file (E85)";
 
 const SOURCES = {
   "d/thrower.ts": `export function thrower() {
@@ -34,6 +36,8 @@ try {
 console.log(lazy.two);
 `,
   "d/lazy.ts": "export const two = 2;\n",
+  "d/asset.ts": 'import logo from "./logo.png";\nconsole.log(logo);\n',
+  "d/logo.png": "PNG",
 };
 
 function hostTarget(): string {
@@ -66,19 +70,24 @@ describe(ID, () => {
     for (const dir of outputs.splice(0)) rmSync(dir, { recursive: true, force: true });
   });
 
-  test("--compile for bun-windows-x64 with the pinned bun.exe keeps the .exe outfile as named", () => {
+  // Its entry imports a PNG named by --asset-naming: Bun embeds the asset and writes no file for it,
+  // as bun_compile's asset_naming doc states (research E85; tasks.md T121).
+  test("--compile for bun-windows-x64 with the pinned bun.exe keeps the .exe outfile as named and writes no asset file", () => {
     const out = output("c-compile-win");
     const build = bunBuild(sources(), [
       "--compile",
       "--target=bun-windows-x64",
       `--compile-executable-path=${rlocation("+bun+bun_windows-x64/bun.exe")}`,
+      "--asset-naming=[name].[ext]",
       `--outfile=${join(out, "app.exe")}`,
-      "d/app.ts",
+      "d/asset.ts",
     ]);
     const exists = existsSync(join(out, "app.exe"));
+    const files = readdirSync(out);
     rmSync(out, { recursive: true, force: true });
     check("exit code", build.exitCode, 0);
     check("app.exe exists", exists, true);
+    check("the files in the output directory", files, ["app.exe"]);
     check("files in the empty BUN_INSTALL_CACHE_DIR", readdirSync(build.cache), []);
   });
 

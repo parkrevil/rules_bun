@@ -611,6 +611,34 @@ describe("checkConfigs", () => {
     });
   }
 
+  // Keys are decoded with JavaScript's string escapes, and a key written with any backslash counts as
+  // a possible "extends", its value checked as one: the pinned Bun reads \x escapes in a key
+  // (research E84; tasks.md T119).
+  const BS = "\\";
+  for (const [what, text] of [
+    ["the first written with \\x", `{"e${BS}x78tends": "<outside>/base.json", "extends": "./local.json"}`],
+    ["the first written with \\u{...}", `{"e${BS}u{78}tends": "<outside>/base.json", "extends": "./local.json"}`],
+    ["the first written with an octal escape", `{"e${BS}170tends": "<outside>/base.json", "extends": "./local.json"}`],
+    ["one an escaped key of another name", `{"comp${BS}x69lerOptions": "./local.json", "extends": "./local.json"}`],
+  ]) {
+    test(`fails naming the config of a duplicate "extends" key, ${what}`, () => {
+      const { root } = layout({ "app/tsconfig.json": text, "app/local.json": "{}" });
+      expect(message(() => driver.checkConfigs("//p:app", root, process.platform))).toContain(
+        'app/tsconfig.json holds 2 top-level "extends" keys',
+      );
+    });
+  }
+
+  test("checks the value of a lone key written with an escape, whatever its name", () => {
+    const { root } = layout({ "app/tsconfig.json": `{"e${BS}x78tends": "<outside>/base.json"}` });
+    expect(message(() => driver.checkConfigs("//p:app", root, process.platform))).toContain("app/tsconfig.json extends");
+  });
+
+  test("passes a lone key of another name written with an escape whose value stays inside", () => {
+    const { root } = layout({ "app/tsconfig.json": `{"comp${BS}x69lerOptions": "./local.json"}`, "app/local.json": "{}" });
+    driver.checkConfigs("//p:app", root, process.platform);
+  });
+
   // The pinned Bun looks a config's name up without regard to case (research E79; tasks.md T109).
   for (const name of ["TSConfig.json", "JSCONFIG.JSON"]) {
     test(`fails for an "extends" outside S/root in a config named ${name}`, () => {
