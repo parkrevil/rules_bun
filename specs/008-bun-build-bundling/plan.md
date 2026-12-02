@@ -721,8 +721,8 @@ end of this plan:
   cannot be emptied of the OS variables Windows needs. bun.com documents `--env` as `define`.
 - **`root` relative to the package** (R7). `root` needs directory mode: in file mode any `root`
   fails analysis (R5). The workspace root itself is passed as `--root=.`, since `--root=` with an
-  empty value is Bun's default root; a root inside the workspace that is not an ancestor of every
-  entry fails analysis, as S1 documents the root only as the project root, by default the entries'
+  empty value is Bun's default root; a root inside the target's repository that is not an ancestor
+  of every entry fails analysis, as S1 documents the root only as the project root, by default the entries'
   first common ancestor, and not where Bun writes an entry outside it (`_.._` segments, E59; twelfth
   analysis; thirteenth analysis, finding K1).
 - **`bun_compile` option subset** (R10): what bun.com shows with `--compile` and writes only

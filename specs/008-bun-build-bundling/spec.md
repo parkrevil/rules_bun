@@ -487,9 +487,9 @@ outside this feature.
   E15).
 - A naming template that would put an output outside the target's output directory (a `..` segment,
   an absolute path): analysis fails with an English error naming the attribute. The root is relative
-  to the target's package and may hold `..` segments while it stays inside the workspace; an
-  absolute root, or one that leaves the workspace, fails analysis with an English error naming the
-  attribute. A root must also be an ancestor of every entry point, as bun.com describes it ("The
+  to the target's package and may hold `..` segments while it stays inside the root of the target's
+  repository (the workspace for the main repository, FR-016); an absolute root, or one that leaves
+  that repository's root, fails analysis with an English error naming the attribute. A root must also be an ancestor of every entry point, as bun.com describes it ("The
   root directory of the project", by default "the first common ancestor of all entrypoint files"): a
   root that is not, such as a sibling of an entry's directory, fails analysis with an English error
   naming `root`, the root and the first entry point outside it, which `build_test` checks, so the
@@ -720,7 +720,8 @@ outside this feature.
   Absolute means absolute on some execution platform, so as not to be portable: starting with `/`
   or `\`, or with an ASCII letter and `:` (a Windows drive), on every execution platform; any
   other `:` leaves a value relative. A
-  root inside the workspace that is not an ancestor of every entry point MUST fail analysis with an
+  root inside the target's repository that is not an ancestor of every entry point MUST fail
+  analysis with an
   English error naming `root`, the root and the first entry point outside it: bun.com documents the
   root as "The root directory of the project", by default "the first common ancestor of all
   entrypoint files", and not where Bun writes the output of an entry point outside it, so the rule

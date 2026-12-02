@@ -1709,3 +1709,9 @@ Defects the workflow's final reviews found when run a sixteenth time, after T119
 - [X] T123 In `bun/private/build_driver.js`, rely on no quoting rule for Bun's Windows command line: bound its length between no quoting and full quoting (`commandLineBounds`), fail before Bun runs when the least is over 32,767 characters, run Bun when the most is within it, and otherwise run Bun and name the limit as a possible cause when it fails or does not start (research R13, S19, W1); test-first with `driver_test`'s bounds, `checkCommandLine` outcomes and `runBun` with a replaced spawn; replace research's reliance on SRC7–SRC9 in R13 and E83
 - [X] T124 In `bun/private/build.bzl`, state the `env` name rule as checked, ASCII letters, digits, `_` and `$`, not starting with a digit, in the attribute's doc and its error; test-first with `build_test`'s `env_name` and `env_name_non_ascii` messages
 - [X] T125 Pin in C-COMPILE's existing `--sourcemap=external` and `--splitting` builds, the second now with `--sourcemap=external`, the files Bun writes beside the executable, `app.map` and a map per chunk, as `bun_compile`'s doc states (research E87), with no further build or disk; recorded green and in its red mode
+
+## Phase 31: Seventeenth re-run final review fix
+
+The stale statement the workflow's final reviews found when run a seventeenth time, after T122–T125 (research Part 6, "Seventeenth re-run of the final review (2026-12-02)").
+
+- [X] T126 State in spec's naming-template edge case, the contract's `root` parenthesis, research R7, plan.md's `root` paragraph, FR-016's ancestor sentence and `_root_argument`'s docstring that `root` must stay inside the root of the target's repository (the workspace for the main repository), as FR-016 and `root_mirror_path` do since T120; docs only, `build_test`'s unit test `root_mirror_path` being the test

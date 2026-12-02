@@ -109,8 +109,8 @@ def root_mirror_path(repo_name, package, root):
 def _root_argument(ctx, entries):
     """`--root=<mirror path>`, `--root=.` for the workspace root, or `None` when `root` is unset (R7).
 
-    `root` is relative to the target's package; it must stay inside the workspace and be an
-    ancestor of every entry point, as bun.com describes the root (research R7, S1, E59).
+    `root` is relative to the target's package; it must stay inside the root of the target's
+    repository (`root_mirror_path`) and be an ancestor of every entry point, as bun.com describes the root (research R7, S1, E59).
     """
     root = ctx.attr.root
     if not root:
