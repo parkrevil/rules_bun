@@ -334,15 +334,54 @@ export function extendsTargets(dir, value, platform, resolve = resolveModule) {
   return [...new Set(targets)];
 }
 
+/** The characters a JavaScript string's \ escape makes into themselves, for the escapes with a letter. */
+const LETTER_ESCAPES = { b: "\b", f: "\f", n: "\n", r: "\r", t: "\t", v: "\v" };
+
+/** The line terminators after which a \ continues a JavaScript string on the next line. */
+const LINE_TERMINATORS = ["\n", "\r", String.fromCharCode(0x2028), String.fromCharCode(0x2029)];
+
 /**
- * The tokens of the JSONC text `text`, for the scan of its top-level keys (research E78, E79): a
- * string in double or single quotes, its escapes decoded; a bare word, a run of characters that are
- * no space, quote, comma, colon or bracket; and the punctuation `{ } [ ] , :`. Line and block
- * comments and anything else are skipped.
+ * The escape that starts with the \ at `text[at]`, decoded as a JavaScript string literal decodes it,
+ * by hand: `\xHH`, `\uHHHH`, `\u{H…}`, `\0` and legacy octal escapes, `\b \f \n \r \t \v`, a line
+ * continuation as nothing, and any other character as itself, also after a malformed escape
+ * (research E84). Returns the decoded text and the index after the escape.
+ */
+function decodeEscape(text, at) {
+  const c = text[at + 1];
+  if (c === undefined) return ["", at + 1];
+  if (c === "x") {
+    const hex = text.slice(at + 2, at + 4);
+    if (/^[0-9a-fA-F]{2}$/.test(hex)) return [String.fromCharCode(Number.parseInt(hex, 16)), at + 4];
+    return ["x", at + 2];
+  }
+  if (c === "u") {
+    if (text[at + 2] === "{") {
+      const close = text.indexOf("}", at + 3);
+      const hex = close === -1 ? "" : text.slice(at + 3, close);
+      const code = /^[0-9a-fA-F]+$/.test(hex) ? Number.parseInt(hex, 16) : Number.NaN;
+      if (code <= 0x10ffff) return [String.fromCodePoint(code), close + 1];
+      return ["u", at + 2];
+    }
+    const hex = text.slice(at + 2, at + 6);
+    if (/^[0-9a-fA-F]{4}$/.test(hex)) return [String.fromCharCode(Number.parseInt(hex, 16)), at + 6];
+    return ["u", at + 2];
+  }
+  const octal = /^(?:[0-3][0-7]{0,2}|[4-7][0-7]?)/.exec(text.slice(at + 1, at + 4));
+  if (octal) return [String.fromCharCode(Number.parseInt(octal[0], 8)), at + 1 + octal[0].length];
+  if (c === "\r" && text[at + 2] === "\n") return ["", at + 3];
+  if (LINE_TERMINATORS.includes(c)) return ["", at + 2];
+  return [LETTER_ESCAPES[c] ?? c, at + 2];
+}
+
+/**
+ * The tokens of the JSONC text `text`, for the scan of its top-level keys (research E78, E79, E84):
+ * a string in double or single quotes, its escapes decoded as a JavaScript string's
+ * (`decodeEscape`); a bare word, a run of characters that are no space, quote, comma, colon or
+ * bracket; and the punctuation `{ } [ ] , :`. A string or bare word written with a backslash is
+ * marked `escaped`. Line and block comments and anything else are skipped.
  */
 function jsoncTokens(text) {
   const tokens = [];
-  const escapes = { b: "\b", f: "\f", n: "\n", r: "\r", t: "\t" };
   const bare = /[^\s"',:[\]{}/]/;
   for (let i = 0; i < text.length; ) {
     const c = text[i];
@@ -354,20 +393,20 @@ function jsoncTokens(text) {
       i = end === -1 ? text.length : end + 2;
     } else if (c === '"' || c === "'") {
       let value = "";
+      let escaped = false;
       let j = i + 1;
       while (j < text.length && text[j] !== c) {
         if (text[j] !== "\\") {
           value += text[j];
           j += 1;
-        } else if (text[j + 1] === "u") {
-          value += String.fromCharCode(Number.parseInt(text.slice(j + 2, j + 6), 16));
-          j += 6;
         } else {
-          value += escapes[text[j + 1]] ?? text[j + 1];
-          j += 2;
+          escaped = true;
+          const [decoded, next] = decodeEscape(text, j);
+          value += decoded;
+          j = next;
         }
       }
-      tokens.push({ type: "string", value });
+      tokens.push({ type: "string", value, escaped });
       i = j + 1;
     } else if ("{}[],:".includes(c)) {
       tokens.push({ type: c });
@@ -375,7 +414,7 @@ function jsoncTokens(text) {
     } else if (bare.test(c)) {
       let j = i;
       while (j < text.length && bare.test(text[j])) j += 1;
-      tokens.push({ type: "bare", value: text.slice(i, j) });
+      tokens.push({ type: "bare", value: text.slice(i, j), escaped: text.slice(i, j).includes("\\") });
       i = j;
     } else {
       i += 1;
@@ -389,8 +428,9 @@ function jsoncTokens(text) {
  * and the strings of its value: the value itself when it is a string, the strings directly in it
  * when it is an array, none otherwise (research E78, E79). A key counts in double or single quotes,
  * which the pinned Bun accepts, and bare, which it rejects, so that the scan finds every key Bun could
- * read; a key of a nested object, a comment or a string value naming a key does not count. Empty
- * when the text does not start with an object.
+ * read; a key of a nested object, a comment or a string value naming a key does not count. An entry
+ * whose key was written with a backslash is marked `escaped` (research E84). Empty when the text
+ * does not start with an object.
  */
 export function topLevelEntries(text) {
   const tokens = jsoncTokens(text);
@@ -416,7 +456,7 @@ export function topLevelEntries(text) {
           }
         }
       }
-      entries.push({ key: token.value, strings });
+      entries.push({ key: token.value, strings, escaped: token.escaped === true });
     } else if (token.type === "{" || token.type === "[") {
       depth += 1;
       if (depth === 1) expectKey = true;
@@ -462,8 +502,13 @@ export function checkConfigs(label, root, platform, resolve = resolveModule) {
     } catch {
       parsed = undefined;
     }
-    const scanned = topLevelEntries(text).filter((entry) => entry.key === "extends");
-    if (scanned.length > 1) ambiguous.push(`${name} holds ${scanned.length} top-level "extends" keys`);
+    // A key written with a backslash may be "extends" as some reader decodes it, so it counts as one
+    // and its value is checked (research E84; tasks.md T119).
+    const scanned = topLevelEntries(text).filter((entry) => entry.key === "extends" || entry.escaped);
+    if (scanned.length > 1) {
+      const note = scanned.some((entry) => entry.escaped) ? " (a key written with a backslash escape counts as one)" : "";
+      ambiguous.push(`${name} holds ${scanned.length} top-level "extends" keys${note}`);
+    }
     const value = parsed !== null && typeof parsed === "object" ? parsed.extends : undefined;
     const parsedValues = typeof value === "string" ? [value] : Array.isArray(value) ? value.filter((v) => typeof v === "string") : [];
     const values = [...new Set([...parsedValues, ...scanned.flatMap((entry) => entry.strings)])];

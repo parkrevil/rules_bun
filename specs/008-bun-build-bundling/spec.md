@@ -582,8 +582,9 @@ outside this feature.
   the build the same way, naming the target and the file, since the pinned Bun applies the first and
   a JSON parser the last (research E78). These configuration files MUST be read as a superset of
   what the pinned Bun could read, so that a difference can only fail a build: their names in any
-  case, keys in double or single quotes or bare, and every top-level `extends` value found
-  (research E79). Two reads stay unchecked, because Bun lists neither, and the documentation
+  case, keys in double or single quotes or bare, decoded as JavaScript strings, any key written
+  with a backslash escape counting as a possible `extends`, and every top-level `extends` value
+  found (research E79, E84). Two reads stay unchecked, because Bun lists neither, and the documentation
   MUST state them: a module whose every `import()` tree shaking removes, and a macro, a function a
   declared source imports with `with { type: "macro" }`, which Bun runs while it bundles, its result
   going into the outputs (research S18, E74): neither its module nor what it reads is checked, so
@@ -709,8 +710,9 @@ outside this feature.
 - **FR-016**: The rule MUST expose the entry, chunk and asset naming templates and the root that
   `[dir]` is relative to, for directory mode (FR-005). A template that would place an output outside
   the target's output directory (absolute, or holding a `..` segment) MUST fail analysis with an
-  English error naming the attribute, and so MUST a root that is absolute or leaves the workspace,
-  which would put the names of the directories above the workspace root into the outputs' paths.
+  English error naming the attribute, and so MUST a root that is absolute or leaves the root of the
+  target's repository (the workspace for the main repository), which would put the names of the
+  directories above that root, such as a repository's canonical name, into the outputs' paths.
   Absolute means absolute on some execution platform, so as not to be portable: starting with `/`
   or `\`, or with an ASCII letter and `:` (a Windows drive), on every execution platform; any
   other `:` leaves a value relative. A

@@ -544,6 +544,12 @@ Re-check after the twelfth re-run of the final reviews (2026-12-02; research Par
 `define` and `public_path` docs state what the pinned Bun does (E24, E77, E81), each statement
 pinned by a canary with a red mode, C-DEFINE and C-PUBLICPATH. The other principles are unchanged.
 
+Re-check after the fourteenth and fifteenth re-runs of the final reviews (2026-12-02; research Part
+6): II: the driver counts Bun's Windows command line as libuv quotes it (T118, SRC7–SRC9), decodes
+the scanned keys as JavaScript strings and counts an escaped key as a possible `extends` (T119),
+`root` is bounded by its target's repository (T120), and C-COMPILE checks that a compiled asset
+writes no file (T121), each with tests recorded red first. The other principles are unchanged.
+
 ## Project Structure
 
 ### Documentation (this feature)

@@ -1690,3 +1690,13 @@ The omission the workflow's final reviews found when run a thirteenth time, afte
 The defect the workflow's final reviews found when run a fourteenth time, after T117 (research Part 6, "Fourteenth re-run of the final review (2026-12-02)").
 
 - [X] T118 In `bun/private/build_driver.js`, count Bun's Windows command line as libuv's `quote_cmd_arg` quotes it, the pinned Bun spawning through libuv (research SRC7-SRC9, E83): an argument with a newline or vertical tab and no space, tab or double quote unquoted; test-first with `driver_test`'s cases of an argument with `\n`, with `\v`, with a space, with `\n` and a space, with a double quote and empty; `launcher.js`'s same rule, of an earlier feature, reported, not changed
+
+---
+
+## Phase 29: Fifteenth re-run final review fixes
+
+Defects the workflow's final reviews found when run a fifteenth time, after T118 (research Part 6, "Fifteenth re-run of the final review (2026-12-02)").
+
+- [X] T119 In `bun/private/build_driver.js`, decode the scan's strings as JavaScript string literals (`decodeEscape`, by hand: `\xHH`, `\uHHHH`, `\u{…}`, `\0` and legacy octal, the letter escapes, line continuations, any other character as itself) and take any top-level key written with a backslash escape for a possible `extends`, two such keys failing as duplicates and each one's value checked (research E84); test-first with `driver_test`'s `\x`, `\u{…}`, octal and escaped-other-key duplicates and the lone escaped keys
+- [X] T120 In `bun/private/build.bzl`, bound `root` by the root of the target's own repository (`root_mirror_path`), so that a target of another repository cannot pass `--root=external`; test-first with `build_test`'s unit test `root_mirror_path` (no local repository fixture of `bun_build` targets exists); update the `root` doc, the rule's Errors, spec FR-016, the contract, data-model.md and research R7
+- [X] T121 Check in C-COMPILE's `bun-windows-x64` case, whose entry now imports a PNG named by `--asset-naming`, that the output directory holds only `app.exe`, the `asset_naming` doc's statement that with `bun_compile` Bun writes no asset file (research E85), with no further build or disk; recorded green and in its red mode
