@@ -338,6 +338,21 @@ describe("checkCommandLine", () => {
     expect(text).toContain(String(LIMIT + 1));
   });
 
+  // libuv, which the pinned Bun spawns through on Windows, quotes an argument only when it is empty
+  // or holds a space, a tab or a double quote (research SRC9, E83; tasks.md T118).
+  for (const [what, args, length] of [
+    ["a newline and no space, unquoted", ["a\nb"], 4],
+    ["a vertical tab and no space, unquoted", ["a\vb"], 4],
+    ["a space, quoted", ["a b"], 6],
+    ["a newline and a space, quoted", ["a \nb"], 7],
+    ["a double quote, quoted and escaped", ['a"b'], 7],
+    ["an empty argument, two quotes", [""], 3],
+  ] as [string, string[], number][]) {
+    test(`on win32 counts an argument with ${what}`, () => {
+      expect(driver.commandLineLength(args, "win32")).toBe(length);
+    });
+  }
+
   for (const platform of ["linux", "darwin"]) {
     test(`on ${platform} passes the same over-long command line`, () => {
       driver.checkCommandLine("//p:app", ["x".repeat(2 * LIMIT)], platform);
