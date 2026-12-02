@@ -166,6 +166,20 @@ bun_build(
     tags = ["manual"],
 )
 
+# The test writes cr_tsconfig/tsconfig.json: a line comment ended by a CR, then two top-level
+# "extends" keys, the first naming by absolute path a config beside the workspace (research E86;
+# tasks.md T122).
+bun_build(
+    name = "cr_tsconfig",
+    srcs = [
+        "cr_tsconfig/local.json",
+        "cr_tsconfig/main.tsx",
+        "cr_tsconfig/tsconfig.json",
+    ],
+    entry_point = "cr_tsconfig/main.tsx",
+    tags = ["manual"],
+)
+
 bun_build(
     name = "abs_tsconfig",
     srcs = [

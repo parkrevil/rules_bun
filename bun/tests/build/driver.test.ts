@@ -320,7 +320,7 @@ describe("checkCommandLine", () => {
   // Windows' limit of a command line, with its terminating null (research R13, W1).
   const LIMIT = 32767;
 
-  test("on win32 fails for a command line over the limit, naming its length and the limit", () => {
+  test("on win32 fails for a command line whose least length is over the limit, naming it and the limit", () => {
     const args = ["x".repeat(LIMIT)];
     const text = message(() => driver.checkCommandLine("//p:app", args, "win32"));
     expect(text).toStartWith("//p:app: ");
@@ -328,36 +328,71 @@ describe("checkCommandLine", () => {
     expect(text).toContain("32,767");
   });
 
-  test("on win32 passes a command line just under the limit whole", () => {
-    driver.checkCommandLine("//p:app", ["x".repeat(LIMIT - 1)], "win32");
+  test("on win32 passes a command line just under the limit whole, its quoting unknown", () => {
+    expect(driver.checkCommandLine("//p:app", ["x".repeat(LIMIT - 1)], "win32")).toBe("unknown");
   });
 
-  test("on win32 counts the quotes Windows adds", () => {
-    // 32,764 characters and a space: 32,766 with the null unquoted, 32,768 with the two quotes.
-    const text = message(() => driver.checkCommandLine("//p:app", [`${"x".repeat(LIMIT - 3)} `], "win32"));
-    expect(text).toContain(String(LIMIT + 1));
+  // No quoting rule of the library that spawns Bun is relied on (constitution V; tasks.md T123): a
+  // command line that only quoting could take over the limit reaches Bun.
+  test("on win32 passes a command line that only quoting could take over the limit", () => {
+    expect(driver.checkCommandLine("//p:app", [`${"x".repeat(LIMIT - 3)} `], "win32")).toBe("unknown");
   });
 
-  // libuv, which the pinned Bun spawns through on Windows, quotes an argument only when it is empty
-  // or holds a space, a tab or a double quote (research SRC9, E83; tasks.md T118).
-  for (const [what, args, length] of [
-    ["a newline and no space, unquoted", ["a\nb"], 4],
-    ["a vertical tab and no space, unquoted", ["a\vb"], 4],
-    ["a space, quoted", ["a b"], 6],
-    ["a newline and a space, quoted", ["a \nb"], 7],
-    ["a double quote, quoted and escaped", ['a"b'], 7],
-    ["an empty argument, two quotes", [""], 3],
-  ] as [string, string[], number][]) {
-    test(`on win32 counts an argument with ${what}`, () => {
-      expect(driver.commandLineLength(args, "win32")).toBe(length);
+  test("on win32 passes a short command line, within the limit however quoted", () => {
+    expect(driver.checkCommandLine("//p:app", ["bun", "build", 'a "b" c'], "win32")).toBe("within");
+  });
+
+  // The least length leaves every argument unquoted; the most quotes each and escapes each double
+  // quote and backslash (research R13; tasks.md T123).
+  for (const [args, least, most] of [
+    [["a\nb"], 4, 6],
+    [['a"b'], 4, 7],
+    [["a\\b"], 4, 7],
+    [[""], 1, 3],
+    [["a", "b c"], 6, 10],
+  ] as [string[], number, number][]) {
+    test(`bounds the length of ${JSON.stringify(args)} between ${least} and ${most}`, () => {
+      expect(driver.commandLineBounds(args)).toEqual({ least, most });
     });
   }
 
   for (const platform of ["linux", "darwin"]) {
     test(`on ${platform} passes the same over-long command line`, () => {
-      driver.checkCommandLine("//p:app", ["x".repeat(2 * LIMIT)], platform);
+      expect(driver.checkCommandLine("//p:app", ["x".repeat(2 * LIMIT)], platform)).toBe("within");
     });
   }
+});
+
+describe("runBun on win32 with a command line whose quoting decides whether it fits", () => {
+  /** A private directory and a request whose one argument holds 20,000 double quotes: unquoted within the limit, quoted over it. */
+  function bandRequest() {
+    const S = tmpDir();
+    mkdirSync(join(S, "tmp"));
+    mkdirSync(join(S, "cache"));
+    mkdirSync(join(S, "root"));
+    const config = write(join(tmpDir(), "bunfig.toml"), "");
+    return { S, request: { label: "//p:app", mode: "file", arguments: [`--define=A=${'"'.repeat(20000)}`, "x.ts"], outputs: [], config } };
+  }
+
+  test("names the limit as a possible cause when Bun does not start", () => {
+    const { S, request } = bandRequest();
+    const spawn = () => {
+      throw new Error("the process did not start");
+    };
+    const text = message(() => driver.runBun(request, S, "win32", spawn));
+    expect(text).toStartWith("//p:app: ");
+    expect(text).toContain("32,767");
+    expect(text).toContain("the process did not start");
+  });
+
+  test("names the limit as a possible cause beside Bun's output when Bun fails", () => {
+    const { S, request } = bandRequest();
+    const spawn = () => ({ exitCode: 1, stdout: Buffer.from(""), stderr: Buffer.from("Bun's own error\n") });
+    const text = message(() => driver.runBun(request, S, "win32", spawn));
+    expect(text).toContain("Bun's own error");
+    expect(text).toContain("bun build failed");
+    expect(text).toContain("32,767");
+  });
 });
 
 describe("layOut", () => {
@@ -637,6 +672,39 @@ describe("checkConfigs", () => {
   test("passes a lone key of another name written with an escape whose value stays inside", () => {
     const { root } = layout({ "app/tsconfig.json": `{"comp${BS}x69lerOptions": "./local.json"}`, "app/local.json": "{}" });
     driver.checkConfigs("//p:app", root, process.platform);
+  });
+
+  // A line comment ends at every ECMAScript line terminator, LF, CR, U+2028 and U+2029, as the
+  // pinned Bun's reader ends it (research E86; tasks.md T122).
+  for (const [what, terminator] of [
+    ["CR", "\r"],
+    ["U+2028", String.fromCharCode(0x2028)],
+    ["U+2029", String.fromCharCode(0x2029)],
+  ]) {
+    test(`fails naming the config of a duplicate "extends" key after a line comment ended by ${what}`, () => {
+      const text = `{// a comment${terminator}"extends": "<outside>/base.json", "extends": "./local.json"}`;
+      const { root } = layout({ "app/tsconfig.json": text, "app/local.json": "{}" });
+      expect(message(() => driver.checkConfigs("//p:app", root, process.platform))).toContain(
+        'app/tsconfig.json holds 2 top-level "extends" keys',
+      );
+    });
+  }
+
+  // When Bun.JSONC.parse reads a config, the scan's keys and last "extends" value must be its own, or
+  // the build fails: a difference between the two readers only fails a build (tasks.md T122).
+  test("fails naming the config when Bun.JSONC.parse reads another extends value than the scan", () => {
+    const { root } = layout({ "app/tsconfig.json": '{"extends": "./local.json"}', "app/local.json": "{}" });
+    const parse = () => ({ extends: "./other.json" });
+    const text = message(() => driver.checkConfigs("//p:app", root, process.platform, undefined, parse));
+    expect(text).toStartWith("//p:app: ");
+    expect(text).toContain("the rule reads app/tsconfig.json differently from Bun");
+  });
+
+  test("fails naming the config when Bun.JSONC.parse reads other top-level keys than the scan", () => {
+    const { root } = layout({ "app/tsconfig.json": '{"extends": "./local.json"}', "app/local.json": "{}" });
+    const parse = () => ({ extends: "./local.json", compilerOptions: {} });
+    const text = message(() => driver.checkConfigs("//p:app", root, process.platform, undefined, parse));
+    expect(text).toContain("the rule reads app/tsconfig.json differently from Bun");
   });
 
   // The pinned Bun looks a config's name up without regard to case (research E79; tasks.md T109).

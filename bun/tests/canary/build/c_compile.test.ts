@@ -3,11 +3,12 @@
 // of a `bun-windows-x64` build whose `--outfile` ends in `.exe` (kept as named), its entry importing a
 // PNG named by `--asset-naming`, of which Bun writes no file (E85, T121); an executable built
 // for the host's Linux target with `--sourcemap=external`, which run alone, without the `app.map` Bun
-// wrote beside it, prints a stack naming the source file; and one built with `--splitting` from an
-// entry with a dynamic import, which run alone prints the export and exits 0. Each build leaves its
-// empty `BUN_INSTALL_CACHE_DIR` empty. Which other files Bun writes beside an executable built with
-// `sourcemap` or `splitting` is not pinned: the rule ignores them (research Part 5, D2 (2) and D2 (4)
-// dropped). When this fails, revisit bun_compile's base executable, its .exe output name, the
+// wrote beside it, prints a stack naming the source file; and one built with `--splitting` and
+// `--sourcemap=external` from an entry with a dynamic import, which run alone prints the export and
+// exits 0. Each build leaves its
+// empty `BUN_INSTALL_CACHE_DIR` empty. Since T125 the files Bun writes beside an executable built with
+// a source map are pinned too, `app.map` and, with `--splitting`, a map per chunk, which
+// bun_compile's doc names; the rule ignores them (research E87). When this fails, revisit bun_compile's base executable, its .exe output name, the
 // one-file output with `sourcemap` and `splitting` (research R10) and `asset_naming`'s doc.
 
 import { afterEach, describe, test } from "bun:test";
@@ -103,23 +104,34 @@ describe(ID, () => {
     ]);
     check("exit code", build.exitCode, 0);
     check("files in the empty BUN_INSTALL_CACHE_DIR", readdirSync(build.cache), []);
+    // Bun writes the map beside the executable, which bun_compile's doc names and ignores (E87; T125).
+    check("the files Bun wrote", readdirSync(out).sort(), ["app", "app.map"]);
     const run = runAlone(join(out, "app"));
     check("exit code of the run", run.exitCode, 0);
     check("the stack names d/thrower.ts", (run.stdout + run.stderr).includes("d/thrower.ts"), true);
   });
 
-  test("an executable built with --splitting prints the export of its dynamic import run alone", () => {
+  test("an executable built with --splitting and a source map prints the export of its dynamic import run alone", () => {
     const out = output("c-compile-split");
     const build = bunBuild(sources(), [
       "--compile",
       `--target=${hostTarget()}`,
       `--compile-executable-path=${process.execPath}`,
       "--splitting",
+      "--sourcemap=external",
       `--outfile=${join(out, "app")}`,
       "d/split.ts",
     ]);
     check("exit code", build.exitCode, 0);
     check("files in the empty BUN_INSTALL_CACHE_DIR", readdirSync(build.cache), []);
+    // Bun writes the executable's map and a map per chunk beside it, which bun_compile's doc names
+    // and ignores (E87; T125).
+    const written = readdirSync(out).sort();
+    check("the files Bun wrote", written.map((name) => name.replace(/^lazy-\w+\.js\.map$/, "lazy-<hash>.js.map")), [
+      "app",
+      "app.map",
+      "lazy-<hash>.js.map",
+    ]);
     const run = runAlone(join(out, "app"));
     check("exit code of the run", run.exitCode, 0);
     check("stdout of the run", run.stdout.trim(), "2");

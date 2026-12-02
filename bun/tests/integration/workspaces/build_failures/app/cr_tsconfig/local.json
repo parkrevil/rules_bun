@@ -1,0 +1,1 @@
+{ "compilerOptions": { "jsx": "react", "jsxFactory": "LOCAL_FACTORY" } }

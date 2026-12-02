@@ -550,6 +550,14 @@ the scanned keys as JavaScript strings and counts an escaped key as a possible `
 `root` is bounded by its target's repository (T120), and C-COMPILE checks that a compiled asset
 writes no file (T121), each with tests recorded red first. The other principles are unchanged.
 
+Re-check after the sixteenth re-run of the final reviews (2026-12-02; research Part 6): V: the
+driver relies on no quoting rule for Bun's Windows command line, bounding its length between no
+quoting and full quoting and naming the limit as a possible cause of a failure in between (T123,
+S19); II: the scan ends a line comment as ECMAScript does and must read a file as
+`Bun.JSONC.parse` does where that parses it (T122, E86), the `env` name rule is stated as
+checked (T124), and C-COMPILE pins the maps Bun writes beside an executable (T125, E87), each with
+tests recorded red first. The other principles are unchanged.
+
 ## Project Structure
 
 ### Documentation (this feature)
