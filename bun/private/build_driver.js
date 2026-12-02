@@ -503,9 +503,12 @@ export function checkCache(label, cacheDir) {
 // (research R13, W1); carried over from bun/private/launcher.js (L46-L71).
 const MAX_COMMAND_LINE = 32767;
 
-// Quotes an argument as the Microsoft C runtime parses it (launcher.js, quoteWindowsArgument).
+// Quotes an argument as libuv's quote_cmd_arg does, through which the pinned Bun spawns a process
+// on Windows (research SRC7-SRC9, E83): an empty argument as "", one without a space, tab or double
+// quote as it is, a newline or vertical tab alone needing no quotes, and any other in quotes, with
+// each double quote and each backslash before one or at the end escaped.
 function quoteWindowsArgument(arg) {
-  if (arg !== "" && !/[ \t\n\v"]/.test(arg)) return arg;
+  if (arg !== "" && !/[ \t"]/.test(arg)) return arg;
   let quoted = '"';
   let backslashes = 0;
   for (const ch of arg) {

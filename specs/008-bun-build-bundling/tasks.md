@@ -1682,3 +1682,11 @@ Errors in the docs the workflow's final reviews found when run a twelfth time, a
 The omission the workflow's final reviews found when run a thirteenth time, after T116 (research Part 6, "Thirteenth re-run of the final review (2026-12-02)").
 
 - [X] T117 Name in `public_path`'s doc and data-model.md the map's path in the `//# sourceMappingURL=` comment, which Bun prefixes with `sourcemap = "linked"` (research E61, E82); C-PUBLICPATH's build also passes `--sourcemap=linked` and checks the comment, recorded green and then in its red mode; docs and canary only
+
+---
+
+## Phase 28: Fourteenth re-run final review fix
+
+The defect the workflow's final reviews found when run a fourteenth time, after T117 (research Part 6, "Fourteenth re-run of the final review (2026-12-02)").
+
+- [X] T118 In `bun/private/build_driver.js`, count Bun's Windows command line as libuv's `quote_cmd_arg` quotes it, the pinned Bun spawning through libuv (research SRC7-SRC9, E83): an argument with a newline or vertical tab and no space, tab or double quote unquoted; test-first with `driver_test`'s cases of an argument with `\n`, with `\v`, with a space, with `\n` and a space, with a double quote and empty; `launcher.js`'s same rule, of an earlier feature, reported, not changed
