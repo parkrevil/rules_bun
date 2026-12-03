@@ -11,6 +11,12 @@ import { rlocation } from "../../support/spawn.ts";
 import { oracleRun } from "../support/oracle_build.ts";
 import { sha256 } from "./sha256.js";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 32). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 580.71 /
+// n/a (incompatible) / n/a (incompatible); five times the slowest, at least 5,000 ms, rounded up
+// to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const PACKAGE = "bun/tests/build/fixtures/compile";
 const files = (...names: string[]): [string, string][] => names.map((n) => [`${PACKAGE}/${n}`, `_main/${PACKAGE}/${n}`]);
 const TREES: [string, string][] = [["bun/tests/build/fixtures/multi/multi_dir", "_main/bun/tests/build/fixtures/multi/multi_dir"]];
@@ -111,7 +117,7 @@ for (const platform of Object.keys(PLATFORMS)) {
     expect(oracle.exitCode, oracle.output).toBe(0);
     expect(oracle.cache, `${platform}: the oracle wrote to its install cache`).toEqual([]);
     expect(oracle.digest, `hello for ${platform}: oracle ${oracle.digest}, rule ${digestOf(entry)}`).toBe(digestOf(entry));
-  });
+  }, SPAWN_TIMEOUT_MS);
 }
 
 for (const [name, fixture] of [
@@ -125,7 +131,7 @@ for (const [name, fixture] of [
     expect(oracle.exitCode, oracle.output).toBe(0);
     expect(oracle.cache).toEqual([]);
     expect(oracle.digest, `${name}: oracle ${oracle.digest}, rule ${digestOf(entry)}`).toBe(digestOf(entry));
-  });
+  }, SPAWN_TIMEOUT_MS);
 }
 
 test("hello_off's declared tsconfig.json and package.json take effect (FR-021, research E60, E66)", async () => {
@@ -138,4 +144,4 @@ test("hello_off's declared tsconfig.json and package.json take effect (FR-021, r
   const plain = await oracleDigest(withoutPackageJson, hostPlatform(), entry.root, "hello_off");
   expect(plain.exitCode, plain.output).toBe(0);
   expect(plain.digest).not.toBe(digestOf(entry));
-});
+}, SPAWN_TIMEOUT_MS);

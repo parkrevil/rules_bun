@@ -3,6 +3,12 @@ import { existsSync, mkdtempSync } from "node:fs";
 import { dirname, isAbsolute, join, relative } from "node:path";
 import { executable, rlocation, spawnTarget } from "../../support/spawn.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 26). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 273.76 /
+// 574.90 / n/a (incompatible); five times the slowest, at least 5,000 ms, rounded up to a multiple
+// of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const TARGETS = ["_main/bun/tests/run/relative/print_runfiles", "_main/bun/tests/run/relative/print_runfiles_test"];
 
 // The runfiles variables the target printed: each one it exported is absolute.
@@ -37,7 +43,7 @@ for (const target of TARGETS) {
     expect(printed.dir).toBeTruthy();
     expect(isAbsolute(printed.dir!)).toBe(true);
     expectAbsoluteOrEmpty(printed.manifest);
-  });
+  }, SPAWN_TIMEOUT_MS);
 
   test(`${target} exports an absolute RUNFILES_MANIFEST_FILE given only a relative one`, async () => {
     const cwd = mkdtempSync(join(process.env.TEST_TMPDIR!, "relative-manifest-"));
@@ -56,7 +62,7 @@ for (const target of TARGETS) {
     expect(printed.manifest).toBeTruthy();
     expect(isAbsolute(printed.manifest!)).toBe(true);
     expectAbsoluteOrEmpty(printed.dir);
-  });
+  }, SPAWN_TIMEOUT_MS);
 }
 
 for (const target of TARGETS) {
@@ -80,5 +86,5 @@ for (const target of TARGETS) {
     expect(printed.manifest).toBeTruthy();
     expect(isAbsolute(printed.manifest!)).toBe(true);
     expectAbsoluteOrEmpty(printed.dir);
-  });
+  }, SPAWN_TIMEOUT_MS);
 }

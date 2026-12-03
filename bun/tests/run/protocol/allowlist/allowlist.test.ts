@@ -1,6 +1,11 @@
 import { expect, test } from "bun:test";
 import { spawnTarget } from "../../../support/spawn.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 16). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 238.64 /
+// 742.27 / 125.07; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const TARGET = "_main/bun/tests/run/protocol/allowlist/target_test";
 
 const ALLOWED = [
@@ -54,7 +59,7 @@ for (const arg of ALLOWED) {
     const result = await spawnTarget(TARGET, { args: [arg] });
     expect(result.stderr).not.toContain("is not allowed");
     expect(result.exitCode).toBe(0);
-  });
+  }, SPAWN_TIMEOUT_MS);
 }
 
 for (const arg of REJECTED) {
@@ -62,5 +67,5 @@ for (const arg of REJECTED) {
     const result = await spawnTarget(TARGET, { args: [arg] });
     expect(result.exitCode).toBe(1);
     expect(result.stderr).toContain(`bun_test argument ${JSON.stringify(arg)} is not allowed`);
-  });
+  }, SPAWN_TIMEOUT_MS);
 }

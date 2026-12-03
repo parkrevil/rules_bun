@@ -8,6 +8,11 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { rlocationList, spawnTarget } from "../../support/spawn.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 33). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 21.43 /
+// 362.08 / 66.26; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const PACKAGE = "_main/bun/tests/build/fixtures/compile";
 // The prefix of an embedded path: bun.com documents /$bunfs/ (research S2, E37, E44); the pinned
 // bun.exe writes B:/~BUN/root/ into a Windows executable, which bun.com does not document
@@ -49,7 +54,7 @@ test("hello runs from a directory without the database and shows each attribute"
   const two = lines.indexOf("2");
   expect(two, "splitting: the dynamically imported lazy.ts").toBeGreaterThan(0);
   expect(lines.slice(two + 1).join("\n"), "sourcemap linked: the stack names the source file").toContain("thrower.ts");
-});
+}, SPAWN_TIMEOUT_MS);
 
 test("hello_off runs with the autoload settings off and shows each attribute", async () => {
   const result = await spawnTarget(`${PACKAGE}/hello_off`, { cwd: runDirectory() });
@@ -64,4 +69,4 @@ test("hello_off runs with the autoload settings off and shows each attribute", a
   expect(lines, "the declared tsconfig.json's paths").toContain("util");
   expect(lines, "a file of a produced directory in a bun_library dep's data (FR-008)").toContain("x shared");
   expect(result.stdout, "sourcemap inline: the stack names the source file").toContain("thrower.ts");
-});
+}, SPAWN_TIMEOUT_MS);

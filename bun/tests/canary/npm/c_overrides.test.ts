@@ -5,6 +5,11 @@
 import { test } from "bun:test";
 import { canaryFail, LOCKFILE_SOURCE, manifest, red, runInstall } from "./support.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 95). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 34.73 /
+// 93.59 / 144.60; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const ACCESS = "overrides";
 const READER = "override_map_parse_append and override_map_changed in bun/private/bun_override_map.bzl, and _parse_overrides in bun/private/bun_lockfile.bzl";
 
@@ -83,5 +88,5 @@ for (const [name, fields, expected] of CASES) {
       { alter: red({ files: (f) => ({ "package.json": f["package.json"].replaceAll(/"(\*\*\/a\/\*\*\/|\*\*\/|a\/\*\*\/|a\/|a> |a > |a>|a@\^1\.0\.0>)?b(@[^"]*)?"/g, '"$1c$2"') }) }) },
     );
     if (!Bun.deepEquals(lock.overrides, expected)) canaryFail("C-OVERRIDES", ACCESS, READER, LOCKFILE_SOURCE, lock.overrides);
-  });
+  }, SPAWN_TIMEOUT_MS);
 }

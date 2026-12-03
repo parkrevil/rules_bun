@@ -9,6 +9,11 @@ import { test } from "bun:test";
 import { join } from "node:path";
 import { bunBuild, expectForm, red, scratch, writeFiles, type Files } from "./support";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 52). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 21.61 /
+// 60.92 / 110.59; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const ID = "C-ANCESTOR";
 const RELIANCE = "the ancestor check's list: node_modules, package.json, tsconfig.json, jsconfig.json (research R4)";
 
@@ -52,7 +57,7 @@ test("node_modules/leak in an ancestor resolves an import that fails without it"
   expectForm(ID, RELIANCE, "the bundle changes with node_modules/leak in an ancestor", differs, red(alterBool)(true));
   expectForm(ID, RELIANCE, "without it the import of leak is unresolved", without.exitCode !== 0 && without.text.includes("Could not resolve"), red(alterBool)(true));
   expectForm(ID, RELIANCE, "with it the build succeeds and bundles leak", withFile.exitCode === 0 && withFile.text.includes("LEAKED_FROM_ANCESTOR"), red(alterBool)(true));
-});
+}, SPAWN_TIMEOUT_MS);
 
 test("package.json in an ancestor changes the bundle", () => {
   const work = {
@@ -64,7 +69,7 @@ test("package.json in an ancestor changes the bundle", () => {
   expectForm(ID, RELIANCE, "the bundle changes with package.json in an ancestor", differs, red(alterBool)(true));
   expectForm(ID, RELIANCE, "without it side.js is plain code", without.text.includes("__commonJS(function"), red(alterBool)(false));
   expectForm(ID, RELIANCE, "with it side.js is wrapped as CommonJS", withFile.text.includes("__commonJS(function"), red(alterBool)(true));
-});
+}, SPAWN_TIMEOUT_MS);
 
 test("tsconfig.json in an ancestor changes the bundle", () => {
   const work = { "main.tsx": "export default <div />;\n" };
@@ -72,7 +77,7 @@ test("tsconfig.json in an ancestor changes the bundle", () => {
   const { withFile, differs } = compare(work, ancestor, "main.tsx");
   expectForm(ID, RELIANCE, "the bundle changes with tsconfig.json in an ancestor", differs, red(alterBool)(true));
   expectForm(ID, RELIANCE, "the ancestor's jsxImportSource is applied", withFile.text.includes("ancestor-jsx/jsx-dev-runtime"), red(alterBool)(true));
-});
+}, SPAWN_TIMEOUT_MS);
 
 test("jsconfig.json in an ancestor changes the bundle", () => {
   const work = { "main.jsx": "export default <div />;\n" };
@@ -80,4 +85,4 @@ test("jsconfig.json in an ancestor changes the bundle", () => {
   const { withFile, differs } = compare(work, ancestor, "main.jsx");
   expectForm(ID, RELIANCE, "the bundle changes with jsconfig.json in an ancestor", differs, red(alterBool)(true));
   expectForm(ID, RELIANCE, "the ancestor's jsxImportSource is applied", withFile.text.includes("ancestor-jsx/jsx-dev-runtime"), red(alterBool)(true));
-});
+}, SPAWN_TIMEOUT_MS);

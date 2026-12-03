@@ -7,6 +7,11 @@ import { test } from "bun:test";
 import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 47). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 9.65 /
+// 38.16 / 50.11; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const MESSAGE =
   "Bun now resolves imports beside a symbolic link: revisit the per-target copy tree and the load guard; " +
   "https://github.com/oven-sh/bun/issues/43689, https://github.com/oven-sh/bun/pull/36757";
@@ -39,4 +44,4 @@ test("an import of a linked file resolves from the link target's directory", () 
   if (output !== "target") {
     throw new Error(`${MESSAGE}; observed output ${JSON.stringify(output)}, exit ${result.exitCode}`);
   }
-});
+}, SPAWN_TIMEOUT_MS);

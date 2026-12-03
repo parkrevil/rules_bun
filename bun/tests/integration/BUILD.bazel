@@ -74,6 +74,12 @@ bun_test(
     name = "replace_test",
     size = "enormous",
     srcs = ["replace.test.ts"],
+    # bun:test bounds a hook by the per-test timeout that --timeout sets (feature 009 research R7
+    # "Hooks"; bun.com BT1, BT3; BT5: a hook takes no timeout argument). The afterAll hook's slowest
+    # in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 1428.06 / 1667.06 /
+    # 2087.80; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms (Part
+    # 4 row 114).
+    args = ["--timeout=15000"],
     data = [
         "//bun/tests/npm/fixtures/alg_sha256:bun.lock",
         "//bun/tests/npm/fixtures/alg_sha256:package.json",
@@ -96,6 +102,12 @@ bun_test(
     name = "source_node_modules_test",
     size = "enormous",
     srcs = ["source_node_modules.test.ts"],
+    # bun:test bounds a hook by the per-test timeout that --timeout sets (feature 009 research R7
+    # "Hooks"; bun.com BT1, BT3; BT5: a hook takes no timeout argument). The afterAll hook's slowest
+    # in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 1196.56 / 1600.90 /
+    # 2015.04; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms (Part
+    # 4 row 118).
+    args = ["--timeout=15000"],
     data = [
         "//bun/tests/npm/registry/archives:p@1.0.0.tgz",
         "//bun/tests/npm/registry/archives:phantom-user@1.0.0.tgz",
@@ -114,6 +126,12 @@ bun_test(
     name = "multi_test",
     size = "enormous",
     srcs = ["multi.test.ts"],
+    # bun:test bounds a hook by the per-test timeout that --timeout sets (feature 009 research R7
+    # "Hooks"; bun.com BT1, BT3; BT5: a hook takes no timeout argument). The afterAll hook's slowest
+    # in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 216.18 / 641.46 /
+    # 958.91; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms (Part
+    # 4 row 111).
+    args = ["--timeout=5000"],
     data = [
         "//bun/tests/npm/registry/archives:b@1.0.0.tgz",
         "//bun/tests/npm/registry/archives:b@1.0.0+variant.tgz",
@@ -131,6 +149,12 @@ bun_test(
     name = "credentials_test",
     size = "enormous",
     srcs = ["credentials.test.ts"],
+    # bun:test bounds a hook by the per-test timeout that --timeout sets (feature 009 research R7
+    # "Hooks"; bun.com BT1, BT3; BT5: a hook takes no timeout argument). The afterAll hook's slowest
+    # in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 1457.17 / 1497.23 /
+    # 1318.79; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms (Part
+    # 4 row 104).
+    args = ["--timeout=10000"],
     data = [
         "//bun/tests/npm/registry/archives:@scope+s@1.0.0.tgz",
         "//bun/tests/npm/registry/archives:a@1.0.0.tgz",
@@ -148,6 +172,12 @@ bun_test(
     name = "registries_test",
     size = "enormous",
     srcs = ["registries.test.ts"],
+    # bun:test bounds a hook by the per-test timeout that --timeout sets (feature 009 research R7
+    # "Hooks"; bun.com BT1, BT3; BT5: a hook takes no timeout argument). The afterAll hook's slowest
+    # in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 1000.44 / 874.64 /
+    # 2236.43; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms (Part
+    # 4 row 112).
+    args = ["--timeout=15000"],
     data = [
         "//bun/tests/npm/registry/archives:@scope+s@1.0.0.tgz",
         "//bun/tests/npm/registry/archives:a@1.0.0.tgz",
@@ -165,6 +195,12 @@ bun_test(
     name = "bins_test",
     size = "enormous",
     srcs = ["bins.test.ts"],
+    # bun:test bounds a hook by the per-test timeout that --timeout sets (feature 009 research R7
+    # "Hooks"; bun.com BT1, BT3; BT5: a hook takes no timeout argument). The afterAll hook's slowest
+    # in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 944.48 / 1074.74 /
+    # 1536.35; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms (Part
+    # 4 row 99).
+    args = ["--timeout=10000"],
     data = [
         "//bun/tests/npm/fixtures/bins_clash:bun.lock",
         "//bun/tests/npm/fixtures/bins_clash:package.json",
@@ -217,6 +253,12 @@ bun_test(
     name = "rename_test",
     size = "enormous",
     srcs = ["rename.test.ts"],
+    # bun:test bounds a hook by the per-test timeout that --timeout sets (feature 009 research R7
+    # "Hooks"; bun.com BT1, BT3; BT5: a hook takes no timeout argument). The afterAll hook's slowest
+    # in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 902.32 / n/a
+    # (incompatible) / n/a (incompatible); five times the slowest, at least 5,000 ms, rounded up to
+    # a multiple of 5,000 ms (Part 4 row 113).
+    args = ["--timeout=5000"],
     data = [
         "//bun/tests/npm/registry/archives:case-build@1.0.0.tgz",
         "//bun/tests/npm/registry/archives:rename-collision@1.0.0.tgz",
@@ -234,6 +276,12 @@ bun_test(
     name = "restricted_test",
     size = "enormous",
     srcs = ["restricted.test.ts"],
+    # bun:test bounds a hook by the per-test timeout that --timeout sets (feature 009 research R7
+    # "Hooks"; bun.com BT1, BT3; BT5: a hook takes no timeout argument). The afterAll hook's slowest
+    # in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 713.88 / 1020.96 /
+    # 1002.29; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms (Part
+    # 4 row 116).
+    args = ["--timeout=10000"],
     data = [
         "//bun/tests/npm/fixtures/restricted:bun.lock",
         "//bun/tests/npm/fixtures/restricted:package.json",
@@ -258,6 +306,12 @@ bun_test(
     name = "build_hermetic_test",
     size = "enormous",
     srcs = ["build_hermetic.test.ts"],
+    # bun:test bounds a hook by the per-test timeout that --timeout sets (feature 009 research R7
+    # "Hooks"; bun.com BT1, BT3; BT5: a hook takes no timeout argument). The afterAll hook's slowest
+    # in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 814.83 / 865.95 /
+    # 1423.79; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms (Part
+    # 4 row 101).
+    args = ["--timeout=10000"],
     data = [
         "//bun/tests/npm/registry/archives:b@1.0.0.tgz",
         "//bun/tests/npm/registry/archives:bundle-cjs@1.0.0.tgz",
@@ -277,6 +331,12 @@ bun_test(
     name = "build_reproducible_test",
     size = "enormous",
     srcs = ["build_reproducible.test.ts"],
+    # bun:test bounds a hook by the per-test timeout that --timeout sets (feature 009 research R7
+    # "Hooks"; bun.com BT1, BT3; BT5: a hook takes no timeout argument). The afterAll hook's slowest
+    # in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 1717.22 / 3819.28 /
+    # 2148.66; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms (Part
+    # 4 row 102).
+    args = ["--timeout=20000"],
     data = [
         "//bun/tests/npm/registry/archives:b@1.0.0.tgz",
         "//bun/tests/npm/registry/archives:bundle-cjs@1.0.0.tgz",
@@ -296,6 +356,12 @@ bun_test(
     name = "stale_link_test",
     size = "enormous",
     srcs = ["stale_link.test.ts"],
+    # bun:test bounds a hook by the per-test timeout that --timeout sets (feature 009 research R7
+    # "Hooks"; bun.com BT1, BT3; BT5: a hook takes no timeout argument). The afterAll hook's slowest
+    # in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 1036.74 / 1028.62 /
+    # 2028.10; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms (Part
+    # 4 row 119).
+    args = ["--timeout=15000"],
     data = [
         "//bun/tests/npm/registry/archives:b@1.0.0.tgz",
         "//bun/tests/npm/registry/archives:phantom-user@1.0.0.tgz",
@@ -311,6 +377,12 @@ bun_test(
     name = "build_failures_test",
     size = "enormous",
     srcs = ["build_failures.test.ts"],
+    # bun:test bounds a hook by the per-test timeout that --timeout sets (feature 009 research R7
+    # "Hooks"; bun.com BT1, BT3; BT5: a hook takes no timeout argument). The afterAll hook's slowest
+    # in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 14643.24 / 1308.06 /
+    # 1133.51; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms (Part
+    # 4 row 100).
+    args = ["--timeout=75000"],
     data = [
         "//bun/tests/npm/registry/archives:b@1.0.0.tgz",
         "//bun/tests/npm/registry/archives:bundle-cjs@1.0.0.tgz",
@@ -329,6 +401,12 @@ bun_test(
     name = "fetch_algorithms_test",
     size = "enormous",
     srcs = ["fetch_algorithms.test.ts"],
+    # bun:test bounds a hook by the per-test timeout that --timeout sets (feature 009 research R7
+    # "Hooks"; bun.com BT1, BT3; BT5: a hook takes no timeout argument). The afterAll hook's slowest
+    # in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 1066.86 / 1196.22 /
+    # 1088.93; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms (Part
+    # 4 row 105).
+    args = ["--timeout=10000"],
     data = [
         "//bun/tests/npm/fixtures/alg_sha256:bun.lock",
         "//bun/tests/npm/fixtures/alg_sha256:package.json",
@@ -348,6 +426,12 @@ bun_test(
     name = "lockfile_errors_test",
     size = "enormous",
     srcs = ["lockfile_errors.test.ts"],
+    # bun:test bounds a hook by the per-test timeout that --timeout sets (feature 009 research R7
+    # "Hooks"; bun.com BT1, BT3; BT5: a hook takes no timeout argument). The afterAll hook's slowest
+    # in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 795.72 / 919.55 /
+    # 1676.35; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms (Part
+    # 4 row 108).
+    args = ["--timeout=10000"],
     tags = ["requires-network"],
     deps = [":inner"],
 )
@@ -356,6 +440,12 @@ bun_test(
     name = "toolchain_tags_test",
     size = "enormous",
     srcs = ["toolchain_tags.test.ts"],
+    # bun:test bounds a hook by the per-test timeout that --timeout sets (feature 009 research R7
+    # "Hooks"; bun.com BT1, BT3; BT5: a hook takes no timeout argument). The afterAll hook's slowest
+    # in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 899.49 / 887.71 /
+    # 1428.95; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms (Part
+    # 4 row 120).
+    args = ["--timeout=10000"],
     tags = ["requires-network"],
     deps = [":inner"],
 )
@@ -364,6 +454,12 @@ bun_test(
     name = "manifest_mismatch_test",
     size = "enormous",
     srcs = ["manifest_mismatch.test.ts"],
+    # bun:test bounds a hook by the per-test timeout that --timeout sets (feature 009 research R7
+    # "Hooks"; bun.com BT1, BT3; BT5: a hook takes no timeout argument). The afterAll hook's slowest
+    # in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 204.95 / 540.07 /
+    # 1083.32; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms (Part
+    # 4 row 109).
+    args = ["--timeout=10000"],
     tags = ["requires-network"],
     deps = [":inner"],
 )
@@ -372,6 +468,12 @@ bun_test(
     name = "conflict_test",
     size = "enormous",
     srcs = ["conflict.test.ts"],
+    # bun:test bounds a hook by the per-test timeout that --timeout sets (feature 009 research R7
+    # "Hooks"; bun.com BT1, BT3; BT5: a hook takes no timeout argument). The afterAll hook's slowest
+    # in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 930.04 / 1116.18 /
+    # 1897.72; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms (Part
+    # 4 row 103).
+    args = ["--timeout=10000"],
     data = [
         "//bun/tests/npm/registry/archives:a@1.0.0.tgz",
         "//bun/tests/npm/registry/archives:b@1.0.0.tgz",
@@ -388,6 +490,12 @@ bun_test(
     name = "integrity_test",
     size = "enormous",
     srcs = ["integrity.test.ts"],
+    # bun:test bounds a hook by the per-test timeout that --timeout sets (feature 009 research R7
+    # "Hooks"; bun.com BT1, BT3; BT5: a hook takes no timeout argument). The afterAll hook's slowest
+    # in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 857.65 / 1088.74 /
+    # 1175.32; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms (Part
+    # 4 row 106).
+    args = ["--timeout=10000"],
     data = [
         "//bun/tests/npm/registry/archives:a@1.0.0.tgz",
         "//bun/tests/npm/registry/archives:b@1.0.0.tgz",
@@ -403,6 +511,12 @@ bun_test(
     name = "laziness_test",
     size = "enormous",
     srcs = ["laziness.test.ts"],
+    # bun:test bounds a hook by the per-test timeout that --timeout sets (feature 009 research R7
+    # "Hooks"; bun.com BT1, BT3; BT5: a hook takes no timeout argument). The afterAll hook's slowest
+    # in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 944.72 / 851.42 /
+    # 1169.86; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms (Part
+    # 4 row 107).
+    args = ["--timeout=10000"],
     data = [
         "//bun/tests/npm/registry/archives:a@1.0.0.tgz",
         "//bun/tests/npm/registry/archives:b@1.0.0.tgz",
@@ -424,6 +538,12 @@ bun_test(
     name = "reproducible_test",
     size = "enormous",
     srcs = ["reproducible.test.ts"],
+    # bun:test bounds a hook by the per-test timeout that --timeout sets (feature 009 research R7
+    # "Hooks"; bun.com BT1, BT3; BT5: a hook takes no timeout argument). The afterAll hook's slowest
+    # in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 830.44 / 1415.16 /
+    # 1755.56; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms (Part
+    # 4 row 115).
+    args = ["--timeout=10000"],
     tags = ["requires-network"],
     deps = [":inner"],
 )
@@ -432,6 +552,12 @@ bun_test(
     name = "members_test",
     size = "enormous",
     srcs = ["members.test.ts"],
+    # bun:test bounds a hook by the per-test timeout that --timeout sets (feature 009 research R7
+    # "Hooks"; bun.com BT1, BT3; BT5: a hook takes no timeout argument). The afterAll hook's slowest
+    # in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 940.34 / 775.23 /
+    # 1026.68; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms (Part
+    # 4 row 110).
+    args = ["--timeout=10000"],
     data = [
         "//bun/tests/npm/fixtures/workspace_added:bun.lock",
         "//bun/tests/npm/fixtures/workspace_added:packages/w3/package.json",
@@ -450,6 +576,12 @@ bun_test(
     name = "scale_test",
     size = "enormous",
     srcs = ["scale.test.ts"],
+    # bun:test bounds a hook by the per-test timeout that --timeout sets (feature 009 research R7
+    # "Hooks"; bun.com BT1, BT3; BT5: a hook takes no timeout argument). The afterAll hook's slowest
+    # in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 919.78 / 1890.32 /
+    # 1178.06; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms (Part
+    # 4 row 117).
+    args = ["--timeout=10000"],
     data = [
         "//bun/tests/npm/scale:bun.lock",
         "//bun/tests/npm/scale:package.json",

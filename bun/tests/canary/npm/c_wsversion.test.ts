@@ -7,6 +7,11 @@ import { realpathSync } from "node:fs";
 import { join } from "node:path";
 import { canaryFail, LOCKFILE_SOURCE, manifest, red, runInstall } from "./support.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 90). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 25.05 /
+// 28.21 / 68.96; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const READER = "read_lockfile in bun/private/lockfile.bzl (a workspace's version, # L28) and linked_member of _resolve_rows in bun/private/bun_lockfile.bzl";
 
 test("workspace versions and a peer bound to a workspace", async () => {
@@ -28,4 +33,4 @@ test("workspace versions and a peer bound to a workspace", async () => {
   if (linked !== realpathSync(join(dir, "packages/q"))) {
     canaryFail("C-WSVERSION", "a peer bound to a workspace by version", READER, LOCKFILE_SOURCE, linked);
   }
-});
+}, SPAWN_TIMEOUT_MS);

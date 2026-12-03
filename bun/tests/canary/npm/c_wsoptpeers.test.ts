@@ -5,6 +5,11 @@
 import { test } from "bun:test";
 import { canaryFail, LOCKFILE_SOURCE, manifest, red, runInstall } from "./support.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 73). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 24.86 /
+// 71.38 / 91.44; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const READER = "read_lockfile in bun/private/lockfile.bzl (a workspace's optionalPeers, # L33) and _parse_append_dependencies in bun/private/bun_lockfile.bzl";
 
 const member = (optional: boolean) =>
@@ -33,4 +38,4 @@ test("a workspace's optional peer is listed under optionalPeers", async () => {
   ) {
     canaryFail("C-WSOPTPEERS", "workspaces[*].optionalPeers", READER, LOCKFILE_SOURCE, workspace);
   }
-});
+}, SPAWN_TIMEOUT_MS);

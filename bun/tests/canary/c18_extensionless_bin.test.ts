@@ -9,6 +9,11 @@ import { expect, test } from "bun:test";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 51). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 9.61 /
+// 18.58 / 38.83; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const MESSAGE = "rules_bun runs an npm bin file without a source extension with Bun (FR-012, bun/private/npm_repositories.bzl)";
 
 // RULES_BUN_CANARY_RED=1 alters the expectation, so the canary is seen failing
@@ -43,5 +48,5 @@ for (const [kind, files] of cases) {
       exitCode: result.exitCode,
     };
     expect(observed, `${MESSAGE}; observed ${JSON.stringify(observed)}`).toEqual({ stdout: expected, stderr: "", exitCode: 0 });
-  });
+  }, SPAWN_TIMEOUT_MS);
 }

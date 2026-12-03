@@ -11,6 +11,11 @@ import { readFileSync, realpathSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { bunBuild, expectForm, red, scratch, writeFiles } from "./support";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 58). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 12.83 /
+// 79.33 / 67.37; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const ID = "C-METAFILE";
 const RELIANCE = "G4: the driver's check that Bun read no file outside its private directory (research G4, E71)";
 
@@ -54,7 +59,7 @@ describe(ID, () => {
     const build = bunBuild(root, ["--outdir=out", `--metafile=${metafile}`, "app/main.ts"]);
     check("exit code", build.exitCode, 0);
     check("the metafile's inputs keys", inputKeys(metafile), KEYS);
-  });
+  }, SPAWN_TIMEOUT_MS);
 
   test(
     "bun build --compile: the inputs keys are relative to the working directory, with / and .. segments",

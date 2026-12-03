@@ -8,6 +8,11 @@ import { join } from "node:path";
 import { startRegistry } from "../../../../support/npm_registry.ts";
 import { rlocation, spawnTarget } from "../../../../support/spawn.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 41). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 254.30 /
+// 776.86 / 133.66; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const PACKAGE = "_main/bun/tests/npm/fixtures/basic/isolation";
 const MARKER = "RULES_BUN_CWD_BUNFIG_PRELOAD";
 
@@ -32,13 +37,13 @@ test("probe loads a and reads no bunfig.toml or .env of its working directory", 
   expect(result.exitCode, result.stderr).toBe(0);
   expect(JSON.parse(result.stdout)).toEqual({ a: "1.0.0", bunfig: null, dotenv: null });
   if (process.platform !== "win32") expect(result.stderr).not.toContain(MARKER);
-});
+}, SPAWN_TIMEOUT_MS);
 
 test("probe_test loads a and reads no bunfig.toml or .env of its working directory", async () => {
   const result = await spawnTarget(`${PACKAGE}/probe_test`, { cwd: workingDirectory() });
   expect(result.exitCode, result.stdout + result.stderr).toBe(0);
   if (process.platform !== "win32") expect(result.stdout + result.stderr).not.toContain(MARKER);
-});
+}, SPAWN_TIMEOUT_MS);
 
 for (const target of ["missing", "missing_test"]) {
   test(`${target} does not install a package bun.lock does not list`, async () => {
@@ -53,5 +58,5 @@ for (const target of ["missing", "missing_test"]) {
     expect(result.stdout + result.stderr).toMatch(/Cannot find (?:module|package) ['"]rules-bun-fixture-pkg['"]/);
     expect(readdirSync(cache)).toEqual([]);
     expect(registry.log).toEqual([]);
-  });
+  }, SPAWN_TIMEOUT_MS);
 }

@@ -11,6 +11,11 @@ import { join } from "node:path";
 import { writeTgz } from "../../support/tar.ts";
 import { canaryFail, LOCKFILE_SOURCE, manifest, red, runInstall } from "./support.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 80). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 25.28 /
+// 156.34 / 166.79; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const READER = "_entry in bun/private/lockfile.bzl (a non-npm row, # L31) and load_lockfile in bun/private/bun_lockfile.bzl";
 
 test("the info object of a file: and a tarball-URL row is in slot 1", async () => {
@@ -42,7 +47,7 @@ test("the info object of a file: and a tarball-URL row is in slot 1", async () =
   ) {
     canaryFail("C-ROWINFO", "info object of a tarball-URL row", READER, LOCKFILE_SOURCE, tb);
   }
-});
+}, SPAWN_TIMEOUT_MS);
 
 test("a local tarball row is its path, with the info object in slot 1 and the integrity in slot 2", async () => {
   const dir = mkdtempSync(join(process.env.TEST_TMPDIR!, "canary-"));
@@ -66,4 +71,4 @@ test("a local tarball row is its path, with the info object in slot 1 and the in
   ) {
     canaryFail("C-ROWINFO", "local tarball row", "_kind and _entry in bun/private/lockfile.bzl (# L9, L31) and load_lockfile in bun/private/bun_lockfile.bzl (L37)", LOCKFILE_SOURCE, b);
   }
-});
+}, SPAWN_TIMEOUT_MS);

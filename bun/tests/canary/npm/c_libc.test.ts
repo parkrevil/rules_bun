@@ -7,6 +7,11 @@
 import { test } from "bun:test";
 import { canaryFail, LOCKFILE_SOURCE, manifest, red, runInstall } from "./support.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 66). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 20.85 /
+// 153.07 / 88.28; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const READER = "_entry in bun/private/lockfile.bzl and _meta in bun/private/bun_lockfile.bzl";
 
 // Published libc of the three packages; the musl package's comes from its archive.
@@ -37,4 +42,4 @@ test("libc forms", async () => {
   if (one?.libc !== "musl") canaryFail("C-LIBC", "info libc (one value)", READER, LOCKFILE_SOURCE, one);
   if (both === undefined || "libc" in both) canaryFail("C-LIBC", "info libc (every libc)", READER, LOCKFILE_SOURCE, both);
   if (negated?.libc !== "glibc") canaryFail("C-LIBC", "info libc (a ! value)", READER, LOCKFILE_SOURCE, negated);
-});
+}, SPAWN_TIMEOUT_MS);

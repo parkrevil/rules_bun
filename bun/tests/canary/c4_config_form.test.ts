@@ -8,6 +8,11 @@ import { test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 49). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 9.43 /
+// 30.34 / 59.97; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const MESSAGE =
   "Bun now reads a configuration file given as a separate argument: revisit the Windows first-process limitation " +
   "(FR-018a, G4); hermetic-launcher's side is the MODULE.bazel comment (G14); " +
@@ -26,5 +31,5 @@ for (const option of ["--config", "-c"]) {
     if (output.includes("CONFIG_PRELOAD") || output.includes("MAIN")) {
       throw new Error(`${MESSAGE}; observed output ${JSON.stringify(output)}, exit ${result.exitCode}`);
     }
-  });
+  }, SPAWN_TIMEOUT_MS);
 }

@@ -3,6 +3,11 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { executable, rlocation, spawnTarget } from "../../support/spawn.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 4). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 186.82 /
+// 534.78 / 161.04; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const LAUNCH_CONFIG = "_main/bun/tests/run/hello.launch.json";
 
 // The runfiles variables of a test that runs without a sandbox and without a
@@ -27,7 +32,7 @@ test("a program runs from the manifest when the runfiles directory is empty", as
   expect(result.stderr).toBe("");
   expect(result.exitCode).toBe(0);
   expect(result.stdout).toBe("hello\n");
-});
+}, SPAWN_TIMEOUT_MS);
 
 test("a test runs from the manifest when the runfiles directory is empty", async () => {
   const result = await spawnTarget(
@@ -35,7 +40,7 @@ test("a test runs from the manifest when the runfiles directory is empty", async
     manifestOnly(manifestOf("_main/bun/tests/run/skeleton_test")),
   );
   expect(result.exitCode).toBe(0);
-});
+}, SPAWN_TIMEOUT_MS);
 
 test("a launch configuration missing from the manifest fails naming it", async () => {
   if (process.platform === "win32") {
@@ -52,4 +57,4 @@ test("a launch configuration missing from the manifest fails naming it", async (
   expect(result.exitCode).toBe(1);
   expect(result.stdout).toBe("");
   expect(result.stderr).toContain(LAUNCH_CONFIG);
-});
+}, SPAWN_TIMEOUT_MS);

@@ -6,6 +6,11 @@
 import { test } from "bun:test";
 import { canaryFail, LOCKFILE_SOURCE, manifest, red, runInstall } from "./support.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 85). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 24.17 /
+// 55.93 / 78.75; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const READER = "_entry in bun/private/lockfile.bzl (devDependencies, # L32) and _parse_append_dependencies in bun/private/bun_lockfile.bzl";
 
 test("a folder package's row carries its devDependencies", async () => {
@@ -28,4 +33,4 @@ test("a folder package's row carries its devDependencies", async () => {
   if (lock.packages.b?.[0] !== "b@1.0.0") {
     canaryFail("C-ROWDEVDEPS", "the row of a folder's dev dependency", READER, LOCKFILE_SOURCE, lock.packages);
   }
-});
+}, SPAWN_TIMEOUT_MS);

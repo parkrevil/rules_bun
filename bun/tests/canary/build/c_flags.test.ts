@@ -11,6 +11,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { bunBuild, expectForm, red, runAlone, scratch, writeFiles } from "./support";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 57). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 12.13 /
+// 40.67 / 75.68; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const ID = "C-FLAGS";
 const RELIANCE =
   "the flag forms the rules pass, and exec_argv as one --compile-exec-argv whose elements hold no whitespace (research R6, R10)";
@@ -37,7 +42,7 @@ describe(ID, () => {
     const { out, exitCode } = build({ "main.ts": "console.log(FLAG);\n" }, ["--define=FLAG=true"]);
     expectForm(ID, RELIANCE, "exit status", exitCode, failStatus(0));
     expectForm(ID, RELIANCE, "--define=FLAG=true inlines true", out.includes("console.log(true)"), failFlag(true));
-  });
+  }, SPAWN_TIMEOUT_MS);
 
   test("--define=K=V takes a value holding a colon whole after the first =", () => {
     const { out, exitCode } = build({ "main.ts": "console.log(process.env.PUBLIC_API);\n" }, [
@@ -51,7 +56,7 @@ describe(ID, () => {
       out.includes('console.log("https://api.example")'),
       failFlag(true),
     );
-  });
+  }, SPAWN_TIMEOUT_MS);
 
   test("--loader=.ext:loader makes an imported file a string", () => {
     const { out, exitCode } = build(
@@ -60,7 +65,7 @@ describe(ID, () => {
     );
     expectForm(ID, RELIANCE, "exit status", exitCode, failStatus(0));
     expectForm(ID, RELIANCE, "--loader=.data:text inlines the file as a string", out.includes('"payload-text"'), failFlag(true));
-  });
+  }, SPAWN_TIMEOUT_MS);
 
   test("a second --compile-exec-argv replaces the first and its value splits at spaces, quotes kept", () => {
     const dir = scratch("flags-compile");

@@ -10,6 +10,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { bunBuild, expectForm, red, scratch, writeFiles } from "./support";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 60). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 47.31 /
+// 203.11 / 266.47; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const ID = "C-TARGET";
 const RELIANCE = "the target doc of bun_build: browser when unset, also with format = \"cjs\", and bun for a Bun shebang whatever target says (research E76)";
 
@@ -32,7 +37,7 @@ describe(ID, () => {
     const unset = bundle("main.ts", ["--format=cjs"]);
     expectForm(ID, RELIANCE, "unset equals --target=browser", unset === bundle("main.ts", ["--format=cjs", "--target=browser"]), flip(true));
     expectForm(ID, RELIANCE, "unset equals --target=node", unset === bundle("main.ts", ["--format=cjs", "--target=node"]), flip(false));
-  });
+  }, SPAWN_TIMEOUT_MS);
 
   test("an entry with a Bun shebang bundles for bun with --target unset, browser or node", () => {
     const bun = bundle("shebang.ts", ["--target=bun"]);
@@ -41,5 +46,5 @@ describe(ID, () => {
       expectForm(ID, RELIANCE, `${label} equals --target=bun`, bundle("shebang.ts", args) === bun, flip(true));
     }
     expectForm(ID, RELIANCE, "a Bun shebang bundle differs from the browser bundle of the same source", bun === bundle("main.ts", ["--target=browser"]), flip(false));
-  });
+  }, SPAWN_TIMEOUT_MS);
 });

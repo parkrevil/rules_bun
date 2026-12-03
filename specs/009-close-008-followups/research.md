@@ -232,7 +232,11 @@ it once for a `beforeAll` and once for an `afterAll` (a hook that sleeps 10 s mu
 10,000 ms to `Ran` less the tests) and records the result. If `Ran` leaves a kind of hook out, that
 kind's duration is measured another way a documented source gives, which T040 records here with its
 source, and that kind's hook rows are re-sized; if no documented way exists, the work stops and is
-reported. The table in Part 4 gets the slowest per OS, the run id and job id. On an OS where a
+reported. Observed (T040, `tdd-log.md`): under `--timeout=20000`, a `beforeAll` and an `afterAll` that
+each sleep 10 s add 10,009.89 ms and 10,009.87 ms to `Ran` less the tests, so `Ran` includes both
+kinds and no hook row is re-sized; a `beforeAll` that sleeps 30 s is cut at 20,002 ms, bun:test
+printing `a beforeEach/afterEach hook timed out for this test.` The table in Part 4 gets the
+slowest per OS, the run id and job id. On an OS where a
 listed test or hook cannot run, its cell reads `n/a (incompatible)` when its target is incompatible
 with that OS, which the leg then skips (BZ4; for example rows 45 and 46 run on Windows only and row
 62 not on Windows), or `n/a (skipped)` when the test skips itself there (`build/oracle.test.ts`
@@ -616,7 +620,7 @@ non-spawning tests of the listed files.
 No new reliance on an undocumented form. Removed: the launcher's reliance on WIN-argv's quoting as
 the length Windows builds (feature 002 R2), replaced by bounds (R1). The console duration form read
 in R7 is documented (BT4) and used only as measurement, by no code; that its `Ran` duration includes
-the hooks is not documented, and T040 observes it for a `beforeAll` and an `afterAll` (R7
+the hooks is not documented, and T040 observed it for a `beforeAll` and an `afterAll` (R7
 "Measurement"). The unprofiled check (R9) reads Bazel's console output only in a temporary CI step,
 whose result is recorded and relied on by no code.
 

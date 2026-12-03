@@ -3,6 +3,11 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { rlocation, spawnTarget } from "../../support/spawn.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 10). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 250.05 /
+// 589.59 / 145.83; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 // A local npm registry serving rules-bun-fixture-pkg 1.0.0 (the checked-in
 // tarball, made with `bun pm pack` in registry/rules-bun-fixture-pkg).
 const NAME = "rules-bun-fixture-pkg";
@@ -52,5 +57,5 @@ for (const target of ["imports_package", "imports_package_test"]) {
     expect(result.exitCode).not.toBe(0);
     expect(result.stdout + result.stderr).toMatch(new RegExp(`Cannot find (?:module|package) ['"]${NAME}['"]`));
     expect(readdirSync(cache)).toEqual([]);
-  });
+  }, SPAWN_TIMEOUT_MS);
 }

@@ -10,6 +10,12 @@ import { startRegistry } from "../../support/npm_registry.ts";
 import { rlocation } from "../../support/spawn.ts";
 import { canaryFail, LOCKFILE_SOURCE, manifest, red } from "./support.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 78). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 33.76 /
+// 2932.93 / 217.97; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000
+// ms.
+const SPAWN_TIMEOUT_MS = 15_000;
+
 const ACCESS = "patchedDependencies";
 const READER = "read_lockfile in bun/private/lockfile.bzl and unsupported_reason in bun/private/resolve.bzl";
 
@@ -49,4 +55,4 @@ test("bun patch --commit writes patchedDependencies keyed name@version", async (
   } finally {
     registry.stop();
   }
-});
+}, SPAWN_TIMEOUT_MS);

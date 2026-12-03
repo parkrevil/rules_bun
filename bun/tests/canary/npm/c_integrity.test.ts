@@ -9,6 +9,11 @@ import { integrity } from "../../support/npm_registry.ts";
 import { rlocation } from "../../support/spawn.ts";
 import { canaryFail, LOCKFILE_SOURCE, manifest, red, runInstall } from "./support.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 79). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 26.91 /
+// 37.29 / 111.71; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const READER = "padded_integrity in bun/private/npm_extension.bzl";
 const ALGORITHMS = { "a@1.0.0": "sha256", "b@1.0.0": "sha384", "c@1.0.0": "sha512" } as const;
 
@@ -34,4 +39,4 @@ test("slot 3 is the published integrity as Bun writes it", async () => {
     const slot = lock.packages[key]?.[3];
     if (slot !== written(published)) canaryFail("C-INTEGRITY", `npm entry slot 3 (${algorithm})`, READER, LOCKFILE_SOURCE, { published, slot });
   }
-});
+}, SPAWN_TIMEOUT_MS);

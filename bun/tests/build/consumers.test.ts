@@ -8,6 +8,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawnTarget } from "../support/spawn.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 27). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 263.30 /
+// 625.40 / 129.27; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 test("a bun_test imports the bundle from its data", async () => {
   const bundle = await import(join(import.meta.dir, "fixtures", "basic", "bundle.js"));
   expect(bundle.greeting()).toBe("hello world 4");
@@ -17,7 +22,7 @@ test("a bun_binary runs the bundle as its entry point", async () => {
   const result = await spawnTarget("_main/bun/tests/build/fixtures/basic/serve");
   expect(result.exitCode, result.stderr).toBe(0);
   expect(result.stdout).toBe("basic: hello world 4\n");
-});
+}, SPAWN_TIMEOUT_MS);
 
 test("the bundle built in the target and the exec configuration lies at two paths and works in each", async () => {
   const dir = join(import.meta.dir, "basic_both_configs");
@@ -47,10 +52,10 @@ test("a bundle with external packages runs with the packages in deps", async () 
   const result = await spawnTarget("_main/bun/tests/build/fixtures/external/run_external");
   expect(result.exitCode, result.stderr).toBe(0);
   expect(result.stdout).toBe("external: hello world 4\n");
-});
+}, SPAWN_TIMEOUT_MS);
 
 test("a bundle with external packages fails without them, naming the package", async () => {
   const result = await spawnTarget("_main/bun/tests/build/fixtures/external/run_external_nodeps");
   expect(result.exitCode).not.toBe(0);
   expect(result.stdout + result.stderr).toContain("bundle-esm");
-});
+}, SPAWN_TIMEOUT_MS);

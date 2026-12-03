@@ -22,6 +22,12 @@ bun_test(
 bun_test(
     name = "c_symlink_test",
     srcs = ["c_symlink.test.ts"],
+    # bun:test bounds a hook by the per-test timeout that --timeout sets (feature 009 research R7
+    # "Hooks"; bun.com BT1, BT3; BT5: a hook takes no timeout argument). The beforeAll
+    # hook's slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 27.64 /
+    # 141.74 / n/a (incompatible); five times the slowest, at least 5,000 ms, rounded up to a
+    # multiple of 5,000 ms (Part 4 row 62).
+    args = ["--timeout=5000"],
     target_compatible_with = select({
         "@platforms//os:windows": ["@platforms//:incompatible"],
         "//conditions:default": [],

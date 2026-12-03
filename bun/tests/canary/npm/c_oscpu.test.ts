@@ -5,6 +5,11 @@
 import { test } from "bun:test";
 import { canaryFail, LOCKFILE_SOURCE, manifest, red, runInstall } from "./support.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 75). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 27.50 /
+// 66.12 / 66.66; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const READER = "_entry in bun/private/lockfile.bzl and _meta in bun/private/bun_lockfile.bzl";
 
 test("os and cpu forms", async () => {
@@ -28,4 +33,4 @@ test("os and cpu forms", async () => {
   if (JSON.stringify(many?.os) !== JSON.stringify(["linux", "darwin"]) || JSON.stringify(many?.cpu) !== JSON.stringify(["x64", "arm64"])) {
     canaryFail("C-OSCPU", "info os and cpu (several values)", READER, LOCKFILE_SOURCE, many);
   }
-});
+}, SPAWN_TIMEOUT_MS);

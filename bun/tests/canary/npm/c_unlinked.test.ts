@@ -5,6 +5,11 @@
 import { test } from "bun:test";
 import { canaryFail, LOCKFILE_SOURCE, manifest, red, runInstall } from "./support.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 86). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 30.74 /
+// 34.98 / 139.25; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const READER = "the workspace dependency resolutions of _resolve_rows in bun/private/bun_lockfile.bzl";
 
 test("keys ./<name>/<dep> of workspaces named like a root alias", async () => {
@@ -29,4 +34,4 @@ test("keys ./<name>/<dep> of workspaces named like a root alias", async () => {
   for (const key of ["./lib/b", "./@scope/lib/b"]) {
     if (lock.packages[key]?.[0] !== "b@2.0.0") canaryFail("C-UNLINKED", `key ${key}`, READER, LOCKFILE_SOURCE, Object.keys(lock.packages));
   }
-});
+}, SPAWN_TIMEOUT_MS);
