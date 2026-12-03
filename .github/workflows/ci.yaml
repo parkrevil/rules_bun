@@ -286,6 +286,78 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: j178/prek-action@4e14d07f9231acabce116ccfca13b13dd9755ece # v3.0.0
+  # Temporary (feature 009 US3, research R7 "Measurement", "Job size", "Caches"; removed with
+  # tasks T041): times the tests and hooks of research Part 4 on the three runners, bun:test's
+  # timeout lifted so that no duration is cut at 5 s, one attempt per run so that a failure shows.
+  timings:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: ${{ matrix.timeout }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        group: [tests, bazel-in-bazel, smoke]
+        include:
+          # The Part 4 targets of . that run no inner Bazel.
+          - group: tests
+            folder: "."
+            runs: 10
+            timeout: 250
+            targets: >-
+              //bun/tests/run:failing_spawn_test //bun/tests/run/length:length_test //bun/tests/run/stdin:stdin_test //bun/tests/run/manifest:manifest_only_test //bun/tests/run/guard:guard_test //bun/tests/run/guard:fail_closed_test //bun/tests/run/guard:caught_test //bun/tests/run/spaces:manifest_spawn_test //bun/tests/run/isolation:isolation_test //bun/tests/run/isolation:install_test //bun/tests/run/isolation:bun_options_test //bun/tests/run/isolation:bun_options_injection_test //bun/tests/run/isolation:transpiler_cache_test //bun/tests/run/protocol/filter:filter_test //bun/tests/run/protocol/shard:shard_spawn_test //bun/tests/run/protocol/allowlist:allowlist_test //bun/tests/run/protocol/args:args_spawn_test //bun/tests/run/protocol/coverage:coverage_spawn_test //bun/tests/run/protocol/coverage:coverage_chdir_test //bun/tests/run/protocol/junit:junit_test //bun/tests/run/timestamp:timestamp_test //bun/tests/run/exit:exit_test //bun/tests/run/args:args_test //bun/tests/run/args:args_quotes_test //bun/tests/run/tree:sibling_spawn_test //bun/tests/run/relative:relative_spawn_test //bun/tests/build:consumers_test //bun/tests/build:data_npm_test //bun/tests/build:dir_data_test //bun/tests/build:dir_data_coverage_test //bun/tests/build:oracle_test //bun/tests/build/compile:oracle_test //bun/tests/build/compile:run_test //bun/tests/npm/fixtures/hoisted:phantom_test //bun/tests/npm/fixtures/jsx:render_spawn_test //bun/tests/npm/fixtures/scope_sibling:scope_test //bun/tests/npm/fixtures/basic:phantom_test //bun/tests/npm/fixtures/basic/bins:bins_test //bun/tests/npm/fixtures/basic/nomatch:nomatch_test //bun/tests/npm/fixtures/basic/undeclared:undeclared_test //bun/tests/npm/fixtures/basic/isolation:isolation_test //bun/tests/npm/fixtures/workspace/packages/w2:undeclared_test //bun/tests/npm/fixtures/workspace/packages/w1:optional_test //bun/tests/npm/workspaces:glob_compare_test //bun/tests/canary:c7_windows_args_test //bun/tests/canary:c16_windows_bun_options_test //bun/tests/canary:c1_preserve_symlinks_test //bun/tests/canary:c2_snapshot_test //bun/tests/canary:c4_config_form_test //bun/tests/canary:c17_leading_dashdash_test //bun/tests/canary:c18_extensionless_bin_test //bun/tests/canary/build:c_ancestor_test //bun/tests/canary/build:c_config_test //bun/tests/canary/build:c_define_test //bun/tests/canary/build:c_dirname_test //bun/tests/canary/build:c_env_test //bun/tests/canary/build:c_flags_test //bun/tests/canary/build:c_metafile_test //bun/tests/canary/build:c_publicpath_test //bun/tests/canary/build:c_target_test //bun/tests/canary/build:c_compile_test //bun/tests/canary/build:c_symlink_test //bun/tests/canary/npm:c_alias_test //bun/tests/canary/npm:c_slot0_test //bun/tests/canary/npm:c_wsname_test //bun/tests/canary/npm:c_libc_test //bun/tests/canary/npm:c_url2_test //bun/tests/canary/npm:c_wskey_test //bun/tests/canary/npm:c_url1_test //bun/tests/canary/npm:c_wsdeps_test //bun/tests/canary/npm:c_bundled_test //bun/tests/canary/npm:c_infodeps_test //bun/tests/canary/npm:c_wsoptpeers_test //bun/tests/canary/npm:c_ver_test //bun/tests/canary/npm:c_oscpu_test //bun/tests/canary/npm:c_ver1_test //bun/tests/canary/npm:c_ver0_test //bun/tests/canary/npm:c_patched_test //bun/tests/canary/npm:c_integrity_test //bun/tests/canary/npm:c_rowinfo_test //bun/tests/canary/npm:c_roworder_test //bun/tests/canary/npm:c_rootrow_test //bun/tests/canary/npm:c_rowtail_test //bun/tests/canary/npm:c_keypath_test //bun/tests/canary/npm:c_rowdevdeps_test //bun/tests/canary/npm:c_unlinked_test //bun/tests/canary/npm:c_rootfields_test //bun/tests/canary/npm:c_bin_test //bun/tests/canary/npm:c_peers_test //bun/tests/canary/npm:c_wsversion_test //bun/tests/canary/npm:c_pkgext_test //bun/tests/canary/npm:c_unresolved_test //bun/tests/canary/npm:c_info_test //bun/tests/canary/npm:c_catalog_test //bun/tests/canary/npm:c_overrides_test
+          # The Part 4 targets that run an inner Bazel, on runners of their own.
+          - group: bazel-in-bazel
+            folder: "."
+            runs: 3
+            timeout: 80
+            targets: >-
+              //bun/tests/integration:build_hermetic_test //bun/tests/canary/npm:c_winname_test //bun/tests/integration:bins_test //bun/tests/integration:build_failures_test //bun/tests/integration:build_reproducible_test //bun/tests/integration:conflict_test //bun/tests/integration:credentials_test //bun/tests/integration:fetch_algorithms_test //bun/tests/integration:integrity_test //bun/tests/integration:laziness_test //bun/tests/integration:lockfile_errors_test //bun/tests/integration:manifest_mismatch_test //bun/tests/integration:members_test //bun/tests/integration:multi_test //bun/tests/integration:registries_test //bun/tests/integration:rename_test //bun/tests/integration:replace_test //bun/tests/integration:reproducible_test //bun/tests/integration:restricted_test //bun/tests/integration:scale_test //bun/tests/integration:source_node_modules_test //bun/tests/integration:stale_link_test //bun/tests/integration:toolchain_tags_test
+          - group: smoke
+            folder: e2e/smoke
+            runs: 10
+            timeout: 20
+            targets: //bundle:hello_test
+          - os: ubuntu-latest
+            sandbox: >-
+              --spawn_strategy=linux-sandbox --strategy=CopyFile=local --strategy=CopyDirectory=local --strategy=CopyToDirectory=local
+    defaults:
+      run:
+        working-directory: ${{ matrix.folder }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The test job's inputs unchanged, so that it shares that job's disk cache (research SB1).
+      - uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86 # 0.19.0
+        with:
+          bazelisk-cache: true
+          disk-cache: ${{ github.workflow }}
+          repository-cache: true
+          bazelrc: ${{ matrix.folder == '.' && 'common --config=ci' || '' }}
+      # Temporary (US2-4, research R9 "Unprofiled check"): without the AppArmor profile, Bazel
+      # fails at the start of the build when linux-sandbox is named. Passes only when Bazel exits
+      # non-zero with an error naming linux-sandbox and runs no process.
+      - if: runner.os == 'Linux' && matrix.group == 'smoke'
+        continue-on-error: true
+        run: |
+          set +e
+          bazel build //app:main --spawn_strategy=linux-sandbox > "$RUNNER_TEMP/unprofiled.log" 2>&1
+          status=$?
+          cat "$RUNNER_TEMP/unprofiled.log"
+          echo "bazel exit status: $status"
+          if [ "$status" -ne 0 ] && grep -qE '^ERROR.*linux-sandbox' "$RUNNER_TEMP/unprofiled.log" && ! grep -q 'processes:' "$RUNNER_TEMP/unprofiled.log"; then
+            exit 0
+          fi
+          exit 1
+      - if: runner.os == 'Linux'
+        uses: ./.github/actions/linux-sandbox
+        with:
+          working-directory: ${{ matrix.folder }}
+      - run: >-
+          bazel test ${{ matrix.targets }} --nocache_test_results --runs_per_test=${{ matrix.runs }} --flaky_test_attempts=1 --test_arg=--timeout=600000 --skip_incompatible_explicit_targets ${{ matrix.sandbox }}
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: timings-${{ matrix.os }}-${{ matrix.group }}
+          path: ${{ matrix.folder }}/bazel-testlogs/**/test.log
   conclusion:
     needs: [test, mod-compare, network-denied, manifest-only, coverage, output-root-with-space, windows-without-bash, windows-symlinks, windows-disk-cache, prek]
     runs-on: ubuntu-latest
