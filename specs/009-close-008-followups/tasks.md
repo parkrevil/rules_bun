@@ -399,7 +399,7 @@ T040; the 30-run job's summaries (quickstart V6, V7).
   with the tests of features 002 to 008 unchanged (US3 has edited none yet): each `test` job's OS,
   folder, job id and `Executed N out of M tests` line, all passing (FR-005); a failure: stop and
   report
-- [ ] T032 [US3] Size the timeouts (FR-012, FR-013 as amended, research R7 and Part 6, data-model.md
+- [X] T032 [US3] Size the timeouts (FR-012, FR-013 as amended, research R7 and Part 6, data-model.md
   §3): per file, `SPAWN_TIMEOUT_MS = max(5 × slowest listed test over the three OSes, 5,000)`
   rounded up to a multiple of 5,000 ms; where a file's slowest listed test is more than twice as
   slow as its fastest (each over the three OSes), one constant per group instead, each sized the

@@ -250,7 +250,10 @@ up to a multiple of 5,000 ms; never under today's 5,000 ms, so no test is bounde
 It is written as `test()`'s third argument (BT1, BT2), as feature 008's tests do, through named
 constants: one per file (`SPAWN_TIMEOUT_MS`), sized from the slowest listed test of that file, or,
 where a file's slowest listed test is more than twice as slow as its fastest (each over the three
-OSes), one per group of its tests, each sized the same way from its group's slowest. Each constant
+OSes), one per group of its tests, each sized the same way from its group's slowest. A group is
+the tests to which the rule, applied to each one's own slowest duration, gives the same size, so a
+file whose tests all size alike keeps one constant: two constants of one value would bound nothing
+differently (decided by the lead at T032, 2026-12-04; only Part 4 row 15 splits). Each constant
 has beside it a comment naming the run and the slowest durations it is sized from. Part 4 names each
 file's constant(s) and which test takes which (T032), and T033–T039 apply exactly that. No file-wide
 setter is used. bun.com documents no `setDefaultTimeout` (BT1–BT5), and it names `jest.setTimeout()`
@@ -283,7 +286,8 @@ other tests (Measurement), MUST stay within the target's Bazel timeout (BZ2: med
 `eternal`), not its `size`: the need is time, and `size` also sets resource estimation (BZ2). A sum
 over 3,600 s, which no `timeout` holds, is a finding reported to the user. Expected:
 `build:oracle_test` (99 instances, ≥ 495 s) and probably `allowlist_test` (40) and
-`c_overrides_test` (≈58).
+`c_overrides_test` (≈58). Found (T032, Part 4 notes): `build:oracle_test` only, 495,010 ms;
+`allowlist_test` (200,000 ms) and `c_overrides_test` (290,000 ms) stay within 300 s.
 
 **Unchanged** (FR-014, US3-4): `slower.test.ts`, the `--timeout` values `args_spawn.test.ts` and
 `allowlist.test.ts` pass to their inner targets, every test of Part 4's second table, every
@@ -415,126 +419,126 @@ less the sum of that run's test durations (R7 "Measurement"). Every run passed b
 
 | # | Target (`//bun/tests/…`) | File: test lines (×instances) | Route | Slowest L / M / W | Timeout (constant) |
 |---|---|---|---|---|---|
-| 1 | `run:failing_spawn_test` | `run/failing_spawn.test.ts`: 4 | spawnTarget | 248.89 / 504.11 / 130.59 | |
-| 2 | `run/length:length_test` | `length.test.ts`: 4 | spawnTarget | 357.55 / 461.48 / 317.41 | |
-| 3 | `run/stdin:stdin_test` | `stdin.test.ts`: 4 | spawnTarget | 307.62 / 548.22 / 149.83 | |
-| 4 | `run/manifest:manifest_only_test` | `manifest_only.test.ts`: 25, 32, 40 | spawnTarget | 186.82 / 534.78 / 161.04 | |
-| 5 | `run/guard:guard_test` | `guard.test.ts`: 13, 27 (×7), 32, 38, 42, 46 (12) | spawnTarget | 295.37 / 674.77 / 138.44 | |
-| 6 | `run/guard:fail_closed_test` | `fail_closed.test.ts`: 19, 26, 34, 42 | `Bun.spawnSync(execPath)` | 18.65 / 42.91 / 69.66 | |
-| 7 | `run/guard:caught_test` | `caught.test.ts`: 4 | spawnTarget | 239.89 / 522.43 / 168.56 | |
-| 8 | `run/spaces:manifest_spawn_test` | `manifest_spawn.test.ts`: 4 | spawnTarget | 153.13 / 292.44 / 139.42 | |
-| 9 | `run/isolation:isolation_test` | `isolation.test.ts`: 34, 41, 55, 61 | spawnTarget | 249.25 / 586.48 / 138.22 | |
-| 10 | `run/isolation:install_test` | `install.test.ts`: 42 (×2) | spawnTarget | 250.05 / 589.59 / 145.83 | |
-| 11 | `run/isolation:bun_options_test` | `bun_options.test.ts`: 4, 11, 20 | spawnTarget; 20 `Bun.spawnSync` of `launcher.js` | 19.47 / 35.00 / 69.61 | |
-| 12 | `run/isolation:bun_options_injection_test` | `bun_options_injection.test.ts`: 17 (×4), 28 | spawnTarget | 24.01 / 54.67 / n/a (incompatible) | |
-| 13 | `run/isolation:transpiler_cache_test` | `transpiler_cache.test.ts`: 10 | spawnTarget (×2) | 478.81 / 905.99 / 266.16 | |
-| 14 | `run/protocol/filter:filter_test` | `filter.test.ts`: 7, 16 | spawnTarget | 263.77 / 546.50 / 119.07 | |
-| 15 | `run/protocol/shard:shard_spawn_test` | `shard_spawn.test.ts`: 25, 35, 45 (×2) | spawnTarget | 958.75 / 2133.37 / 433.81 | |
-| 16 | `run/protocol/allowlist:allowlist_test` | `allowlist.test.ts`: 53 (×15), 61 (×25) | spawnTarget | 238.64 / 742.27 / 125.07 | |
-| 17 | `run/protocol/args:args_spawn_test` | `args_spawn.test.ts`: 4, 10 | spawnTarget | 418.13 / 728.24 / 319.98 | |
-| 18 | `run/protocol/coverage:coverage_spawn_test` | `coverage_spawn.test.ts`: 6 | spawnTarget | 246.11 / 1472.58 / 112.05 | |
-| 19 | `run/protocol/coverage:coverage_chdir_test` | `chdir_spawn.test.ts`: 6 | spawnTarget | 274.68 / 575.34 / 148.20 | |
-| 20 | `run/protocol/junit:junit_test` | `junit.test.ts`: 5 | spawnTarget | 256.27 / 603.62 / 157.02 | |
-| 21 | `run/timestamp:timestamp_test` | `timestamp.test.ts`: 10 | spawnTarget | 258.65 / 473.30 / 133.31 | |
-| 22 | `run/exit:exit_test` | `exit.test.ts`: 4 | spawnTarget | 228.45 / 399.02 / 185.86 | |
-| 23 | `run/args:args_test` | `args.test.ts`: 7 (×5), 15 (×2) | spawnTarget | 265.52 / 661.42 / 281.92 | |
-| 24 | `run/args:args_quotes_test` | `args_quotes.test.ts`: 6 | spawnTarget | 248.21 / 519.69 / n/a (incompatible) | |
-| 25 | `run/tree:sibling_spawn_test` | `sibling_spawn.test.ts`: 13, 20, 27, 33 | spawnTarget | 236.11 / 637.95 / 219.58 | |
-| 26 | `run/relative:relative_spawn_test` | `relative_spawn.test.ts`: 20 (×2), 42 (×2), 63 (×2) | spawnTarget; 63 `Bun.spawn` of the launcher | 273.76 / 574.90 / n/a (incompatible) | |
-| 27 | `build:consumers_test` | `consumers.test.ts`: 16, 46, 52 | spawnTarget | 263.30 / 625.40 / 129.27 | |
-| 28 | `build:data_npm_test` | `data_npm.test.ts`: 22 | spawnTarget | 248.02 / 571.76 / 166.40 | |
-| 29 | `build:dir_data_test` | `dir_data.test.ts`: 13 | spawnTarget | 239.33 / 373.31 / 139.70 | |
-| 30 | `build:dir_data_coverage_test` | `dir_data_coverage_spawn.test.ts`: 11 | spawnTarget | 238.30 / 1344.81 / 120.80 | |
-| 31 | `build:oracle_test` | `oracle.test.ts`: 54 (×99) | `oracleRun`, `install` (`support/oracle_build.ts` L106, L167) | 56.19 / 472.48 / 166.44 | |
-| 32 | `build/compile:oracle_test` | `compile/oracle.test.ts`: 106 (×7), 121 (×2), 131 | oracle runs | 580.71 / n/a (incompatible) / n/a (incompatible) | |
-| 33 | `build/compile:run_test` | `compile/run.test.ts`: 35, 54 | spawnTarget | 21.43 / 362.08 / 66.26 | |
-| 34 | `npm/fixtures/hoisted:phantom_test` | `hoisted/phantom.test.ts`: 7 | spawnTarget | 231.61 / 577.86 / 230.40 | |
-| 35 | `npm/fixtures/jsx:render_spawn_test` | `render_spawn.test.ts`: 6 | spawnTarget | 335.45 / 647.10 / 210.82 | |
-| 36 | `npm/fixtures/scope_sibling:scope_test` | `scope.test.ts`: 4 | spawnTarget | 240.17 / 1033.71 / 114.80 | |
-| 37 | `npm/fixtures/basic:phantom_test` | `basic/phantom.test.ts`: 7 | spawnTarget | 248.83 / 597.15 / 151.14 | |
-| 38 | `npm/fixtures/basic/bins:bins_test` | `bins.test.ts`: 8, 15 | spawnTarget | 238.68 / 585.74 / 129.11 | |
-| 39 | `npm/fixtures/basic/nomatch:nomatch_test` | `nomatch.test.ts`: 4 | spawnTarget | 236.36 / 495.77 / 186.79 | |
-| 40 | `npm/fixtures/basic/undeclared:undeclared_test` | `undeclared.test.ts`: 7 | spawnTarget | 238.99 / 630.56 / 137.15 | |
-| 41 | `npm/fixtures/basic/isolation:isolation_test` | `isolation.test.ts`: 30, 37, 44 (×2) | spawnTarget | 254.30 / 776.86 / 133.66 | |
-| 42 | `npm/fixtures/workspace/packages/w2:undeclared_test` | `undeclared.test.ts`: 7 | spawnTarget | 261.34 / 627.89 / 124.01 | |
-| 43 | `npm/fixtures/workspace/packages/w1:optional_test` | `optional.test.ts`: 8 | spawnTarget | 251.80 / 470.01 / 169.28 | |
-| 44 | `npm/workspaces:glob_compare_test` | `glob_compare.test.ts`: 26 (×29) | `Bun.spawn` (`bun install --lockfile-only`) | 21.72 / 94.84 / 139.80 | |
-| 45 | `canary:c7_windows_args_test` | `c7_windows_args.test.ts`: 17, 24 | spawnTarget | n/a (incompatible) / n/a (incompatible) / 168.32 | |
-| 46 | `canary:c16_windows_bun_options_test` | `c16_windows_bun_options.test.ts`: 13 | spawnTarget | n/a (incompatible) / n/a (incompatible) / 52.41 | |
-| 47 | `canary:c1_preserve_symlinks_test` | `c1_preserve_symlinks.test.ts`: 14 | `Bun.spawnSync(execPath)` | 9.65 / 38.16 / 50.11 | |
-| 48 | `canary:c2_snapshot_test` | `c2_snapshot.test.ts`: 14 | `Bun.spawnSync(execPath)` | 16.58 / 25.51 / 78.52 | |
-| 49 | `canary:c4_config_form_test` | `c4_config_form.test.ts`: 17 (×2) | `Bun.spawnSync(execPath)` | 9.43 / 30.34 / 59.97 | |
-| 50 | `canary:c17_leading_dashdash_test` | `c17_leading_dashdash.test.ts`: 23 (×2) | `Bun.spawnSync(execPath)` | 9.58 / 27.50 / 37.46 | |
-| 51 | `canary:c18_extensionless_bin_test` | `c18_extensionless_bin.test.ts`: 36 (×2) | `Bun.spawnSync(execPath)` | 9.61 / 18.58 / 38.83 | |
-| 52 | `canary/build:c_ancestor_test` | `c_ancestor.test.ts`: 45, 57, 69, 77 | bunBuild | 21.61 / 60.92 / 110.59 | |
-| 53 | `canary/build:c_config_test` | `c_config.test.ts`: 43, 51, 58, 66 | bunBuild; `Bun.spawnSync` (L18) | 11.64 / 60.78 / 104.22 | |
-| 54 | `canary/build:c_define_test` | `c_define.test.ts`: 35 (×7) | bunBuild | 12.93 / 40.45 / 71.39 | |
-| 55 | `canary/build:c_dirname_test` | `c_dirname.test.ts`: 22 (×2) | bunBuild | 11.55 / 24.65 / 129.09 | |
-| 56 | `canary/build:c_env_test` | `c_env.test.ts`: 30, 38 | bunBuild | 22.14 / 246.26 / 84.21 | |
-| 57 | `canary/build:c_flags_test` | `c_flags.test.ts`: 36, 42, 56 | bunBuild | 12.13 / 40.67 / 75.68 | |
-| 58 | `canary/build:c_metafile_test` | `c_metafile.test.ts`: 51 | bunBuild | 12.83 / 79.33 / 67.37 | |
-| 59 | `canary/build:c_publicpath_test` | `c_publicpath.test.ts`: 20 | bunBuild | 12.64 / 53.61 / 58.32 | |
-| 60 | `canary/build:c_target_test` | `c_target.test.ts`: 31, 37 | bunBuild | 47.31 / 203.11 / 266.47 | |
-| 61 | `canary/build:c_compile_test` | `c_compile.test.ts`: 76, 95, 114 | bunBuild; `runAlone` (support.ts L110) | 398.38 / n/a (incompatible) / n/a (incompatible) | |
-| 62 | `canary/build:c_symlink_test` | `c_symlink.test.ts`: `beforeAll` 26 (tests 37, 41, 45, 49) | bunBuild in a hook (R7 "Hooks") | 27.64 / 141.74 / n/a (incompatible) | |
-| 63 | `canary/npm:c_alias_test` | `c_alias.test.ts`: 7 | runInstall | 25.28 / 38.77 / 86.63 | |
-| 64 | `canary/npm:c_slot0_test` | `c_slot0.test.ts`: 10 | runInstall | 32.29 / 101.59 / 118.68 | |
-| 65 | `canary/npm:c_wsname_test` | `c_wsname.test.ts`: 7 | runInstall | 22.95 / 39.16 / 61.01 | |
-| 66 | `canary/npm:c_libc_test` | `c_libc.test.ts`: 19 | runInstall | 20.85 / 153.07 / 88.28 | |
-| 67 | `canary/npm:c_url2_test` | `c_url2.test.ts`: 11 | runInstall | 50.07 / 64.40 / 169.48 | |
-| 68 | `canary/npm:c_wskey_test` | `c_wskey.test.ts`: 7 | runInstall | 27.10 / 53.61 / 99.90 | |
-| 69 | `canary/npm:c_url1_test` | `c_url1.test.ts`: 11, 22 | runInstall | 24.10 / 42.15 / 105.32 | |
-| 70 | `canary/npm:c_wsdeps_test` | `c_wsdeps.test.ts`: 16 | runInstall | 38.98 / 104.35 / 98.36 | |
-| 71 | `canary/npm:c_bundled_test` | `c_bundled.test.ts`: 9 | runInstall | 29.51 / 41.82 / 96.88 | |
-| 72 | `canary/npm:c_infodeps_test` | `c_infodeps.test.ts`: 8, 28 | runInstall | 26.02 / 72.67 / 190.38 | |
-| 73 | `canary/npm:c_wsoptpeers_test` | `c_wsoptpeers.test.ts`: 18 | runInstall | 24.86 / 71.38 / 91.44 | |
-| 74 | `canary/npm:c_ver_test` | `c_ver.test.ts`: 10, 15 | runInstall | 28.24 / 132.92 / 131.65 | |
-| 75 | `canary/npm:c_oscpu_test` | `c_oscpu.test.ts`: 10 | runInstall | 27.50 / 66.12 / 66.66 | |
-| 76 | `canary/npm:c_ver1_test` | `c_ver1.test.ts`: 11 | runInstall (×2) | 262.15 / 135.08 / 206.31 | |
-| 77 | `canary/npm:c_ver0_test` | `c_ver0.test.ts`: 13 | runInstall (×2) | 52.88 / 138.37 / 182.74 | |
-| 78 | `canary/npm:c_patched_test` | `c_patched.test.ts`: 16 | `Bun.spawn` (install, patch, patch --commit) | 33.76 / 2932.93 / 217.97 | |
-| 79 | `canary/npm:c_integrity_test` | `c_integrity.test.ts`: 20 | runInstall | 26.91 / 37.29 / 111.71 | |
-| 80 | `canary/npm:c_rowinfo_test` | `c_rowinfo.test.ts`: 16, 47 | runInstall | 25.28 / 156.34 / 166.79 | |
-| 81 | `canary/npm:c_roworder_test` | `c_roworder.test.ts`: 55 | runInstall (×2) | 52.45 / 133.36 / 216.97 | |
-| 82 | `canary/npm:c_rootrow_test` | `c_rootrow.test.ts`: 19 | runInstall (×2) | 39.24 / 111.09 / 122.36 | |
-| 83 | `canary/npm:c_rowtail_test` | `c_rowtail.test.ts`: 43 | runInstall (×2) | 65.81 / 118.25 / 184.31 | |
-| 84 | `canary/npm:c_keypath_test` | `c_keypath.test.ts`: 11 | runInstall | 80.66 / 256.58 / 118.70 | |
-| 85 | `canary/npm:c_rowdevdeps_test` | `c_rowdevdeps.test.ts`: 11 | runInstall | 24.17 / 55.93 / 78.75 | |
-| 86 | `canary/npm:c_unlinked_test` | `c_unlinked.test.ts`: 10 | runInstall | 30.74 / 34.98 / 139.25 | |
-| 87 | `canary/npm:c_rootfields_test` | `c_rootfields.test.ts`: 37, 45 | runInstall (×2) | 42.40 / 91.12 / 148.66 | |
-| 88 | `canary/npm:c_bin_test` | `c_bin.test.ts`: 10 | runInstall | 25.09 / 94.58 / 135.76 | |
-| 89 | `canary/npm:c_peers_test` | `c_peers.test.ts`: 11, 38 | runInstall | 46.04 / 133.00 / 187.32 | |
-| 90 | `canary/npm:c_wsversion_test` | `c_wsversion.test.ts`: 12 | runInstall | 25.05 / 28.21 / 68.96 | |
-| 91 | `canary/npm:c_pkgext_test` | `c_pkgext.test.ts`: 16 | runInstall | 27.62 / 39.22 / 127.89 | |
-| 92 | `canary/npm:c_unresolved_test` | `c_unresolved.test.ts`: 10 | runInstall | 29.62 / 83.87 / 131.35 | |
-| 93 | `canary/npm:c_info_test` | `c_info.test.ts`: 6 | runInstall | 31.93 / 47.37 / 100.22 | |
-| 94 | `canary/npm:c_catalog_test` | `c_catalog.test.ts`: 16, 43, 61, 70, 82, 101 (×2), 114 (8) | runInstall | 30.23 / 120.31 / 100.02 | |
-| 95 | `canary/npm:c_overrides_test` | `c_overrides.test.ts`: 79 (×58) | runInstall | 34.73 / 93.59 / 144.60 | |
-| 96 | `integration:build_hermetic_test` (enormous) | `build_hermetic.test.ts`: 115, 123 (×7), 134, 145 | `Bun.spawnSync(execPath, "build")` (L80) | 133.23 / 350.01 / 955.46 | |
-| 97 | e2e/smoke `//bundle:hello_test` | `e2e/smoke/bundle/hello.test.ts`: 4 | `Bun.spawnSync` of the `bun_compile` executable, which embeds Bun | 6.69 / 98.95 / 443.57 | |
-| 98 | `canary/npm:c_winname_test` (enormous) | `c_winname.test.ts`: `afterAll` 38 | `Inner.close()`: the inner `bazel shutdown` (hook) | n/a (incompatible) / n/a (incompatible) / 1342.24 | |
-| 99 | `integration:bins_test` (enormous) | `bins.test.ts`: `afterAll` 26 | `Inner.close()`: the inner `bazel shutdown` (hook) | 944.48 / 1074.74 / 1536.35 | |
-| 100 | `integration:build_failures_test` (enormous) | `build_failures.test.ts`: `afterAll` 20 | `Inner.close()`: the inner `bazel shutdown` (hook) | 14643.24 / 1308.06 / 1133.51 | |
-| 101 | `integration:build_hermetic_test` (enormous) | `build_hermetic.test.ts`: `afterAll` 27 | `Inner.close()`: the inner `bazel shutdown` (hook) | 814.83 / 865.95 / 1423.79 | |
-| 102 | `integration:build_reproducible_test` (enormous) | `build_reproducible.test.ts`: `afterAll` 22 | `Inner.close()` of `first` and `second`: the inner `bazel shutdown` (hook) | 1717.22 / 3819.28 / 2148.66 | |
-| 103 | `integration:conflict_test` (enormous) | `conflict.test.ts`: `afterAll` 17 | `Inner.close()`: the inner `bazel shutdown` (hook) | 930.04 / 1116.18 / 1897.72 | |
-| 104 | `integration:credentials_test` (enormous) | `credentials.test.ts`: `afterAll` 22 | `Inner.close()` of each session, through `cleanups`: the inner `bazel shutdown` (hook) | 1457.17 / 1497.23 / 1318.79 | |
-| 105 | `integration:fetch_algorithms_test` (enormous) | `fetch_algorithms.test.ts`: `afterAll` 16 | `Inner.close()`: the inner `bazel shutdown` (hook) | 1066.86 / 1196.22 / 1088.93 | |
-| 106 | `integration:integrity_test` (enormous) | `integrity.test.ts`: `afterAll` 16 | `Inner.close()`: the inner `bazel shutdown` (hook) | 857.65 / 1088.74 / 1175.32 | |
-| 107 | `integration:laziness_test` (enormous) | `laziness.test.ts`: `afterAll` 19 | `Inner.close()`: the inner `bazel shutdown` (hook) | 944.72 / 851.42 / 1169.86 | |
-| 108 | `integration:lockfile_errors_test` (enormous) | `lockfile_errors.test.ts`: `afterAll` 15 | `Inner.close()`: the inner `bazel shutdown` (hook) | 795.72 / 919.55 / 1676.35 | |
-| 109 | `integration:manifest_mismatch_test` (enormous) | `manifest_mismatch.test.ts`: `afterAll` 11 | `Inner.close()`: the inner `bazel shutdown` (hook) | 204.95 / 540.07 / 1083.32 | |
-| 110 | `integration:members_test` (enormous) | `members.test.ts`: `afterAll` 15 | `Inner.close()`: the inner `bazel shutdown` (hook) | 940.34 / 775.23 / 1026.68 | |
-| 111 | `integration:multi_test` (enormous) | `multi.test.ts`: `afterAll` 17 | `Inner.close()`: the inner `bazel shutdown` (hook) | 216.18 / 641.46 / 958.91 | |
-| 112 | `integration:registries_test` (enormous) | `registries.test.ts`: `afterAll` 22 | `Inner.close()`, through `cleanups`: the inner `bazel shutdown` (hook) | 1000.44 / 874.64 / 2236.43 | |
-| 113 | `integration:rename_test` (enormous) | `rename.test.ts`: `afterAll` 20 | `Inner.close()`: the inner `bazel shutdown` (hook) | 902.32 / n/a (incompatible) / n/a (incompatible) | |
-| 114 | `integration:replace_test` (enormous) | `replace.test.ts`: `afterAll` 53 | `Inner.close()` of `good` and `bad`: the inner `bazel shutdown` (hook) | 1428.06 / 1667.06 / 2087.80 | |
-| 115 | `integration:reproducible_test` (enormous) | `reproducible.test.ts`: `afterAll` 16 | `Inner.close()`: the inner `bazel shutdown` (hook) | 830.44 / 1415.16 / 1755.56 | |
-| 116 | `integration:restricted_test` (enormous) | `restricted.test.ts`: `afterAll` 23 | `Inner.close()`: the inner `bazel shutdown` (hook) | 713.88 / 1020.96 / 1002.29 | |
-| 117 | `integration:scale_test` (enormous) | `scale.test.ts`: `afterAll` 34 | `Inner.close()`: the inner `bazel shutdown` (hook) | 919.78 / 1890.32 / 1178.06 | |
-| 118 | `integration:source_node_modules_test` (enormous) | `source_node_modules.test.ts`: `afterAll` 21 | `Inner.close()` of each session in `sessions`: the inner `bazel shutdown` (hook) | 1196.56 / 1600.90 / 2015.04 | |
-| 119 | `integration:stale_link_test` (enormous) | `stale_link.test.ts`: `afterAll` 18 | `Inner.close()`: the inner `bazel shutdown` (hook) | 1036.74 / 1028.62 / 2028.10 | |
-| 120 | `integration:toolchain_tags_test` (enormous) | `toolchain_tags.test.ts`: `afterAll` 11 | `Inner.close()`: the inner `bazel shutdown` (hook) | 899.49 / 887.71 / 1428.95 | |
+| 1 | `run:failing_spawn_test` | `run/failing_spawn.test.ts`: 4 | spawnTarget | 248.89 / 504.11 / 130.59 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 2 | `run/length:length_test` | `length.test.ts`: 4 | spawnTarget | 357.55 / 461.48 / 317.41 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 3 | `run/stdin:stdin_test` | `stdin.test.ts`: 4 | spawnTarget | 307.62 / 548.22 / 149.83 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 4 | `run/manifest:manifest_only_test` | `manifest_only.test.ts`: 25, 32, 40 | spawnTarget | 186.82 / 534.78 / 161.04 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 5 | `run/guard:guard_test` | `guard.test.ts`: 13, 27 (×7), 32, 38, 42, 46 (12) | spawnTarget | 295.37 / 674.77 / 138.44 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 6 | `run/guard:fail_closed_test` | `fail_closed.test.ts`: 19, 26, 34, 42 | `Bun.spawnSync(execPath)` | 18.65 / 42.91 / 69.66 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 7 | `run/guard:caught_test` | `caught.test.ts`: 4 | spawnTarget | 239.89 / 522.43 / 168.56 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 8 | `run/spaces:manifest_spawn_test` | `manifest_spawn.test.ts`: 4 | spawnTarget | 153.13 / 292.44 / 139.42 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 9 | `run/isolation:isolation_test` | `isolation.test.ts`: 34, 41, 55, 61 | spawnTarget | 249.25 / 586.48 / 138.22 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 10 | `run/isolation:install_test` | `install.test.ts`: 42 (×2) | spawnTarget | 250.05 / 589.59 / 145.83 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 11 | `run/isolation:bun_options_test` | `bun_options.test.ts`: 4, 11, 20 | spawnTarget; 20 `Bun.spawnSync` of `launcher.js` | 19.47 / 35.00 / 69.61 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 12 | `run/isolation:bun_options_injection_test` | `bun_options_injection.test.ts`: 17 (×4), 28 | spawnTarget | 24.01 / 54.67 / n/a (incompatible) | 5,000 `SPAWN_TIMEOUT_MS` |
+| 13 | `run/isolation:transpiler_cache_test` | `transpiler_cache.test.ts`: 10 | spawnTarget (×2) | 478.81 / 905.99 / 266.16 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 14 | `run/protocol/filter:filter_test` | `filter.test.ts`: 7, 16 | spawnTarget | 263.77 / 546.50 / 119.07 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 15 | `run/protocol/shard:shard_spawn_test` | `shard_spawn.test.ts`: 25, 35, 45 (×2) | spawnTarget | 958.75 / 2133.37 / 433.81 | 5,000 `SPAWN_TIMEOUT_MS` (L25, L45 ×2); 15,000 `FOUR_SHARDS_TIMEOUT_MS` (L35) |
+| 16 | `run/protocol/allowlist:allowlist_test` | `allowlist.test.ts`: 53 (×15), 61 (×25) | spawnTarget | 238.64 / 742.27 / 125.07 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 17 | `run/protocol/args:args_spawn_test` | `args_spawn.test.ts`: 4, 10 | spawnTarget | 418.13 / 728.24 / 319.98 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 18 | `run/protocol/coverage:coverage_spawn_test` | `coverage_spawn.test.ts`: 6 | spawnTarget | 246.11 / 1472.58 / 112.05 | 10,000 `SPAWN_TIMEOUT_MS` |
+| 19 | `run/protocol/coverage:coverage_chdir_test` | `chdir_spawn.test.ts`: 6 | spawnTarget | 274.68 / 575.34 / 148.20 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 20 | `run/protocol/junit:junit_test` | `junit.test.ts`: 5 | spawnTarget | 256.27 / 603.62 / 157.02 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 21 | `run/timestamp:timestamp_test` | `timestamp.test.ts`: 10 | spawnTarget | 258.65 / 473.30 / 133.31 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 22 | `run/exit:exit_test` | `exit.test.ts`: 4 | spawnTarget | 228.45 / 399.02 / 185.86 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 23 | `run/args:args_test` | `args.test.ts`: 7 (×5), 15 (×2) | spawnTarget | 265.52 / 661.42 / 281.92 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 24 | `run/args:args_quotes_test` | `args_quotes.test.ts`: 6 | spawnTarget | 248.21 / 519.69 / n/a (incompatible) | 5,000 `SPAWN_TIMEOUT_MS` |
+| 25 | `run/tree:sibling_spawn_test` | `sibling_spawn.test.ts`: 13, 20, 27, 33 | spawnTarget | 236.11 / 637.95 / 219.58 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 26 | `run/relative:relative_spawn_test` | `relative_spawn.test.ts`: 20 (×2), 42 (×2), 63 (×2) | spawnTarget; 63 `Bun.spawn` of the launcher | 273.76 / 574.90 / n/a (incompatible) | 5,000 `SPAWN_TIMEOUT_MS` |
+| 27 | `build:consumers_test` | `consumers.test.ts`: 16, 46, 52 | spawnTarget | 263.30 / 625.40 / 129.27 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 28 | `build:data_npm_test` | `data_npm.test.ts`: 22 | spawnTarget | 248.02 / 571.76 / 166.40 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 29 | `build:dir_data_test` | `dir_data.test.ts`: 13 | spawnTarget | 239.33 / 373.31 / 139.70 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 30 | `build:dir_data_coverage_test` | `dir_data_coverage_spawn.test.ts`: 11 | spawnTarget | 238.30 / 1344.81 / 120.80 | 10,000 `SPAWN_TIMEOUT_MS` |
+| 31 | `build:oracle_test` | `oracle.test.ts`: 54 (×99) | `oracleRun`, `install` (`support/oracle_build.ts` L106, L167) | 56.19 / 472.48 / 166.44 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 32 | `build/compile:oracle_test` | `compile/oracle.test.ts`: 106 (×7), 121 (×2), 131 | oracle runs | 580.71 / n/a (incompatible) / n/a (incompatible) | 5,000 `SPAWN_TIMEOUT_MS` |
+| 33 | `build/compile:run_test` | `compile/run.test.ts`: 35, 54 | spawnTarget | 21.43 / 362.08 / 66.26 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 34 | `npm/fixtures/hoisted:phantom_test` | `hoisted/phantom.test.ts`: 7 | spawnTarget | 231.61 / 577.86 / 230.40 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 35 | `npm/fixtures/jsx:render_spawn_test` | `render_spawn.test.ts`: 6 | spawnTarget | 335.45 / 647.10 / 210.82 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 36 | `npm/fixtures/scope_sibling:scope_test` | `scope.test.ts`: 4 | spawnTarget | 240.17 / 1033.71 / 114.80 | 10,000 `SPAWN_TIMEOUT_MS` |
+| 37 | `npm/fixtures/basic:phantom_test` | `basic/phantom.test.ts`: 7 | spawnTarget | 248.83 / 597.15 / 151.14 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 38 | `npm/fixtures/basic/bins:bins_test` | `bins.test.ts`: 8, 15 | spawnTarget | 238.68 / 585.74 / 129.11 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 39 | `npm/fixtures/basic/nomatch:nomatch_test` | `nomatch.test.ts`: 4 | spawnTarget | 236.36 / 495.77 / 186.79 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 40 | `npm/fixtures/basic/undeclared:undeclared_test` | `undeclared.test.ts`: 7 | spawnTarget | 238.99 / 630.56 / 137.15 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 41 | `npm/fixtures/basic/isolation:isolation_test` | `isolation.test.ts`: 30, 37, 44 (×2) | spawnTarget | 254.30 / 776.86 / 133.66 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 42 | `npm/fixtures/workspace/packages/w2:undeclared_test` | `undeclared.test.ts`: 7 | spawnTarget | 261.34 / 627.89 / 124.01 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 43 | `npm/fixtures/workspace/packages/w1:optional_test` | `optional.test.ts`: 8 | spawnTarget | 251.80 / 470.01 / 169.28 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 44 | `npm/workspaces:glob_compare_test` | `glob_compare.test.ts`: 26 (×29) | `Bun.spawn` (`bun install --lockfile-only`) | 21.72 / 94.84 / 139.80 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 45 | `canary:c7_windows_args_test` | `c7_windows_args.test.ts`: 17, 24 | spawnTarget | n/a (incompatible) / n/a (incompatible) / 168.32 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 46 | `canary:c16_windows_bun_options_test` | `c16_windows_bun_options.test.ts`: 13 | spawnTarget | n/a (incompatible) / n/a (incompatible) / 52.41 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 47 | `canary:c1_preserve_symlinks_test` | `c1_preserve_symlinks.test.ts`: 14 | `Bun.spawnSync(execPath)` | 9.65 / 38.16 / 50.11 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 48 | `canary:c2_snapshot_test` | `c2_snapshot.test.ts`: 14 | `Bun.spawnSync(execPath)` | 16.58 / 25.51 / 78.52 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 49 | `canary:c4_config_form_test` | `c4_config_form.test.ts`: 17 (×2) | `Bun.spawnSync(execPath)` | 9.43 / 30.34 / 59.97 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 50 | `canary:c17_leading_dashdash_test` | `c17_leading_dashdash.test.ts`: 23 (×2) | `Bun.spawnSync(execPath)` | 9.58 / 27.50 / 37.46 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 51 | `canary:c18_extensionless_bin_test` | `c18_extensionless_bin.test.ts`: 36 (×2) | `Bun.spawnSync(execPath)` | 9.61 / 18.58 / 38.83 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 52 | `canary/build:c_ancestor_test` | `c_ancestor.test.ts`: 45, 57, 69, 77 | bunBuild | 21.61 / 60.92 / 110.59 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 53 | `canary/build:c_config_test` | `c_config.test.ts`: 43, 51, 58, 66 | bunBuild; `Bun.spawnSync` (L18) | 11.64 / 60.78 / 104.22 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 54 | `canary/build:c_define_test` | `c_define.test.ts`: 35 (×7) | bunBuild | 12.93 / 40.45 / 71.39 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 55 | `canary/build:c_dirname_test` | `c_dirname.test.ts`: 22 (×2) | bunBuild | 11.55 / 24.65 / 129.09 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 56 | `canary/build:c_env_test` | `c_env.test.ts`: 30, 38 | bunBuild | 22.14 / 246.26 / 84.21 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 57 | `canary/build:c_flags_test` | `c_flags.test.ts`: 36, 42, 56 | bunBuild | 12.13 / 40.67 / 75.68 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 58 | `canary/build:c_metafile_test` | `c_metafile.test.ts`: 51 | bunBuild | 12.83 / 79.33 / 67.37 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 59 | `canary/build:c_publicpath_test` | `c_publicpath.test.ts`: 20 | bunBuild | 12.64 / 53.61 / 58.32 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 60 | `canary/build:c_target_test` | `c_target.test.ts`: 31, 37 | bunBuild | 47.31 / 203.11 / 266.47 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 61 | `canary/build:c_compile_test` | `c_compile.test.ts`: 76, 95, 114 | bunBuild; `runAlone` (support.ts L110) | 398.38 / n/a (incompatible) / n/a (incompatible) | 5,000 `SPAWN_TIMEOUT_MS` |
+| 62 | `canary/build:c_symlink_test` | `c_symlink.test.ts`: `beforeAll` 26 (tests 37, 41, 45, 49) | bunBuild in a hook (R7 "Hooks") | 27.64 / 141.74 / n/a (incompatible) | `--timeout=5000` |
+| 63 | `canary/npm:c_alias_test` | `c_alias.test.ts`: 7 | runInstall | 25.28 / 38.77 / 86.63 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 64 | `canary/npm:c_slot0_test` | `c_slot0.test.ts`: 10 | runInstall | 32.29 / 101.59 / 118.68 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 65 | `canary/npm:c_wsname_test` | `c_wsname.test.ts`: 7 | runInstall | 22.95 / 39.16 / 61.01 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 66 | `canary/npm:c_libc_test` | `c_libc.test.ts`: 19 | runInstall | 20.85 / 153.07 / 88.28 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 67 | `canary/npm:c_url2_test` | `c_url2.test.ts`: 11 | runInstall | 50.07 / 64.40 / 169.48 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 68 | `canary/npm:c_wskey_test` | `c_wskey.test.ts`: 7 | runInstall | 27.10 / 53.61 / 99.90 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 69 | `canary/npm:c_url1_test` | `c_url1.test.ts`: 11, 22 | runInstall | 24.10 / 42.15 / 105.32 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 70 | `canary/npm:c_wsdeps_test` | `c_wsdeps.test.ts`: 16 | runInstall | 38.98 / 104.35 / 98.36 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 71 | `canary/npm:c_bundled_test` | `c_bundled.test.ts`: 9 | runInstall | 29.51 / 41.82 / 96.88 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 72 | `canary/npm:c_infodeps_test` | `c_infodeps.test.ts`: 8, 28 | runInstall | 26.02 / 72.67 / 190.38 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 73 | `canary/npm:c_wsoptpeers_test` | `c_wsoptpeers.test.ts`: 18 | runInstall | 24.86 / 71.38 / 91.44 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 74 | `canary/npm:c_ver_test` | `c_ver.test.ts`: 10, 15 | runInstall | 28.24 / 132.92 / 131.65 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 75 | `canary/npm:c_oscpu_test` | `c_oscpu.test.ts`: 10 | runInstall | 27.50 / 66.12 / 66.66 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 76 | `canary/npm:c_ver1_test` | `c_ver1.test.ts`: 11 | runInstall (×2) | 262.15 / 135.08 / 206.31 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 77 | `canary/npm:c_ver0_test` | `c_ver0.test.ts`: 13 | runInstall (×2) | 52.88 / 138.37 / 182.74 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 78 | `canary/npm:c_patched_test` | `c_patched.test.ts`: 16 | `Bun.spawn` (install, patch, patch --commit) | 33.76 / 2932.93 / 217.97 | 15,000 `SPAWN_TIMEOUT_MS` |
+| 79 | `canary/npm:c_integrity_test` | `c_integrity.test.ts`: 20 | runInstall | 26.91 / 37.29 / 111.71 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 80 | `canary/npm:c_rowinfo_test` | `c_rowinfo.test.ts`: 16, 47 | runInstall | 25.28 / 156.34 / 166.79 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 81 | `canary/npm:c_roworder_test` | `c_roworder.test.ts`: 55 | runInstall (×2) | 52.45 / 133.36 / 216.97 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 82 | `canary/npm:c_rootrow_test` | `c_rootrow.test.ts`: 19 | runInstall (×2) | 39.24 / 111.09 / 122.36 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 83 | `canary/npm:c_rowtail_test` | `c_rowtail.test.ts`: 43 | runInstall (×2) | 65.81 / 118.25 / 184.31 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 84 | `canary/npm:c_keypath_test` | `c_keypath.test.ts`: 11 | runInstall | 80.66 / 256.58 / 118.70 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 85 | `canary/npm:c_rowdevdeps_test` | `c_rowdevdeps.test.ts`: 11 | runInstall | 24.17 / 55.93 / 78.75 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 86 | `canary/npm:c_unlinked_test` | `c_unlinked.test.ts`: 10 | runInstall | 30.74 / 34.98 / 139.25 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 87 | `canary/npm:c_rootfields_test` | `c_rootfields.test.ts`: 37, 45 | runInstall (×2) | 42.40 / 91.12 / 148.66 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 88 | `canary/npm:c_bin_test` | `c_bin.test.ts`: 10 | runInstall | 25.09 / 94.58 / 135.76 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 89 | `canary/npm:c_peers_test` | `c_peers.test.ts`: 11, 38 | runInstall | 46.04 / 133.00 / 187.32 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 90 | `canary/npm:c_wsversion_test` | `c_wsversion.test.ts`: 12 | runInstall | 25.05 / 28.21 / 68.96 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 91 | `canary/npm:c_pkgext_test` | `c_pkgext.test.ts`: 16 | runInstall | 27.62 / 39.22 / 127.89 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 92 | `canary/npm:c_unresolved_test` | `c_unresolved.test.ts`: 10 | runInstall | 29.62 / 83.87 / 131.35 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 93 | `canary/npm:c_info_test` | `c_info.test.ts`: 6 | runInstall | 31.93 / 47.37 / 100.22 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 94 | `canary/npm:c_catalog_test` | `c_catalog.test.ts`: 16, 43, 61, 70, 82, 101 (×2), 114 (8) | runInstall | 30.23 / 120.31 / 100.02 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 95 | `canary/npm:c_overrides_test` | `c_overrides.test.ts`: 79 (×58) | runInstall | 34.73 / 93.59 / 144.60 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 96 | `integration:build_hermetic_test` (enormous) | `build_hermetic.test.ts`: 115, 123 (×7), 134, 145 | `Bun.spawnSync(execPath, "build")` (L80) | 133.23 / 350.01 / 955.46 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 97 | e2e/smoke `//bundle:hello_test` | `e2e/smoke/bundle/hello.test.ts`: 4 | `Bun.spawnSync` of the `bun_compile` executable, which embeds Bun | 6.69 / 98.95 / 443.57 | 5,000 `SPAWN_TIMEOUT_MS` |
+| 98 | `canary/npm:c_winname_test` (enormous) | `c_winname.test.ts`: `afterAll` 38 | `Inner.close()`: the inner `bazel shutdown` (hook) | n/a (incompatible) / n/a (incompatible) / 1342.24 | `--timeout=10000` |
+| 99 | `integration:bins_test` (enormous) | `bins.test.ts`: `afterAll` 26 | `Inner.close()`: the inner `bazel shutdown` (hook) | 944.48 / 1074.74 / 1536.35 | `--timeout=10000` |
+| 100 | `integration:build_failures_test` (enormous) | `build_failures.test.ts`: `afterAll` 20 | `Inner.close()`: the inner `bazel shutdown` (hook) | 14643.24 / 1308.06 / 1133.51 | `--timeout=75000` |
+| 101 | `integration:build_hermetic_test` (enormous) | `build_hermetic.test.ts`: `afterAll` 27 | `Inner.close()`: the inner `bazel shutdown` (hook) | 814.83 / 865.95 / 1423.79 | `--timeout=10000` |
+| 102 | `integration:build_reproducible_test` (enormous) | `build_reproducible.test.ts`: `afterAll` 22 | `Inner.close()` of `first` and `second`: the inner `bazel shutdown` (hook) | 1717.22 / 3819.28 / 2148.66 | `--timeout=20000` |
+| 103 | `integration:conflict_test` (enormous) | `conflict.test.ts`: `afterAll` 17 | `Inner.close()`: the inner `bazel shutdown` (hook) | 930.04 / 1116.18 / 1897.72 | `--timeout=10000` |
+| 104 | `integration:credentials_test` (enormous) | `credentials.test.ts`: `afterAll` 22 | `Inner.close()` of each session, through `cleanups`: the inner `bazel shutdown` (hook) | 1457.17 / 1497.23 / 1318.79 | `--timeout=10000` |
+| 105 | `integration:fetch_algorithms_test` (enormous) | `fetch_algorithms.test.ts`: `afterAll` 16 | `Inner.close()`: the inner `bazel shutdown` (hook) | 1066.86 / 1196.22 / 1088.93 | `--timeout=10000` |
+| 106 | `integration:integrity_test` (enormous) | `integrity.test.ts`: `afterAll` 16 | `Inner.close()`: the inner `bazel shutdown` (hook) | 857.65 / 1088.74 / 1175.32 | `--timeout=10000` |
+| 107 | `integration:laziness_test` (enormous) | `laziness.test.ts`: `afterAll` 19 | `Inner.close()`: the inner `bazel shutdown` (hook) | 944.72 / 851.42 / 1169.86 | `--timeout=10000` |
+| 108 | `integration:lockfile_errors_test` (enormous) | `lockfile_errors.test.ts`: `afterAll` 15 | `Inner.close()`: the inner `bazel shutdown` (hook) | 795.72 / 919.55 / 1676.35 | `--timeout=10000` |
+| 109 | `integration:manifest_mismatch_test` (enormous) | `manifest_mismatch.test.ts`: `afterAll` 11 | `Inner.close()`: the inner `bazel shutdown` (hook) | 204.95 / 540.07 / 1083.32 | `--timeout=10000` |
+| 110 | `integration:members_test` (enormous) | `members.test.ts`: `afterAll` 15 | `Inner.close()`: the inner `bazel shutdown` (hook) | 940.34 / 775.23 / 1026.68 | `--timeout=10000` |
+| 111 | `integration:multi_test` (enormous) | `multi.test.ts`: `afterAll` 17 | `Inner.close()`: the inner `bazel shutdown` (hook) | 216.18 / 641.46 / 958.91 | `--timeout=5000` |
+| 112 | `integration:registries_test` (enormous) | `registries.test.ts`: `afterAll` 22 | `Inner.close()`, through `cleanups`: the inner `bazel shutdown` (hook) | 1000.44 / 874.64 / 2236.43 | `--timeout=15000` |
+| 113 | `integration:rename_test` (enormous) | `rename.test.ts`: `afterAll` 20 | `Inner.close()`: the inner `bazel shutdown` (hook) | 902.32 / n/a (incompatible) / n/a (incompatible) | `--timeout=5000` |
+| 114 | `integration:replace_test` (enormous) | `replace.test.ts`: `afterAll` 53 | `Inner.close()` of `good` and `bad`: the inner `bazel shutdown` (hook) | 1428.06 / 1667.06 / 2087.80 | `--timeout=15000` |
+| 115 | `integration:reproducible_test` (enormous) | `reproducible.test.ts`: `afterAll` 16 | `Inner.close()`: the inner `bazel shutdown` (hook) | 830.44 / 1415.16 / 1755.56 | `--timeout=10000` |
+| 116 | `integration:restricted_test` (enormous) | `restricted.test.ts`: `afterAll` 23 | `Inner.close()`: the inner `bazel shutdown` (hook) | 713.88 / 1020.96 / 1002.29 | `--timeout=10000` |
+| 117 | `integration:scale_test` (enormous) | `scale.test.ts`: `afterAll` 34 | `Inner.close()`: the inner `bazel shutdown` (hook) | 919.78 / 1890.32 / 1178.06 | `--timeout=10000` |
+| 118 | `integration:source_node_modules_test` (enormous) | `source_node_modules.test.ts`: `afterAll` 21 | `Inner.close()` of each session in `sessions`: the inner `bazel shutdown` (hook) | 1196.56 / 1600.90 / 2015.04 | `--timeout=15000` |
+| 119 | `integration:stale_link_test` (enormous) | `stale_link.test.ts`: `afterAll` 18 | `Inner.close()`: the inner `bazel shutdown` (hook) | 1036.74 / 1028.62 / 2028.10 | `--timeout=15000` |
+| 120 | `integration:toolchain_tags_test` (enormous) | `toolchain_tags.test.ts`: `afterAll` 11 | `Inner.close()`: the inner `bazel shutdown` (hook) | 899.49 / 887.71 / 1428.95 | `--timeout=10000` |
 
 Notes: 26 (L20) spawns only where a runfiles tree exists; it is listed. 2, 12 and 16's rejected
 arguments fail in the launcher, which is a Bun process. Rows 44 and 95 were counted exactly by
@@ -566,6 +570,23 @@ its cell, and its target's durations in T032, are read from runs 2 and 3. Row 10
 an inner `bazel build --nobuild` on Linux only, the one work outside the tests that only Linux
 runs, so the difference is read as `Ran` including it. That probe is neither a test nor a hook, so FR-010 does not list it; the row's Linux duration is an upper bound of the hook's,
 and T032 sizes the hook from it as measured, which keeps FR-012's "at least five times".
+
+Notes of T032. "Timeout (constant)" applies R7 "Size and form" to "Slowest L / M / W": in ms, the
+value and the constant that holds it, or a hook's target's `--timeout`. Every listed test of a file
+takes its file's one constant, except row 15: `FOUR_SHARDS_TIMEOUT_MS` = 15,000 for L35 (958.75 /
+2133.37 / 433.81) and `SPAWN_TIMEOUT_MS` = 5,000 for L25 and L45's two (492.52 / 993.76 / 249.16).
+Rows 31, 33, 44, 53, 55, 56, 60, 94, 95 and 96 have a slowest test more than twice as slow as
+their fastest but every test of the row sizes to 5,000, so one constant each (R7 "Size and
+form"). Target sums (FR-013 as amended, R7 "Target sums"): each listed test's timeout, each hook's
+`--timeout` once (every listed hook is a `beforeAll` or `afterAll`), and the slowest duration over
+the three OSes of each other test of the target (T031's runs). One target exceeds its Bazel
+timeout: `//bun/tests/build:oracle_test`, medium (300 s), sums 99 × 5,000 ms for row 31 plus
+1.58 ms and 8.75 ms for its other two tests, 495,010 ms; `timeout = "long"` (900 s) fits it
+(T040). The largest others: `canary/npm:c_overrides_test` 58 × 5,000 = 290,000 ms and
+`run/protocol/allowlist:allowlist_test` 40 × 5,000 = 200,000 ms, within medium's 300 s; among the
+enormous (3,600 s) targets, `integration:build_hermetic_test` 311,450 ms (row 96's 10 × 5,000, row
+101's 10,000, and 251,450 ms for its 12 other tests) and `integration:multi_test` 268,260 ms
+(5,000 and 263,260 ms for its 10 tests). No sum exceeds 3,600 s.
 
 Already timed, checked and unchanged (spawn Bun or Bazel with a per-test timeout):
 `run/guard/large_set.test.ts`, `over_limit.test.ts` (60 s); `canary/build/c_flags.test.ts` L65,
