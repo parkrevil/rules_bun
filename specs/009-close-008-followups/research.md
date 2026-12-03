@@ -1,0 +1,535 @@
+# Research: Close Feature 008's Follow-ups
+
+Branch `009-close-008-followups`, from `main` at `b227fa7`. Pinned: Bun 1.4.4, Bazel 9.2.0.
+Every decision in Part 3 was taken by the lead under the user's delegation (2026-12-04).
+
+## Part 1: Sources (read 2026-12-04 unless noted)
+
+Feature 008's rows are cited by their IDs in `specs/008-bun-build-bundling/research.md` and not
+repeated: W1 (`CreateProcessW`, 32,767 characters with the null), S19 (bun.com child-process: no
+documented form for a process that does not start), B4 (bazel.build sandboxing: fallback, and
+"Explicitly request the strategy by name … Bazel immediately errors out"), B7, B21, B22 (bazel-lib's
+copy actions carry `no-sandbox`), B23, B25 (test `size` and timeouts), B31 (`starlark_doc_extract`),
+B32 (`bzl_library`'s `deps`, `build_test`), U1–U3 (Ubuntu's AppArmor user-namespace restriction and
+the per-application profile), GH1 (runner image keeps the restriction).
+
+| ID | Source | What it says (quoted where relied on) |
+|---|---|---|
+| BT1 | https://bun.com/docs/test/writing-tests | "Optionally specify a per-test timeout in milliseconds by passing a number as the third argument to `test`", with `}, 500); // test must run in <500ms`; "The default timeout for each test is 5000ms (5 seconds) unless you override it with this timeout option or `jest.setTimeout()`." (`jest.setTimeout()` is named only there, with no argument, scope or example; it is bun.com's only mention of it, `https://bun.com/llms-full.txt`); "In `bun:test`, a timeout throws an uncatchable exception to force the test to stop running and fail"; "When a test times out, Bun kills any still-running processes that the test spawned" (`Bun.spawn`, `Bun.spawnSync`, `node:child_process`; section "Zombie Process Killer"). Its table under "Importing from `vitest`", row "Default hook timeout": `"bun:test"`, `"@jest/globals"` "same as a test's"; `"vitest"` "10 seconds, or `--timeout` if it's longer". No options-object `timeout` on the page, and no `setDefaultTimeout` in bun.com's documentation (`llms-full.txt`) |
+| BT2 | https://bun.com/docs/test/runtime-behavior | "Each test has a default timeout of 5000ms (5 seconds). Tests that exceed it fail."; "Set a per-test timeout as the third argument to the test function"; "Change the timeout globally with the `--timeout` flag" |
+| BT3 | https://bun.com/docs/test (the former `/docs/cli/test` redirects there) | `--timeout`: "Set the per-test timeout in milliseconds (default 5000)"; "If a test times out, Bun marks it as failed." |
+| BT4 | https://bun.com/docs/test/reporters | Default console reporter, without colors: `(pass) test/package.json [0.48ms]`, each test with its duration in brackets, and `Ran 4 tests across 1 file. [8.00ms]`. The JUnit reporter's "Current Limitations" include "Precise timestamp fields per test case" |
+| BT5 | https://bun.com/docs/test/lifecycle | No timeout argument for `beforeAll`/`beforeEach`/`afterEach`/`afterAll`; only `aroundEach(fn, 1000)`/`aroundAll` take one |
+| BZ1 | https://bazel.build/concepts/visibility | "For files that do not appear in a call to `exports_files`, the visibility depends on the value of the flag `--incompatible_no_implicit_file_export`"; legacy: "the same as the `BUILD` file's `default_visibility`, or private"; "Avoid relying on the legacy behavior. Always write an `exports_files` declaration whenever a source file target needs non-private visibility." (Bazel 9.2.0's default of the flag is `false`, `bazel help build`) |
+| BZ2 | https://bazel.build/reference/be/common-definitions | `timeout`: `short`/`moderate`/`long`/`eternal` (1/5/15/60 min); "While a test's size attribute controls resource estimation, a test's timeout may be set independently"; "The timeout is for all tests in the BUILD target, not for each individual test." |
+| BZ3 | `bazel help test --long`, Bazel 9.2.0; https://bazel.build/versions/9.2.0/reference/command-line-reference | `--runs_per_test` ("a positive integer or test_regex@runs. This flag may be passed more than once"): "Specifies number of times to run each test. If any of those attempts fail for any reason, the whole test is considered failed."; "Alternate syntax: `regex_filter@runs_per_test`. Where `runs_per_test` stands for an integer value and `regex_filter` stands for a list of include and exclude regular expression patterns"; "Example: `--runs_per_test=//foo/.*,-//foo/bar/.*@3` runs all tests in `//foo/` except those under `//foo/bar` three times. This option can be passed multiple times. The most recently passed argument that matches takes precedence. If nothing matches, the test is only run once."; `--flaky_test_attempts`: "Each test will be retried up to the specified number of times in case of any test failure. Tests that required more than one attempt to pass are marked as 'FLAKY'"; `--test_arg`: "Specifies additional options and arguments that should be passed to the test executable … each of them will receive identical"; `--test_output`: summary, errors, all or streamed; `--spawn_strategy`/`--strategy`: "For each action Bazel picks the strategy with the highest priority that can execute" |
+| BZ4 | https://bazel.build/versions/9.2.0/reference/command-line-reference | `--[no]skip_incompatible_explicit_targets`, default "false": "Skip incompatible targets that are explicitly listed on the command line. By default, building such targets results in an error but they are silently skipped when this option is enabled." |
+| BZ5 | https://bazel.build/versions/9.2.0/rules/lib/builtins/Label, https://bazel.build/versions/9.2.0/external/overview | `Label.repo_name`: "The canonical name of the repository containing the target referred to by this label, without any leading at-signs (`@`)"; `Label.workspace_name`: "Deprecated. The field name “workspace name” is a misnomer here; use the identically-behaving `Label.repo_name` instead." (constitution V forbids it, so T004 reads `repo_name`). External overview: "The main repository always has the empty string as the canonical name." |
+| SK1 | https://github.com/bazelbuild/bazel-skylib/blob/main/docs/unittest_doc.md | `unittest.make(impl, attrs)`: "The optional `attrs` argument can be used to define dependencies for this test"; `unittest.begin`/`end`; `asserts.true`, `asserts.equals`; `unittest.fail`: "Unconditionally causes the current test to fail." Used by 23 test files of this repository |
+| GH2 | https://docs.github.com/en/actions/sharing-automations/creating-actions/creating-a-composite-action, https://docs.github.com/en/actions/reference/workflows-and-actions/metadata-syntax | "use the relative path to the folder where the composite action's `action.yml` file is located in the `uses` key" (the example checks out first); "With composite actions you can use the `inputs` context to access action inputs"; `runs.steps[*].shell`: "Required if `run` is set"; `runs.steps[*].working-directory`: "Specifies the working directory where the command is run." |
+| GH3 | https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax | `jobs.<job_id>.strategy.matrix.include`: "For each object in the `include` list, the key:value pairs in the object will be added to each of the matrix combinations if none of the key:value pairs overwrite any of the original matrix values. If the object cannot be added to any of the matrix combinations, a new matrix combination will be created instead. Note that the original matrix values will not be overwritten, but added matrix values can be overwritten." Used by T023 (`sandbox` added to both `ubuntu-latest` legs of `test`, no leg created) and R7 (each `timings` group's values added to its three OS legs). `jobs.<job_id>.timeout-minutes`: "The maximum number of minutes to let a job run before GitHub automatically cancels it. Default: 360". `jobs.<job_id>.steps[*].continue-on-error`: "Prevents a job from failing when a step fails. Set to `true` to allow a job to pass when this step fails." |
+| GH4 | https://docs.github.com/en/actions/reference/workflows-and-actions/contexts (section "Context availability"), https://docs.github.com/en/actions/reference/limits | Context availability: `jobs.<job_id>.timeout-minutes` takes the contexts `github, needs, strategy, matrix, vars, inputs`, so `${{ matrix.timeout }}` is allowed there. Limits, row "All GitHub-hosted runners", "Job execution time", "6 hours": "Each job in a workflow can run for up to 6 hours of execution time. If a job reaches this limit, the job is terminated and fails." |
+| SB1 | https://github.com/bazel-contrib/setup-bazel/blob/0.19.0/README.md (the version `ci.yaml` pins) | `disk-cache`: "Enable [`disk_cache`] and store it on GitHub based on contents of `BUILD` files. You can also pass a string to use as a cache key to separate caches from different workflows."; the README's example `disk-cache: ${{ github.workflow }}`, commented "Store build cache per workflow." Used by R7 "Caches" |
+| GZ1 | `bazel_skylib_gazelle_plugin` 1.9.2, `bzl/gazelle.go` L143–L207 (the module this repository's `MODULE.bazel` L15 pins) | `Resolve` computes `deps` from the loads; `kinds["bzl_library"]` is `NonEmptyAttrs: srcs, deps; MergeableAttrs: srcs` and has no `ResolveAttrs` |
+| GZ2 | `gazelle` 0.54.0, `v2/merger/merger.go` L50–L60, L85–L100; `v2/rule/types.go` L49–L55 | "The post-resolve merge … All attributes related to dependencies are merged (i.e., rule.KindInfo.ResolveAttrs)"; "If an attribute is mergeable (according to KindInfo), values from the existing attribute are replaced by values from the generated attribute" |
+
+GZ1 and GZ2 are source, read only to answer FR-009 (why Gazelle omits the dep). Nothing relies on
+them: the test of R6 holds whatever Gazelle does.
+
+## Part 2: Experiments (2026-12-04, Linux x64, WSL2, Bazel 9.2.0, tree at `b227fa7`)
+
+| ID | What was run | Result |
+|---|---|---|
+| E1 | A temporary package `bun/tests/zz_probe` (removed afterwards) with one `starlark_doc_extract(src = "//<pkg>:<name>.bzl", deps = ["//<pkg>:<name>"])` per `bzl_library` of `bun/` and `bun/private` (36), `bazel build --keep_going`; then again with `exports_files(glob(["*.bzl"]), visibility = ["//bun/tests:__subpackages__"])` appended to `bun/BUILD.bazel` (reverted with `git checkout`) | First run: the four `//bun:*.bzl` are "not visible" (BZ1: `bun/BUILD.bazel` has no default visibility); `//bun/private:lockfile` fails "in deps attribute of starlark_doc_extract rule …: missing bzl_library targets for Starlark module(s) //bun/private:bun_install_types.bzl"; the other 31 build. Second run: 35 build, `lockfile` fails as before. So the lockfile gap is the only one, transitively and in `bun/`'s four libraries too |
+| E2 | `bazel coverage --combined_report=lcov //bun/tests/run/protocol/coverage:coverage_test --spawn_strategy=linux-sandbox --strategy=CopyFile=local --strategy=CopyDirectory=local --strategy=CopyToDirectory=local --nocache_test_results` | `INFO: 8 processes: 19 action cache hit, 5 internal, 3 linux-sandbox.`; PASSED. Every spawn of coverage, its report generation included, runs in `linux-sandbox` |
+| E3 | `bazel test //bun/tests/run/... --noenable_runfiles --spawn_strategy=linux-sandbox` with the three copy mnemonics `local`, `--keep_going` | `INFO: 41 processes: 65277 action cache hit, 3 internal, 38 linux-sandbox.`; "37 tests pass". Manifest-only tests run in `linux-sandbox` |
+| E4 | `bazel run //:gazelle -- -mode=diff` (spec, "Found while specifying") | No change proposed |
+| E5 | Inventory of bun:test tests (Part 4), by reading every `*.test.ts` of `bun/tests` and `e2e/smoke`, their helpers and their `bun_test` targets | 97 targets; no `setDefaultTimeout`, no `jest.setTimeout`, no bun_test `timeout` attribute anywhere; the only target `--timeout` is `slow_declared_test`'s `args = ["--timeout=6000"]` |
+| E6 | `gh run view 46877794427 --json jobs` and `gh run view --job <id> --log`, `main`'s last CI run (the push of `b227fa7`, 2026-12-02) | `test` in `.`: the `bazel test //...` step took 11.7 min on `ubuntu-latest` (job 143448476332, 12.6 min in all; `Elapsed time: 700.269s, Critical Path: 121.90s`; `Executed 642 out of 646 tests`), 19.0 min on `macos-latest` (job 143448476510, 21.7 min; 1,139.442 s, 132.62 s; 639 of 646) and 24.4 min on `windows-latest` (job 143448476542, 28.3 min; 1,458.438 s, 186.08 s; 637 of 646); the job's other steps took at most 3.9 min. `test` in `e2e/smoke`: the step took 0.8, 0.3 and 0.3 min (jobs 143448476684, 143448476941, 143448476396). The `ci` config's `--test_summary=terse` prints no per-target time, so the step durations are the measure. Used by R7 "Job size" |
+
+## Part 3: Decisions
+
+### R1. The launcher's decision in a module of its own (US1; FR-001, FR-004, FR-006)
+
+**Decision**: a new `bun/private/command_line.js`, with no side effect on import, exports
+`MAX_COMMAND_LINE`, `commandLineBounds(args)`, `checkCommandLine(label, args, platform)` and
+`runSecondProcess(...)` ([contracts/command-line.md](contracts/command-line.md)). `launcher.js`
+loses `quoteWindowsArgument` and `commandLineLength` and calls the module from `main()` through
+`await import("./command_line.js")`. `run.bzl` gains a private `_command_line` attribute whose file
+joins `rule_files`, so the module is in every `bun_binary`/`bun_test`'s runfiles next to
+`launcher.js`.
+
+The bounds are 008 R13's, carried over: the least length joins the arguments unquoted with single
+spaces, plus the null; the most quotes every argument and escapes each `"` and `\`. Every quoting
+any library applies lies between them, because quoting only adds characters (at most two quotes per
+argument and one escape per `"` or `\`), and arguments are separated by at least one character.
+Nothing is known from libuv's source any more (E83 of feature 008 and constitution V); the only
+document relied on is W1. Feature 002's R2, which counted the length by WIN-argv's quoting, is
+superseded: a note is added to `specs/002-bun-binary-test/research.md` R2, and the launcher's
+comments cite W1 and this R1 only (FR-004).
+
+**Why a module**: `launcher.js` cannot be imported by a test. Imported as a non-main module it runs
+`guard()`, which registers the load guard (L495–L499). `driver_test` imports `build_driver.js`,
+which has no such side effect (008 R13), and the spec asks the launcher's decision to be tested the
+same way (FR-006).
+
+**Why imported dynamically, in `main()` only**: the second Bun process preloads `launcher.js` as the
+load guard. A static import would load `command_line.js` there too, and `bun test --coverage` would
+report it; `rewriteCoverage` removes only the record of `launcher.js` itself (L165) and fails a
+record naming no declared file (L173–L175). The first process is not under coverage. Relative
+module specifiers resolve against the importing module, which is either the runfiles copy of
+`launcher.js` or its real path; the module sits beside it in both, being in the runfiles.
+
+**Alternatives rejected**: (a) evaluating a slice of `launcher.js`'s text with `new Function`, as
+`scale_test` does for the guard functions: fragile, and the spawn could not be replaced through
+the module's own interface. (b) A test-only environment variable that skips `guard()`: it would let
+any caller disable the load guard. (c) One module shared with `build_driver.js`: it would add an
+input to every `BunBuild` and `BunCompile` action and change the driver, which item 1 does not
+cover; the driver keeps its three lines of arithmetic, and both are tested.
+
+### R2. The run in the band (US1; FR-002, FR-003, FR-005)
+
+`checkCommandLine` throws the refusal message when the least length is over 32,767 on any platform
+(the launcher prints it through `fail()`, exit 1), and otherwise returns `"within"`, or `"unknown"`
+on `win32` when the most length is over the limit. `runSecondProcess` spawns Bun with the options
+the launcher passes today and awaits its exit:
+
+- `"within"`: exactly `main`'s behavior; a throwing spawn or a rejecting `exited` stays the
+  uncaught error it is today.
+- `"unknown"`: a throwing spawn, or an `exited` that rejects, becomes the band note plus the error's
+  message, exit 1 (FR-003, explicit rather than Bun's uncaught-error status). `runSecondProcess`
+  reports both and resolves exit status 1 itself, so the module owns FR-003's status and
+  `command_line_test` covers it with a replaced spawn; the launcher has no band handling of its own.
+  A non-zero exit or a signal prints the band note after Bun's own output and keeps the status (the
+  launcher then forwards it as today, `128 + n` for a signal).
+
+bun.com documents `Bun.spawn`'s `exited` and `signalCode`, which the launcher already uses, and no
+form for a process that does not start (S19). The driver's `Bun.spawnSync` can report one only by
+throwing; `Bun.spawn` could also reject `exited`. So in the band both count as Bun not starting:
+the note with the error's message, exit 1, each tested with a replaced spawn (R3).
+
+The refusal message keeps "32767" without a comma: `length_test` matches `\b32767\b` (FR-005,
+unchanged tests). It says "at least N characters", which is exact on Linux and macOS and the lower
+bound on Windows.
+
+### R3. Tests of the decision (US1; FR-006, SC-001)
+
+`//bun/tests/run/length:command_line_test` (`command_line.test.ts`, `data =
+["//bun/private:command_line.js"]`, imported by path as `driver_test` imports the driver) runs on
+every OS, with the platform as a parameter:
+
+- `win32`: least over → throws naming the label, `at least <least> characters long` and 32767
+  (FR-001's wording); most within → `"within"`; an argument `"x\n".repeat(k)`-style with a newline
+  and no space, and one with `\v`, whose most is over by up to 2 per argument and least within →
+  `"unknown"`; bounds of `""`, `a"b`, `a\b`, `a b`, `a\tb`, `a\nb`, `a\vb`.
+- `linux`, `darwin`: least over → throws, worded the same; a list whose most is over but least
+  within → `"within"`.
+- `runSecondProcess` on `win32` in the band with a replaced spawn: throwing → note + message, exit
+  1; an `exited` that rejects → note + message, exit 1; exit 0 → nothing printed; exit 3 → note,
+  status 3; signal → note, signal kept. On `win32` within and on `linux` in the same band: no note
+  on failure.
+
+Red first (`tdd-log.md`): `command_line.js` is created with `main`'s logic moved verbatim
+(`quoteWindowsArgument`-based length, `MAX_COMMAND_LINE`), the launcher switched to it, and every
+existing test green; then the tests above are added and the changed outcomes fail: the refusal
+cases on their wording (the moved message says "is N characters long"; the test computes `least`
+from its list, not through `commandLineBounds`) and the band cases (the MSVCRT count puts
+`\n`/`\v` arguments over), while the `"within"` cases (FR-002) pass before and after; then the
+bounds make them pass. `length_test` (400 files, least over the limit) passes on the three runners
+in the change's first CI run, before US3 adds its per-test timeout, and in the final run (SC-002).
+No end-to-end Windows test of the band: its real outcome depends on libuv's undocumented quoting,
+which is exactly what the change stops relying on.
+
+### R4. Documentation (FR-023)
+
+`run.bzl`'s shared Limits paragraph (L64–L66) becomes: the run fails before Bun starts, naming the
+length and the limit, when the command line of the Bun process that runs the program or test is
+over 32,767 characters with no argument quoted, on every operating system; on Windows, a run whose
+command line is within the limit unquoted but over it with its arguments quoted is not refused
+before Bun starts, and if Bun does not start or the run fails, the launcher also names the limit as
+a possible cause. It claims only what `command_line_test` shows (constitution II), not that Bun
+starts: whether Windows accepts such a command line depends on the quoting of the library that
+starts Bun, which no test covers (R3). Tested by `length_test` on Linux, macOS and Windows and by
+`command_line_test` (the decision, and the run with a replaced spawn, with the platform as a
+parameter) on the three runners.
+
+### R5. The bzl_library gap and Gazelle (US4; FR-007, FR-009)
+
+`//bun/private:lockfile`'s `deps` become `[":bun_install_types", ":jsonc"]`. E1 shows it is the only
+gap among the 36 libraries.
+
+Gazelle omits it because the bazel-skylib plugin lists `deps` in neither `MergeableAttrs` nor
+`ResolveAttrs` (GZ1), and Gazelle merges into an existing rule only those attributes (GZ2). The
+plugin's resolved `deps` therefore reach a `BUILD` file only when Gazelle creates the rule; an
+existing library keeps whatever `deps` it has, so a load added later is never added (E4) and a
+dependency added by hand is never removed. The fix survives `bazel run //:gazelle` for the same
+reason (V4). Fixing the plugin is upstream and out of scope; the test of R6 is what catches a gap.
+
+### R6. The bzl_library test (US4; FR-008, SC-003)
+
+New package `bun/tests/bzl_library`. Its `BUILD.bazel` lists the 36 libraries once and calls a
+macro in `bzl_library_test.bzl`:
+
+- per library `//<pkg>:<name>`: `starlark_doc_extract(name = …, testonly = True, src =
+  "//<pkg>:<name>.bzl", deps = ["//<pkg>:<name>"])`, the check T090 applies to `build.bzl` (B31,
+  E1); and one `build_test` over all of them (B32);
+- one skylib `unittest` (SK1) with `libraries` (the 36, `StarlarkLibraryInfo`) and `files =
+  ["//bun:all_files"]`. It fails naming the file when a `.bzl` file of package `bun` or
+  `bun/private` is the source of no listed library (a library added later fails until listed), and
+  naming the library when a listed library's `srcs` is not exactly `[<name>.bzl]` (the convention
+  Gazelle's plugin follows, GZ1 `GenerateRules`, so every source is extracted);
+- a `test_suite` `bzl_library_test` of both.
+
+`build_bzl_library_test` (008 T090) stays as it is. The `.bzl` files become visible to the test
+through explicit `exports_files` (BZ1 advises against the legacy implicit export, E1 shows
+`bun/`'s are private): `bun/BUILD.bazel` exports `glob(["*.bzl"])` to `//bun/tests:__subpackages__`,
+and `bun/private/BUILD.bazel`'s existing `exports_files` takes `glob(["*.bzl"])` plus its non-`.bzl`
+files and `command_line.js`.
+
+`starlark_doc_extract` checks that every module the source loads, directly or through another
+loaded module, is among the files the deps provide; a dependency listed only transitively passes.
+That is what a consumer of the library (documentation extraction) needs, and E1 together with the
+spec's direct comparison of the 36 libraries finds no such case today. Red first: the test is added
+on `main`'s `BUILD` files and fails naming `bun_install_types.bzl` (US4-1); then the dep.
+
+### R7. Per-test timeouts (US3; FR-010–FR-014)
+
+**Inventory**: Part 4 (FR-010), 97 targets.
+
+**Measurement** (FR-011): a temporary CI job `timings` on `ubuntu-latest`, `macos-latest` and
+`windows-latest`, after US2's change (the Linux legs in `linux-sandbox`), in three matrix groups,
+each a matrix value whose `include` entry adds its folder, targets, run count and job timeout to its
+three OS legs (GH3): `tests`, the Part 4 targets of `.` that run no inner Bazel, 10 runs each;
+`bazel-in-bazel`, the Part 4 targets that run an inner Bazel (`build_hermetic_test`, the targets of
+the integration hooks under "Hooks" below, and `c_winname_test`), 3 runs each, on runners of their
+own so that their inner builds do not share a runner with the other targets' timed runs; `smoke`,
+`e2e/smoke`'s `//bundle:hello_test`, 10 runs. Each leg runs `bazel test <its targets>
+--nocache_test_results --runs_per_test=<its count> --flaky_test_attempts=1
+--test_arg=--timeout=600000 --skip_incompatible_explicit_targets` (BZ3, BZ4) and uploads its
+`bazel-testlogs/**/test.log`. The lifted bun:test timeout (BT3, BZ3) keeps a slow run from being cut
+at 5,000 ms; one attempt per run keeps a failure visible (BZ3; the `ci` config's
+`--flaky_test_attempts=2` would hide it). Durations are read from the console report, `(pass) <name>
+[<ms>]` (BT4), for every test of an inventory target: the listed ones for FR-011, the others for the
+target sums below. A hook's duration is the file's `Ran … [<ms>]` duration less the sum of its
+tests' durations: the time the file spends outside its tests, where its `beforeAll` and `afterAll`
+hooks run. BT4 documents the line's form, not that its duration includes the hooks, so T040 checks
+it once for a `beforeAll` and once for an `afterAll` (a hook that sleeps 10 s must add at least
+10,000 ms to `Ran` less the tests) and records the result. If `Ran` leaves a kind of hook out, that
+kind's duration is measured another way a documented source gives, which T040 records here with its
+source, and that kind's hook rows are re-sized; if no documented way exists, the work stops and is
+reported. The table in Part 4 gets the slowest per OS, the run id and job id. On an OS where a
+listed test or hook cannot run, its cell reads `n/a (incompatible)` when its target is incompatible
+with that OS, which the leg then skips (BZ4; for example rows 45 and 46 run on Windows only and row
+62 not on Windows), or `n/a (skipped)` when the test skips itself there (`build/oracle.test.ts`
+L54's `test.skipIf`); every size below taken "over the three OSes" uses the OSes where it ran
+(FR-011). A failed run of `//bun/tests/integration:source_node_modules_test`, the Windows flake
+feature 008 reported (its tdd-log T079) and the spec leaves out of scope (Assumptions), is recorded
+and reported, and the measurement continues from its passing runs; any other failed run stops the
+work (T031).
+
+**Job size** (E6): on `main`'s last CI run, `bazel test //...` in `.` took 11.7 min on
+`ubuntu-latest`, 19.0 min on `macos-latest` and 24.4 min on `windows-latest`, executing 642, 639 and
+637 of 646 tests, and in `e2e/smoke` at most 0.8 min. Each group runs a subset of those tests,
+`tests` and `smoke` 10 times and `bazel-in-bazel` 3 times, so a leg should take at most about that
+factor times its OS's step: `tests` 117, 190 and 244 min, `bazel-in-bazel` 35, 57 and 73 min,
+`smoke` 8 min, all within the 360 minutes a job may run (GH3, GH4). Each group's `timeout-minutes`
+is its slowest leg's estimate plus the job's other steps (at most 3.9 min, E6), rounded up to a
+multiple of 10: `tests` 250, `bazel-in-bazel` 80, `smoke` 20 (`${{ matrix.timeout }}`, GH4). A leg
+cancelled at its timeout is a failed run (T031).
+
+**Caches** (CI disk use): the job's `setup-bazel` takes `test`'s inputs unchanged, so it shares
+`test`'s disk cache through the same key string, `${{ github.workflow }}` (SB1), instead of adding
+one; no other cache is added, and its artifacts hold only the `test.log` files. `patched-30` (R8)
+does the same.
+
+**Size and form** (FR-012): per test, `max(5 × its slowest over the three OSes, 5,000 ms)`, rounded
+up to a multiple of 5,000 ms; never under today's 5,000 ms, so no test is bounded tighter than now.
+It is written as `test()`'s third argument (BT1, BT2), as feature 008's tests do, through named
+constants: one per file (`SPAWN_TIMEOUT_MS`), sized from the slowest listed test of that file, or,
+where a file's slowest listed test is more than twice as slow as its fastest (each over the three
+OSes), one per group of its tests, each sized the same way from its group's slowest. Each constant
+has beside it a comment naming the run and the slowest durations it is sized from. Part 4 names each
+file's constant(s) and which test takes which (T032), and T033–T039 apply exactly that. No file-wide
+setter is used. bun.com documents no `setDefaultTimeout` (BT1–BT5), and it names `jest.setTimeout()`
+only as overriding the default (BT1), without its argument, its scope (the file, or every file the
+run loads after it) or an example. The third argument is documented with its form and an example
+(BT1, BT2), bounds exactly the test it belongs to, allows the per-group sizes above, and is what
+feature 008's tests use.
+
+**Hooks** (FR-010 as Part 6 extends it): a hook that starts Bun or Bazel runs under bun:test's hook
+default, which bun.com gives for `bun:test` as "same as a test's" (BT1; for `vitest` it reads "10
+seconds, or `--timeout` if it's longer"), and a test's default is what `--timeout` sets (BT2, BT3).
+bun.com documents no timeout argument for `beforeAll`, `beforeEach`, `afterEach` or `afterAll`
+(BT5), so the hook's target gets `args = ["--timeout=<n>"]` (BT3, allowed by the launcher's
+`--timeout=<n>` form), with `n` sized the same way from the hook's duration (Measurement); the
+file's tests keep their explicit third arguments. That `--timeout` bounds a hook rests on BT1's
+"same as a test's" with BT3; T040 observes it once on `c_symlink_test` (under `--timeout=20000`, a
+`beforeAll` that sleeps 10 s passes and one that sleeps 30 s fails), recorded in `tdd-log.md`,
+before the hook rows' `--timeout` comments are kept. On `main`:
+`//bun/tests/canary/build:c_symlink_test` builds with Bun in `beforeAll` (L26), and
+`canary/npm/c_winname.test.ts` L38 and about 20 `integration/*.test.ts` files close an inner Bazel
+in `afterAll` (`Inner.close()` runs the inner `bazel shutdown`, `integration/support/inner.ts`
+L246–L247). T029 lists each. The spec's edge case lists a target's `--timeout` as a per-test
+timeout.
+
+**Target sums** (FR-013, amended in Part 6): per inventory target, the timeouts of its listed tests,
+plus those of its listed hooks (`n` once for a `beforeAll` or `afterAll` hook, once per test for a
+`beforeEach` or `afterEach` hook), plus the slowest duration over the three OSes of each of its
+other tests (Measurement), MUST stay within the target's Bazel timeout (BZ2: medium 300 s, large
+900 s, enormous 3600 s). Where it does not, the target's `timeout` attribute is raised (`long`,
+`eternal`), not its `size`: the need is time, and `size` also sets resource estimation (BZ2). A sum
+over 3,600 s, which no `timeout` holds, is a finding reported to the user. Expected:
+`build:oracle_test` (99 instances, ≥ 495 s) and probably `allowlist_test` (40) and
+`c_overrides_test` (≈58).
+
+**Unchanged** (FR-014, US3-4): `slower.test.ts`, the `--timeout` values `args_spawn.test.ts` and
+`allowlist.test.ts` pass to their inner targets, every test of Part 4's second table, every
+assertion; no `flaky`, no retry.
+
+### R8. `c_patched_test`'s 30 runs (SC-004)
+
+After the timeouts are applied, a temporary job `patched-30` of its own
+([contracts/ci.md](contracts/ci.md) "Temporary"), on `macos-latest` and `windows-latest` in `.`,
+with `setup-bazel` as `test` has it: `bazel test //bun/tests/canary/npm:c_patched_test
+--runs_per_test=30 --flaky_test_attempts=1 --nocache_test_results`. Its summary must show 30 passes
+on each; the run and job ids go into Part 4. Both temporary jobs (R7, R8) are removed before the PR
+is marked ready, as feature 007's SC-003 step was: `timings` in the commit that adds `patched-30`,
+so that push does not repeat its runs, and `patched-30` after its run.
+
+### R9. The Linux sandbox in CI (US2; FR-015–FR-020)
+
+**Composite action** `.github/actions/linux-sandbox/action.yml` (GH2), input `working-directory`,
+holding `network-denied`'s step verbatim (`sysctl kernel.apparmor_restrict_unprivileged_userns`,
+the profile for `$(bazel info install_base)/linux-sandbox` with `flags=(unconfined)` and `userns,`,
+`apparmor_parser -r`, `bazel shutdown`), each `run` with `shell: bash` and the input as
+`working-directory`. It runs in the job's folder because `bazel info` there uses that folder's
+`.bazelversion` and starts, then stops, that folder's server (008 R14: a server started before the
+profile keeps the fallback). One definition serves four jobs; `network-denied` switches to it with
+its commands unchanged.
+
+**Jobs** (FR-015, FR-018): the action runs right after `setup-bazel` (with `if: runner.os ==
+'Linux'` in the `test` matrix) in `test` (ubuntu legs, both folders), `manifest-only` (both
+folders), `coverage` and `network-denied`. Each step that runs tests on Linux adds
+`--spawn_strategy=linux-sandbox --strategy=CopyFile=local --strategy=CopyDirectory=local
+--strategy=CopyToDirectory=local` (FR-016, 008 E46), on the command line as `network-denied`
+does. In the `test` matrix the flags come from a matrix `include` value set for `ubuntu-latest`
+only, so the macOS and Windows legs run the same commands as on `main`. `manifest-only`'s
+`--spawn_strategy=local` step and every `bazel run`/`bazel mod` step are unchanged
+([contracts/ci.md](contracts/ci.md)).
+
+**Expected exceptions** (FR-017): none. `network-denied`'s Linux leg already passes `//...` in both
+folders in `linux-sandbox` with the network denied (008 R14), coverage passes (E2), manifest-only
+passes (E3). A step that fails only in `linux-sandbox` in CI is recorded with its log, keeps its
+strategy with the reason beside it, and is reported to the user.
+
+**Unprofiled check** (US2-4, FR-020): B4 states that Bazel "immediately errors out at the start of
+the build" when the named strategy is not supported. The change's first CI run observes it once: in
+`timings`' `smoke` leg on `ubuntu-latest`, before the profile step, a temporary step with
+`continue-on-error: true` (GH3) runs `bazel build //app:main --spawn_strategy=linux-sandbox` in
+`e2e/smoke` and exits 0 only when Bazel exits non-zero with an error naming `linux-sandbox` and
+prints no `processes:` line, so an unexpected outcome shows as a failed step while the run goes on.
+The profile step after it ends with `bazel shutdown`, so the server the check started does not keep
+the fallback (008 R14). T031 records here the step's result and Bazel's error line; the step leaves
+with `timings` (T041).
+
+**Disk cache**: `test`, `manifest-only` and `coverage` keep their disk cache; a cached result is
+reused whatever the strategy (spec edge case). The first CI run of the change re-runs nearly every
+test, because `launcher.js` and `run.bzl` change, so the process summaries show the strategy
+(FR-020).
+
+**`.bazelrc`** (FR-019): the comment above `test:linux --modify_execution_info=TestRunner=+block-network`
+states that the key takes effect where `linux-sandbox` runs the test, which CI's Linux test jobs
+name (this feature), and that `processwrapper-sandbox` and `local` ignore it (008 B21).
+
+## Part 4: Inventory (FR-010, FR-011)
+
+Tests under bun:test's default 5,000 ms that start Bun or Bazel, directly or through a target's
+launcher (E5). "Route": `spawnTarget` runs the target's launcher, which is Bun (`support/spawn.ts`
+L106); `bunBuild` is `canary/build/support.ts` L68 (`Bun.spawnSync([execPath, "build", …])`);
+`runInstall` is `canary/npm/support.ts` L103 (`Bun.spawn([execPath, "install", …])`). Every target
+is `size` medium (300 s) unless noted. Lines are `main`'s and are re-checked at implementation.
+The column "Slowest L / M / W" is filled from R7's job (T031), with run and job ids, and "Timeout
+(constant)" by T032: the value and the name of the constant that holds it (R7 "Size and form"), or
+for a hook its target's `--timeout`. A cell for an OS where none of the row's tests ran reads
+`n/a (incompatible)` or `n/a (skipped)` (R7 "Measurement", FR-011).
+
+| # | Target (`//bun/tests/…`) | File: test lines (×instances) | Route | Slowest L / M / W | Timeout (constant) |
+|---|---|---|---|---|---|
+| 1 | `run:failing_spawn_test` | `run/failing_spawn.test.ts`: 4 | spawnTarget | | |
+| 2 | `run/length:length_test` | `length.test.ts`: 4 | spawnTarget | | |
+| 3 | `run/stdin:stdin_test` | `stdin.test.ts`: 4 | spawnTarget | | |
+| 4 | `run/manifest:manifest_only_test` | `manifest_only.test.ts`: 25, 32, 40 | spawnTarget | | |
+| 5 | `run/guard:guard_test` | `guard.test.ts`: 13, 27 (×7), 32, 38, 42, 46 (12) | spawnTarget | | |
+| 6 | `run/guard:fail_closed_test` | `fail_closed.test.ts`: 19, 26, 34, 42 | `Bun.spawnSync(execPath)` | | |
+| 7 | `run/guard:caught_test` | `caught.test.ts`: 4 | spawnTarget | | |
+| 8 | `run/spaces:manifest_spawn_test` | `manifest_spawn.test.ts`: 4 | spawnTarget | | |
+| 9 | `run/isolation:isolation_test` | `isolation.test.ts`: 34, 41, 55, 61 | spawnTarget | | |
+| 10 | `run/isolation:install_test` | `install.test.ts`: 42 (×2) | spawnTarget | | |
+| 11 | `run/isolation:bun_options_test` | `bun_options.test.ts`: 4, 11, 20 | spawnTarget; 20 `Bun.spawnSync` of `launcher.js` | | |
+| 12 | `run/isolation:bun_options_injection_test` | `bun_options_injection.test.ts`: 17 (×4), 28 | spawnTarget | | |
+| 13 | `run/isolation:transpiler_cache_test` | `transpiler_cache.test.ts`: 10 | spawnTarget (×2) | | |
+| 14 | `run/protocol/filter:filter_test` | `filter.test.ts`: 7, 16 | spawnTarget | | |
+| 15 | `run/protocol/shard:shard_spawn_test` | `shard_spawn.test.ts`: 25, 35, 45 (×2) | spawnTarget | | |
+| 16 | `run/protocol/allowlist:allowlist_test` | `allowlist.test.ts`: 53 (×15), 61 (×25) | spawnTarget | | |
+| 17 | `run/protocol/args:args_spawn_test` | `args_spawn.test.ts`: 4, 10 | spawnTarget | | |
+| 18 | `run/protocol/coverage:coverage_spawn_test` | `coverage_spawn.test.ts`: 6 | spawnTarget | | |
+| 19 | `run/protocol/coverage:coverage_chdir_test` | `chdir_spawn.test.ts`: 6 | spawnTarget | | |
+| 20 | `run/protocol/junit:junit_test` | `junit.test.ts`: 5 | spawnTarget | | |
+| 21 | `run/timestamp:timestamp_test` | `timestamp.test.ts`: 10 | spawnTarget | | |
+| 22 | `run/exit:exit_test` | `exit.test.ts`: 4 | spawnTarget | | |
+| 23 | `run/args:args_test` | `args.test.ts`: 7 (×5), 15 (×2) | spawnTarget | | |
+| 24 | `run/args:args_quotes_test` | `args_quotes.test.ts`: 6 | spawnTarget | | |
+| 25 | `run/tree:sibling_spawn_test` | `sibling_spawn.test.ts`: 13, 20, 27, 33 | spawnTarget | | |
+| 26 | `run/relative:relative_spawn_test` | `relative_spawn.test.ts`: 20 (×2), 42 (×2), 63 (×2) | spawnTarget; 63 `Bun.spawn` of the launcher | | |
+| 27 | `build:consumers_test` | `consumers.test.ts`: 16, 46, 52 | spawnTarget | | |
+| 28 | `build:data_npm_test` | `data_npm.test.ts`: 22 | spawnTarget | | |
+| 29 | `build:dir_data_test` | `dir_data.test.ts`: 13 | spawnTarget | | |
+| 30 | `build:dir_data_coverage_test` | `dir_data_coverage_spawn.test.ts`: 11 | spawnTarget | | |
+| 31 | `build:oracle_test` | `oracle.test.ts`: 54 (×99) | `oracleRun`, `install` (`support/oracle_build.ts` L106, L167) | | |
+| 32 | `build/compile:oracle_test` | `compile/oracle.test.ts`: 106 (×7), 121 (×2), 131 | oracle runs | | |
+| 33 | `build/compile:run_test` | `compile/run.test.ts`: 35, 54 | spawnTarget | | |
+| 34 | `npm/fixtures/hoisted:phantom_test` | `hoisted/phantom.test.ts`: 7 | spawnTarget | | |
+| 35 | `npm/fixtures/jsx:render_spawn_test` | `render_spawn.test.ts`: 6 | spawnTarget | | |
+| 36 | `npm/fixtures/scope_sibling:scope_test` | `scope.test.ts`: 4 | spawnTarget | | |
+| 37 | `npm/fixtures/basic:phantom_test` | `basic/phantom.test.ts`: 7 | spawnTarget | | |
+| 38 | `npm/fixtures/basic/bins:bins_test` | `bins.test.ts`: 8, 15 | spawnTarget | | |
+| 39 | `npm/fixtures/basic/nomatch:nomatch_test` | `nomatch.test.ts`: 4 | spawnTarget | | |
+| 40 | `npm/fixtures/basic/undeclared:undeclared_test` | `undeclared.test.ts`: 7 | spawnTarget | | |
+| 41 | `npm/fixtures/basic/isolation:isolation_test` | `isolation.test.ts`: 30, 37, 44 (×2) | spawnTarget | | |
+| 42 | `npm/fixtures/workspace/packages/w2:undeclared_test` | `undeclared.test.ts`: 7 | spawnTarget | | |
+| 43 | `npm/fixtures/workspace/packages/w1:optional_test` | `optional.test.ts`: 8 | spawnTarget | | |
+| 44 | `npm/workspaces:glob_compare_test` | `glob_compare.test.ts`: 26 (×≈29) | `Bun.spawn` (`bun install --lockfile-only`) | | |
+| 45 | `canary:c7_windows_args_test` | `c7_windows_args.test.ts`: 17, 24 | spawnTarget | | |
+| 46 | `canary:c16_windows_bun_options_test` | `c16_windows_bun_options.test.ts`: 13 | spawnTarget | | |
+| 47 | `canary:c1_preserve_symlinks_test` | `c1_preserve_symlinks.test.ts`: 14 | `Bun.spawnSync(execPath)` | | |
+| 48 | `canary:c2_snapshot_test` | `c2_snapshot.test.ts`: 14 | `Bun.spawnSync(execPath)` | | |
+| 49 | `canary:c4_config_form_test` | `c4_config_form.test.ts`: 17 (×2) | `Bun.spawnSync(execPath)` | | |
+| 50 | `canary:c17_leading_dashdash_test` | `c17_leading_dashdash.test.ts`: 23 (×2) | `Bun.spawnSync(execPath)` | | |
+| 51 | `canary:c18_extensionless_bin_test` | `c18_extensionless_bin.test.ts`: 36 (×2) | `Bun.spawnSync(execPath)` | | |
+| 52 | `canary/build:c_ancestor_test` | `c_ancestor.test.ts`: 45, 57, 69, 77 | bunBuild | | |
+| 53 | `canary/build:c_config_test` | `c_config.test.ts`: 43, 51, 58, 66 | bunBuild; `Bun.spawnSync` (L18) | | |
+| 54 | `canary/build:c_define_test` | `c_define.test.ts`: 35 (×7) | bunBuild | | |
+| 55 | `canary/build:c_dirname_test` | `c_dirname.test.ts`: 22 (×2) | bunBuild | | |
+| 56 | `canary/build:c_env_test` | `c_env.test.ts`: 30, 38 | bunBuild | | |
+| 57 | `canary/build:c_flags_test` | `c_flags.test.ts`: 36, 42, 56 | bunBuild | | |
+| 58 | `canary/build:c_metafile_test` | `c_metafile.test.ts`: 51 | bunBuild | | |
+| 59 | `canary/build:c_publicpath_test` | `c_publicpath.test.ts`: 20 | bunBuild | | |
+| 60 | `canary/build:c_target_test` | `c_target.test.ts`: 31, 37 | bunBuild | | |
+| 61 | `canary/build:c_compile_test` | `c_compile.test.ts`: 76, 95, 114 | bunBuild; `runAlone` (support.ts L110) | | |
+| 62 | `canary/build:c_symlink_test` | `c_symlink.test.ts`: `beforeAll` 26 (tests 37, 41, 45, 49) | bunBuild in a hook (R7 "Hooks") | | |
+| 63 | `canary/npm:c_alias_test` | `c_alias.test.ts`: 7 | runInstall | | |
+| 64 | `canary/npm:c_slot0_test` | `c_slot0.test.ts`: 10 | runInstall | | |
+| 65 | `canary/npm:c_wsname_test` | `c_wsname.test.ts`: 7 | runInstall | | |
+| 66 | `canary/npm:c_libc_test` | `c_libc.test.ts`: 19 | runInstall | | |
+| 67 | `canary/npm:c_url2_test` | `c_url2.test.ts`: 11 | runInstall | | |
+| 68 | `canary/npm:c_wskey_test` | `c_wskey.test.ts`: 7 | runInstall | | |
+| 69 | `canary/npm:c_url1_test` | `c_url1.test.ts`: 11, 22 | runInstall | | |
+| 70 | `canary/npm:c_wsdeps_test` | `c_wsdeps.test.ts`: 16 | runInstall | | |
+| 71 | `canary/npm:c_bundled_test` | `c_bundled.test.ts`: 9 | runInstall | | |
+| 72 | `canary/npm:c_infodeps_test` | `c_infodeps.test.ts`: 8, 28 | runInstall | | |
+| 73 | `canary/npm:c_wsoptpeers_test` | `c_wsoptpeers.test.ts`: 18 | runInstall | | |
+| 74 | `canary/npm:c_ver_test` | `c_ver.test.ts`: 10, 15 | runInstall | | |
+| 75 | `canary/npm:c_oscpu_test` | `c_oscpu.test.ts`: 10 | runInstall | | |
+| 76 | `canary/npm:c_ver1_test` | `c_ver1.test.ts`: 11 | runInstall (×2) | | |
+| 77 | `canary/npm:c_ver0_test` | `c_ver0.test.ts`: 13 | runInstall (×2) | | |
+| 78 | `canary/npm:c_patched_test` | `c_patched.test.ts`: 16 | `Bun.spawn` (install, patch, patch --commit) | | |
+| 79 | `canary/npm:c_integrity_test` | `c_integrity.test.ts`: 20 | runInstall | | |
+| 80 | `canary/npm:c_rowinfo_test` | `c_rowinfo.test.ts`: 16, 47 | runInstall | | |
+| 81 | `canary/npm:c_roworder_test` | `c_roworder.test.ts`: 55 | runInstall (×2) | | |
+| 82 | `canary/npm:c_rootrow_test` | `c_rootrow.test.ts`: 19 | runInstall (×2) | | |
+| 83 | `canary/npm:c_rowtail_test` | `c_rowtail.test.ts`: 43 | runInstall (×2) | | |
+| 84 | `canary/npm:c_keypath_test` | `c_keypath.test.ts`: 11 | runInstall | | |
+| 85 | `canary/npm:c_rowdevdeps_test` | `c_rowdevdeps.test.ts`: 11 | runInstall | | |
+| 86 | `canary/npm:c_unlinked_test` | `c_unlinked.test.ts`: 10 | runInstall | | |
+| 87 | `canary/npm:c_rootfields_test` | `c_rootfields.test.ts`: 37, 45 | runInstall (×2) | | |
+| 88 | `canary/npm:c_bin_test` | `c_bin.test.ts`: 10 | runInstall | | |
+| 89 | `canary/npm:c_peers_test` | `c_peers.test.ts`: 11, 38 | runInstall | | |
+| 90 | `canary/npm:c_wsversion_test` | `c_wsversion.test.ts`: 12 | runInstall | | |
+| 91 | `canary/npm:c_pkgext_test` | `c_pkgext.test.ts`: 16 | runInstall | | |
+| 92 | `canary/npm:c_unresolved_test` | `c_unresolved.test.ts`: 10 | runInstall | | |
+| 93 | `canary/npm:c_info_test` | `c_info.test.ts`: 6 | runInstall | | |
+| 94 | `canary/npm:c_catalog_test` | `c_catalog.test.ts`: 16, 43, 61, 70, 82, 101 (×2), 114 (9) | runInstall | | |
+| 95 | `canary/npm:c_overrides_test` | `c_overrides.test.ts`: 79 (×≈58) | runInstall | | |
+| 96 | `integration:build_hermetic_test` (enormous) | `build_hermetic.test.ts`: 115, 123 (×7), 134, 145 | `Bun.spawnSync(execPath, "build")` (L80) | | |
+| 97 | e2e/smoke `//bundle:hello_test` | `e2e/smoke/bundle/hello.test.ts`: 4 | `Bun.spawnSync` of the `bun_compile` executable, which embeds Bun | | |
+
+Notes: 26 (L20) spawns only where a runfiles tree exists; it is listed. 2, 12 and 16's rejected
+arguments fail in the launcher, which is a Bun process. Instance counts marked ≈ are from the
+literal tables and are counted exactly at implementation. Hooks (R7 "Hooks", Part 6): row 62 is
+one; T029 adds a row for each other hook that starts Bun or Bazel, among them the `afterAll` hooks
+of `c_winname_test` and of about 20 integration targets, whose tests are listed below as already
+timed.
+
+Already timed, checked and unchanged (spawn Bun or Bazel with a per-test timeout):
+`run/guard/large_set.test.ts`, `over_limit.test.ts` (60 s); `canary/build/c_flags.test.ts` L65,
+`c_metafile.test.ts` L59 (60 s); `c_filemode.test.ts` (50 s, large); `canary/npm/c_winname.test.ts`
+(1,200 s, enormous); `npm/conformance/conformance.test.ts` L203 (600 s, enormous);
+`integration/build_hermetic.test.ts` L198–L370 (60 s, 1,200 s); `integration/scale.test.ts`
+(3,600 s); every other `integration/*.test.ts` test (`INNER_TIMEOUT`, 1,200 s; counted per file).
+Spawning nothing: `build/driver.test.ts` (replaced spawn), `integration/ci_tools.test.ts`,
+`canary/npm/readers.test.ts`, `canary/c13_regexp_limit.test.ts`, `run/protocol/env/*`,
+`npm/conformance/citations.test.ts`, `graph.test.ts`, the `render.test.tsx` files, and the
+non-spawning tests of the listed files.
+
+## Part 5: Reliances
+
+No new reliance on an undocumented form. Removed: the launcher's reliance on WIN-argv's quoting as
+the length Windows builds (feature 002 R2), replaced by bounds (R1). The console duration form read
+in R7 is documented (BT4) and used only as measurement, by no code; that its `Ran` duration includes
+the hooks is not documented, and T040 observes it for a `beforeAll` and an `afterAll` (R7
+"Measurement"). The unprofiled check (R9) reads Bazel's console output only in a temporary CI step,
+whose result is recorded and relied on by no code.
+
+## Part 6: Spec corrections found in planning and analysis
+
+- FR-010's inventory includes hooks: a `beforeAll`, `beforeEach`, `afterEach` or `afterAll` hook
+  that starts Bun or Bazel runs under bun:test's default (BT1: a hook's default is "same as a
+  test's"), and bun.com documents no hook timeout argument (BT5); its target's `--timeout` argument
+  is the documented route (R7 "Hooks"). Found in planning: `c_symlink_test`'s `beforeAll`. Found in
+  analysis: the `afterAll` hooks that close an inner Bazel, in `c_winname.test.ts` and about 20
+  `integration/*.test.ts` files; T029 lists each, and T032 counts hooks in their targets' sums.
+  Decided by the lead under the user's delegation (2026-12-04).
+- FR-013 is met by raising a target's `timeout` attribute, not its `size` (BZ2: size sets resource
+  estimation). Decided by the lead under the user's delegation (2026-12-04).
+- FR-013 amended (found in analysis): a target's sum is the inventory's per-test timeouts plus the
+  slowest CI durations of the target's other tests, no longer every test's declared timeout.
+  `//bun/tests/integration:build_hermetic_test` (row 96) declares `INNER_TIMEOUT` (1,200 s) for the
+  tests at L269, L290 (in a loop), L314, L349 and L370 (in a loop): at least 6,000 s, more than
+  `eternal`'s 3,600 s (BZ2), so no `timeout` value could hold the first rule's sum and T032 and T040
+  had no path. Those timeouts are bounds feature 008 set for tests outside the inventory; what such
+  a test adds to its target's run is its duration. Decided by the lead under the user's delegation
+  (2026-12-04).
+- Found in task generation: bazel_lib's `bzl_library` macro (its docstring: "Generates
+  starlark_doc_extract targets, one for each element of `srcs`") already gives each library outside
+  a `private` package a `<name>.doc_extract`, so the four `//bun:*` libraries are checked today and
+  the 32 of `bun/private` are not; R6 keeps its own extract for all 36, so one unittest covers them
+  alike. `.github/workflows/release_prep.sh` (rules-template's) builds every `starlark_doc_extract`
+  in `//...` and archives `bazel-bin` as the release's docs. Since 008 T090 that includes
+  `//bun/tests/build:build_bzl_doc`, and R6 would add 36 test extracts, private modules among them,
+  to what the registry renders as the module's documentation (constitution I). Its query becomes
+  `kind("starlark_doc_extract rule", //...) except //bun/tests/...`, leaving the four public
+  libraries' extracts feature 001 verified. Decided by the lead under the user's delegation
+  (2026-12-04). The spec states it under FR-021 since the analysis (2026-12-04).
+- Found in the second analysis (2026-12-04): FR-006 and SC-001 require red first only for the
+  outcomes that change (FR-001's wording, FR-003's band); FR-002's outcome is the same before and
+  after and is shown green before and after. FR-005 and SC-002 read "unchanged except US3's
+  per-test timeouts", because T033–T039 add those to tests of features 002 to 008; SC-002's
+  three-OS evidence with the tests unchanged is the change's first CI run (T030, T031). FR-010,
+  FR-011, FR-012, US3-2 and the Inventory entry name hooks as FR-013 does. FR-003 counts an
+  `exited` that rejects as Bun not starting (R2). FR-020 includes the unprofiled check of R9
+  (US2-4). Decided by the lead under the user's delegation (2026-12-04).
+- Found in the third analysis (2026-12-04): US1's independent test and FR-005 name `length_test`,
+  which runs the `manual` target `long_cmdline_test` and expects its refusal, instead of
+  `long_cmdline_test`, which exits 1 by design. US3-4 names `slow_declared_test`, which runs
+  `slower.test.ts` with `args = ["--timeout=6000"]`, instead of `slow_test`, which runs
+  `slow.test.ts`. FR-005 and SC-002 read "unchanged except US3's timeouts": a test's per-test
+  timeout, a hook's target's `--timeout` argument and a target's `timeout` attribute, as T043
+  allows. FR-011 records `n/a (incompatible)` or `n/a (skipped)` for an OS where a listed test or
+  hook cannot run, and FR-012 and FR-013 size it from the OSes where it ran (R7 "Measurement"). A
+  failed run of `source_node_modules_test` in the timing job is recorded and reported, and the
+  measurement continues (spec Assumptions, R7 "Measurement"). That `Ran` includes the hooks is
+  checked by T040 (R7 "Measurement", Part 5). The release docs query ("Found in task generation"
+  above) also drops `//bun/tests/build:build_bzl_doc`'s extract, which the archive holds on `main`
+  since feature 008 T090, so the archive holds the four public libraries' extracts only; T012 checks
+  the query once in a clean tree and no test guards it, and the PR body states the change (T047).
+  Decided by the lead under the user's delegation (2026-12-04).
