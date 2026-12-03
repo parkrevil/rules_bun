@@ -285,34 +285,34 @@ T016 and green after it, its `"within"` cases green throughout; `length_test` an
 process summaries of each job list `linux-sandbox` and no `processwrapper-sandbox` (T031, confirmed
 by T046), and its unprofiled step shows Bazel failing at the start of the build (T031, US2-4).
 
-- [ ] T021 [US2] Create `.github/actions/linux-sandbox/action.yml` (contracts/ci.md, research R9,
+- [X] T021 [US2] Create `.github/actions/linux-sandbox/action.yml` (contracts/ci.md, research R9,
   GH2): `name`, `description`, `inputs.working-directory` (required, the folder whose Bazel runs
   next), `runs.using: composite`, one step with `shell: bash` and `working-directory: ${{
   inputs.working-directory }}` whose `run` is `network-denied`'s script in
   `.github/workflows/ci.yaml` (`sysctl kernel.apparmor_restrict_unprivileged_userns` … `bazel
   shutdown`) verbatim; above it the comment of that step, plus `(feature 009 research R9)`
-- [ ] T022 [US2] In `.github/workflows/ci.yaml` job `network-denied`, replace the inline profile step
+- [X] T022 [US2] In `.github/workflows/ci.yaml` job `network-denied`, replace the inline profile step
   by `- if: runner.os == 'Linux'` / `uses: ./.github/actions/linux-sandbox` / `with:
   working-directory: ${{ matrix.folder }}`, keeping its comment; its other steps and matrix unchanged
-- [ ] T023 [US2] In job `test`: add to `matrix` an `include` entry `- os: ubuntu-latest` with
+- [X] T023 [US2] In job `test`: add to `matrix` an `include` entry `- os: ubuntu-latest` with
   `sandbox: >-` and the value of `S`, so both Ubuntu legs get it and the macOS and Windows legs get
   none; after `setup-bazel` add the profile step as in T022; append ` ${{ matrix.sandbox }}` to
   `bazel test //...`, the `conformance_1_4_2_test` step, the `env_inherit_set_test` step and the
   `reproducible_test` step. A comment above the `include` names FR-015, 008 R14 and E46. Every
   `bazel run`, `bazel mod` and upload step is unchanged
-- [ ] T024 [US2] In job `manifest-only`: the profile step after `setup-bazel` with
+- [X] T024 [US2] In job `manifest-only`: the profile step after `setup-bazel` with
   `working-directory: ${{ matrix.folder }}` (no `if`, Ubuntu only); append `S` to the first step,
   `bazel test //... --noenable_runfiles`; the `bazel run` step and the `--spawn_strategy=local`
   step unchanged (FR-018)
-- [ ] T025 [US2] In job `coverage`: the profile step after `setup-bazel` with `working-directory:
+- [X] T025 [US2] In job `coverage`: the profile step after `setup-bazel` with `working-directory:
   .`; append `S` to `bazel coverage --combined_report=lcov …`; the `bazel run …:coverage_check` step
   unchanged
-- [ ] T026 [P] [US2] In `.bazelrc` rewrite the comment above
+- [X] T026 [P] [US2] In `.bazelrc` rewrite the comment above
   `test:linux --modify_execution_info=TestRunner=+block-network` (L11–L13) (FR-019, research R9):
   the key takes effect where `linux-sandbox` runs the test, which CI's Linux test jobs name
   (feature 009); `processwrapper-sandbox` and `local` ignore it (feature 008 B21); the preset sets
   `--enable_platform_specific_config`
-- [ ] T027 [US2] Run quickstart V5 locally, each command of its table with `S` in its folder, the
+- [X] T027 [US2] Run quickstart V5 locally, each command of its table with `S` in its folder, the
   `env_inherit_set_test` one with `RULES_BUN_INHERITED=set RULES_BUN_BOTH=inherited` and
   `reproducible_test` with `--nocache_test_results`; record each `INFO: … processes: …` line (it
   must name `linux-sandbox` and no `processwrapper-sandbox`) and the summary. Record as this
@@ -320,7 +320,7 @@ by T046), and its unprofiled step shows Bazel failing at the start of the build 
   list `processwrapper-sandbox` and no `linux-sandbox`). A command that fails only under `S`: record
   its log, keep that step's strategy with the reason in a comment beside it in `ci.yaml` and in
   research R9 "Expected exceptions" (FR-017), and report it to the user before any push
-- [ ] T028 [US2] Commit as `ci: run the Ubuntu test jobs in linux-sandbox (US2)`
+- [X] T028 [US2] Commit as `ci: run the Ubuntu test jobs in linux-sandbox (US2)`
 
 **Checkpoint**: US2 ready for CI; T031 records its evidence from the first push (T030's), and T046
 confirms it.
