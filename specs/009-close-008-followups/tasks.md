@@ -533,7 +533,7 @@ T040; the 30-run job's summaries (quickstart V6, V7).
 - [X] T045 Gates (quickstart V9, AGENTS.md): in the root `bazel run //:gazelle` (then `git status
   --short` shows no change), `prek run --all-files`, `bazel test //...`; in `e2e/smoke/`
   `bazel test //...`; record each. A failure: report it with its output, do not widen the task
-- [ ] T046 Ask the user to approve pushing; push; on the PR's CI run add to research's "CI evidence"
+- [X] T046 Ask the user to approve pushing; push; on the PR's CI run add to research's "CI evidence"
   paragraph under R9 (T031's record of FR-020, which this run confirms) and to `tdd-log.md` the run
   id and each job's result, and for each job of FR-015 (`test` on `ubuntu-latest` in `.` and
   `e2e/smoke`, `manifest-only` in both, `coverage`, `network-denied` on `ubuntu-latest` in both)
@@ -544,7 +544,7 @@ T040; the 30-run job's summaries (quickstart V6, V7).
   timeouts (SC-002; its evidence with the tests unchanged is T031's). A job that fails only under
   `linux-sandbox`: record its log and handle it as T027 says (FR-017); a failure elsewhere: report
   it, do not widen the task
-- [ ] T047 Confirm `bun/private/run.bzl`'s Limits paragraph names as tested only the platforms whose
+- [X] T047 Confirm `bun/private/run.bzl`'s Limits paragraph names as tested only the platforms whose
   jobs passed in T046 (FR-023, constitution II), and correct it if not; commit as
   `docs: record feature 009's CI evidence`; ask the user to approve pushing and marking the PR
   ready. PR body: the four items and what closed each (BC-1, BC-2; the lockfile dep, the test and
