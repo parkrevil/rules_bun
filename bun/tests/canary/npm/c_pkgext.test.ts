@@ -5,6 +5,11 @@
 import { test } from "bun:test";
 import { canaryFail, LOCKFILE_SOURCE, manifest, red, runInstall } from "./support.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 91). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 27.62 /
+// 39.22 / 127.89; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const READER = "load_lockfile in bun/private/bun_lockfile.bzl, which does not read packageExtensions";
 
 const PROJECT = {
@@ -28,4 +33,4 @@ test("package rows carry the dependencies packageExtensions adds", async () => {
   if (JSON.stringify(lock.packageExtensions) !== JSON.stringify({ "a@1.0.0": { dependencies: ["c"] } })) {
     canaryFail("C-PKGEXT", "packageExtensions", READER, LOCKFILE_SOURCE, lock.packageExtensions);
   }
-});
+}, SPAWN_TIMEOUT_MS);

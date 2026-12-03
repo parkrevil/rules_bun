@@ -15,6 +15,11 @@ import { rlocation } from "../../support/spawn.ts";
 import { writeTgz } from "../../support/tar.ts";
 import { canaryFail, LOCKFILE_SOURCE, manifest, red, runInstall } from "./support.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 83). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 65.81 /
+// 118.25 / 184.31; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const READER = "load_lockfile in bun/private/bun_lockfile.bzl";
 const COMMIT = "0123456789abcdef0123456789abcdef01234567";
 const TAG = "o-r-0123456";
@@ -67,4 +72,4 @@ test("a GitHub row's tag and integrity and a tarball row's integrity are written
   if (!Array.isArray(tb) || tb.length !== 3 || tb[2] !== integrity(archive, "sha512")) {
     canaryFail("C-ROWTAIL", "tarball row slot 2", READER, LOCKFILE_SOURCE, tb);
   }
-});
+}, SPAWN_TIMEOUT_MS);

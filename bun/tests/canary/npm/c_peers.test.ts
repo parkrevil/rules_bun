@@ -6,6 +6,11 @@
 import { test } from "bun:test";
 import { canaryFail, keysOf, LOCKFILE_SOURCE, manifest, red, runInstall } from "./support.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 89). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 46.04 /
+// 133.00 / 187.32; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const READER = "read_lockfile in bun/private/lockfile.bzl, _parse_append_dependencies in bun/private/bun_lockfile.bzl and build_store in bun/private/bun_isolated_store.bzl";
 
 test("peers, optional peers, and one entry for two peer resolutions", async () => {
@@ -33,7 +38,7 @@ test("peers, optional peers, and one entry for two peer resolutions", async () =
   }
   const entries = keysOf(lock, "p@1.0.0");
   if (entries.length !== 1) canaryFail("C-PEERS", "one entry per peer-resolved package", READER, LOCKFILE_SOURCE, entries);
-});
+}, SPAWN_TIMEOUT_MS);
 
 test("info peer ranges are written as the manifest writes them", async () => {
   const { lock } = await runInstall({ "package.json": manifest({ name: "c-peers-ranges", dependencies: { q: "1.0.0", "range-user": "1.0.0" } }) }, {
@@ -49,4 +54,4 @@ test("info peer ranges are written as the manifest writes them", async () => {
   if (JSON.stringify(info?.peerDependencies) !== JSON.stringify({ q: ">=1.0.0 <3.0.0", state: "1.0.x" })) {
     canaryFail("C-PEERS", "info peerDependencies ranges", "parse_query in bun/private/bun_semver.bzl", LOCKFILE_SOURCE, info);
   }
-});
+}, SPAWN_TIMEOUT_MS);

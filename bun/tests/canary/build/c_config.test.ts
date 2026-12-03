@@ -7,6 +7,11 @@
 import { expect, test } from "bun:test";
 import { bunBuild, emptyConfigFile, expectForm, red, scratch, writeFiles } from "./support";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 53). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 11.64 /
+// 60.78 / 104.22; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const ID = "C-CONFIG";
 const RELIANCE = "D1: the rule-owned --config= and --no-env-file (research R4)";
 
@@ -46,14 +51,14 @@ test("the working directory's bunfig.toml [define] takes effect without --config
   const result = bunBuild(cwd, ["main.ts"], {}, { isolate: false });
   expect(result.exitCode, result.stderr).toBe(0);
   expectForm(ID, RELIANCE, "the bundle holds the defined value", result.stdout.includes('"from-bunfig"'), red((v: boolean) => !v)(true));
-});
+}, SPAWN_TIMEOUT_MS);
 
 test("--config=<empty file> before build replaces the bunfig.toml", () => {
   const cwd = scratch("define-empty");
   writeFiles(cwd, defineFiles);
   const stdout = buildWith(cwd, [`--config=${emptyConfigFile()}`], ["main.ts"]);
   expectForm(ID, RELIANCE, "the bundle holds the defined value", stdout.includes('"from-bunfig"'), red((v: boolean) => !v)(false));
-});
+}, SPAWN_TIMEOUT_MS);
 
 test(".env X=dotenv is inlined under --env=inline", () => {
   const cwd = scratch("env");
@@ -61,11 +66,11 @@ test(".env X=dotenv is inlined under --env=inline", () => {
   const result = bunBuild(cwd, ["main.ts", "--env=inline"], {}, { isolate: false });
   expect(result.exitCode, result.stderr).toBe(0);
   expectForm(ID, RELIANCE, "the bundle holds the .env value", result.stdout.includes('"dotenv"'), red((v: boolean) => !v)(true));
-});
+}, SPAWN_TIMEOUT_MS);
 
 test("--no-env-file before build stops the .env", () => {
   const cwd = scratch("env-off");
   writeFiles(cwd, envFiles);
   const stdout = buildWith(cwd, ["--no-env-file"], ["main.ts", "--env=inline"]);
   expectForm(ID, RELIANCE, "the bundle holds the .env value", stdout.includes('"dotenv"'), red((v: boolean) => !v)(false));
-});
+}, SPAWN_TIMEOUT_MS);

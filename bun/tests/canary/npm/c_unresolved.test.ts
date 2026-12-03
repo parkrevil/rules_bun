@@ -5,6 +5,11 @@
 import { test } from "bun:test";
 import { canaryFail, LOCKFILE_SOURCE, manifest, red, runInstall } from "./support.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 92). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 29.62 /
+// 83.87 / 131.35; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const READER = "_parse_append_dependencies in bun/private/bun_lockfile.bzl";
 
 test("unresolved optional dependencies of a package and of workspaces", async () => {
@@ -38,4 +43,4 @@ test("unresolved optional dependencies of a package and of workspaces", async ()
       canaryFail("C-UNRESOLVED", "workspaces[*].unresolved", READER, LOCKFILE_SOURCE, { path, workspace });
     }
   }
-});
+}, SPAWN_TIMEOUT_MS);

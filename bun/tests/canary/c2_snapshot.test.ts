@@ -7,6 +7,11 @@ import { test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 48). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 16.58 /
+// 25.51 / 78.52; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const MESSAGE =
   "Bun's snapshot behavior under CI changed: revisit that snapshot tests are unsupported (FR-016b, G2); " +
   "https://github.com/oven-sh/bun/issues/44531";
@@ -30,4 +35,4 @@ test("a new snapshot under CI fails and leaves a header-only .snap file", () => 
   if (result.exitCode === 0 || !headerOnly) {
     throw new Error(`${MESSAGE}; observed exit ${result.exitCode}, .snap content ${JSON.stringify(content)}`);
   }
-});
+}, SPAWN_TIMEOUT_MS);

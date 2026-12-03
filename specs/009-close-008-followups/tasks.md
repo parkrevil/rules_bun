@@ -415,7 +415,7 @@ T040; the 30-run job's summaries (quickstart V6, V7).
   the sum's parts and the `timeout` value that fits (`long` 900 s, `eternal` 3,600 s). A sum over
   3,600 s, which no `timeout` holds: stop and report. Throughout, "over the three OSes" means over
   those where the test or hook ran: an `n/a` cell of Part 4 (T031) is left out (FR-011)
-- [ ] T033 [P] [US3] Apply T032 to the `run` files of Part 4 rows 1–26:
+- [X] T033 [P] [US3] Apply T032 to the `run` files of Part 4 rows 1–26:
   `bun/tests/run/failing_spawn.test.ts`, `run/length/length.test.ts`, `run/stdin/stdin.test.ts`,
   `run/manifest/manifest_only.test.ts`, `run/guard/guard.test.ts`, `run/guard/fail_closed.test.ts`,
   `run/guard/caught.test.ts`, `run/spaces/manifest_spawn.test.ts`, `run/isolation/isolation.test.ts`,
@@ -433,29 +433,29 @@ T040; the 30-run job's summaries (quickstart V6, V7).
   words its constant), and as the third argument of each listed `test()` the constant Part 4 assigns
   it. Unchanged: `slower.test.ts`, the `--timeout` values `args_spawn.test.ts` and
   `allowlist.test.ts` pass to their inner targets, every assertion (US3-4, FR-014)
-- [ ] T034 [P] [US3] The same for rows 27–33: `bun/tests/build/consumers.test.ts`,
+- [X] T034 [P] [US3] The same for rows 27–33: `bun/tests/build/consumers.test.ts`,
   `build/data_npm.test.ts`, `build/dir_data.test.ts`, `build/dir_data_coverage_spawn.test.ts`,
   `build/oracle.test.ts` (L54, inside its loop), `build/compile/oracle.test.ts`,
   `build/compile/run.test.ts`
-- [ ] T035 [P] [US3] The same for rows 34–44: `bun/tests/npm/fixtures/hoisted/phantom.test.ts`,
+- [X] T035 [P] [US3] The same for rows 34–44: `bun/tests/npm/fixtures/hoisted/phantom.test.ts`,
   `npm/fixtures/jsx/render_spawn.test.ts`, `npm/fixtures/scope_sibling/scope.test.ts`,
   `npm/fixtures/basic/phantom.test.ts`, `npm/fixtures/basic/bins/bins.test.ts`,
   `npm/fixtures/basic/nomatch/nomatch.test.ts`, `npm/fixtures/basic/undeclared/undeclared.test.ts`,
   `npm/fixtures/basic/isolation/isolation.test.ts`,
   `npm/fixtures/workspace/packages/w2/undeclared.test.ts`,
   `npm/fixtures/workspace/packages/w1/optional.test.ts`, `npm/workspaces/glob_compare.test.ts`
-- [ ] T036 [P] [US3] The same for rows 45–51: `bun/tests/canary/c7_windows_args.test.ts`,
+- [X] T036 [P] [US3] The same for rows 45–51: `bun/tests/canary/c7_windows_args.test.ts`,
   `canary/c16_windows_bun_options.test.ts`, `canary/c1_preserve_symlinks.test.ts`,
   `canary/c2_snapshot.test.ts`, `canary/c4_config_form.test.ts`,
   `canary/c17_leading_dashdash.test.ts`, `canary/c18_extensionless_bin.test.ts`; each canary's red
   mode (`RULES_BUN_CANARY_RED=1`) is unchanged
-- [ ] T037 [P] [US3] The same for rows 52–61 under `bun/tests/canary/build/`: `c_ancestor`,
+- [X] T037 [P] [US3] The same for rows 52–61 under `bun/tests/canary/build/`: `c_ancestor`,
   `c_config`, `c_define`, `c_dirname`, `c_env`, `c_flags` (L36, L42, L56 only; L65 keeps its 60 s),
   `c_metafile` (L51 only; L59 keeps its 60 s), `c_publicpath`, `c_target`, `c_compile` (`.test.ts`
   each). Row 62 (research R7 "Hooks"): in `bun/tests/canary/build/BUILD.bazel` add to
   `c_symlink_test` `args = ["--timeout=<n>"]` sized as T032 sizes a hook, with the comment naming
   the run and BT1, BT3, BT5
-- [ ] T038 [P] [US3] The same for rows 63–95 under `bun/tests/canary/npm/`: `c_alias`, `c_slot0`,
+- [X] T038 [P] [US3] The same for rows 63–95 under `bun/tests/canary/npm/`: `c_alias`, `c_slot0`,
   `c_wsname`, `c_libc`, `c_url2`, `c_wskey`, `c_url1`, `c_wsdeps`, `c_bundled`, `c_infodeps`,
   `c_wsoptpeers`, `c_ver`, `c_oscpu`, `c_ver1`, `c_ver0`, `c_patched`, `c_integrity`, `c_rowinfo`,
   `c_roworder`, `c_rootrow`, `c_rowtail`, `c_keypath`, `c_rowdevdeps`, `c_unlinked`, `c_rootfields`,
@@ -463,13 +463,13 @@ T040; the 30-run job's summaries (quickstart V6, V7).
   `c_overrides` (`.test.ts` each); `c_winname.test.ts` unchanged, while its `afterAll` hook's row
   (T029) gets `--timeout=<n>` in `c_winname_test`'s `args` in `bun/tests/canary/npm/BUILD.bazel`, as
   T037 does for row 62
-- [ ] T039 [P] [US3] The same for row 96, `bun/tests/integration/build_hermetic.test.ts` L115, L123,
+- [X] T039 [P] [US3] The same for row 96, `bun/tests/integration/build_hermetic.test.ts` L115, L123,
   L134, L145 (its timed tests at L198–L370 keep their constants), and row 97,
   `e2e/smoke/bundle/hello.test.ts` L4; and for the hook rows T029 adds for
   `bun/tests/integration/*.test.ts`, `--timeout=<n>` in each target's `args` in
   `bun/tests/integration/BUILD.bazel`, as T037 does for row 62 (their tests keep their explicit
   third arguments)
-- [ ] T040 [US3] For each target T032 listed, add `timeout = "long"` or `"eternal"` to its
+- [X] T040 [US3] For each target T032 listed, add `timeout = "long"` or `"eternal"` to its
   `bun_test` in its `BUILD.bazel` (expected `bun/tests/build/BUILD.bazel` `oracle_test`, and as T032
   finds `run/protocol/allowlist`'s `allowlist_test` and `canary/npm`'s `c_overrides_test`), with a
   comment naming FR-013 (as amended, research Part 6) and the sum with its parts (the inventory's

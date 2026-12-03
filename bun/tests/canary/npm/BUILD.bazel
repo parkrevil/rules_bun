@@ -350,6 +350,12 @@ bun_test(
     name = "c_winname_test",
     size = "enormous",
     srcs = ["c_winname.test.ts"],
+    # bun:test bounds a hook by the per-test timeout that --timeout sets (feature 009 research R7
+    # "Hooks"; bun.com BT1, BT3; BT5: a hook takes no timeout argument). The afterAll
+    # hook's slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): n/a
+    # (incompatible) / n/a (incompatible) / 1342.24; five times the slowest, at least 5,000 ms,
+    # rounded up to a multiple of 5,000 ms (Part 4 row 98).
+    args = ["--timeout=10000"],
     data = ["//bun/tests/npm/registry/archives:winname@1.0.0.tgz"],
     target_compatible_with = ["@platforms//os:windows"],
     deps = [

@@ -17,6 +17,12 @@ import { join } from "node:path";
 import { rlocation } from "../../support/spawn";
 import { bunBuild, expectForm, red, runAlone, scratch, writeFiles } from "./support";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 61). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 398.38 /
+// n/a (incompatible) / n/a (incompatible); five times the slowest, at least 5,000 ms, rounded up to
+// a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const ID = "C-COMPILE";
 const RELIANCE =
   "bun_compile's base executable, its .exe output, the executable as its only output with sourcemap and splitting (research R10), and asset_naming's doc that Bun writes no asset file (E85)";
@@ -90,7 +96,7 @@ describe(ID, () => {
     check("app.exe exists", exists, true);
     check("the files in the output directory", files, ["app.exe"]);
     check("files in the empty BUN_INSTALL_CACHE_DIR", readdirSync(build.cache), []);
-  });
+  }, SPAWN_TIMEOUT_MS);
 
   test("an executable built with --sourcemap=external names the source file in its stack run alone", () => {
     const out = output("c-compile-map");
@@ -109,7 +115,7 @@ describe(ID, () => {
     const run = runAlone(join(out, "app"));
     check("exit code of the run", run.exitCode, 0);
     check("the stack names d/thrower.ts", (run.stdout + run.stderr).includes("d/thrower.ts"), true);
-  });
+  }, SPAWN_TIMEOUT_MS);
 
   test("an executable built with --splitting and a source map prints the export of its dynamic import run alone", () => {
     const out = output("c-compile-split");
@@ -135,5 +141,5 @@ describe(ID, () => {
     const run = runAlone(join(out, "app"));
     check("exit code of the run", run.exitCode, 0);
     check("stdout of the run", run.stdout.trim(), "2");
-  });
+  }, SPAWN_TIMEOUT_MS);
 });

@@ -11,6 +11,11 @@ import { rlocation } from "../support/spawn.ts";
 import { compareFiles, compareTrees, oracleRun, runfilesTreeOf } from "./support/oracle_build.ts";
 import { type Fixture, nameOf, packageOf, ROWS } from "./fixtures.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 31). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 56.19 /
+// 472.48 / 166.44; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const BIN = readFileSync(rlocation("_main/bun/tests/build/support/bin_dir.txt"), "utf8").trim();
 
 /** The arguments the rule passes before the options: the outdir and, in file mode, the entry template. */
@@ -53,7 +58,7 @@ describe("bun_build equals the oracle", () => {
   for (const fixture of ROWS) {
     test.skipIf(fixture.skipOn === process.platform)(fixture.target, async () => {
       await check(fixture);
-    });
+    }, SPAWN_TIMEOUT_MS);
   }
 });
 

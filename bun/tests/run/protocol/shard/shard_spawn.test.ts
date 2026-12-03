@@ -3,6 +3,17 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { spawnTarget, testCaseNames } from "../../../support/spawn.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 15). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 492.52 /
+// 993.76 / 249.16; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
+// bun:test's per-test timeout for the test below that runs four shards (feature 009 research R7,
+// Part 4 row 15). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms):
+// 958.75 / 2133.37 / 433.81; five times the slowest, at least 5,000 ms, rounded up to a multiple of
+// 5,000 ms.
+const FOUR_SHARDS_TIMEOUT_MS = 15_000;
+
 const TARGET = "_main/bun/tests/run/protocol/shard/shard_target_test";
 const ALL = ["a one", "a two", "b one", "b two", "c one", "c two"];
 
@@ -30,7 +41,7 @@ test("two shards together run every test exactly once", async () => {
   expect([...first.ran, ...second.ran].sort()).toEqual(ALL);
   expect(first.status).toBe(true);
   expect(second.status).toBe(true);
-});
+}, SPAWN_TIMEOUT_MS);
 
 test("a shard that gets no file passes", async () => {
   const runs = [];
@@ -39,7 +50,7 @@ test("a shard that gets no file passes", async () => {
   expect(empty.length).toBe(1);
   expect(empty[0].exitCode).toBe(0);
   expect(runs.flatMap((r) => r.ran).sort()).toEqual(ALL);
-});
+}, FOUR_SHARDS_TIMEOUT_MS);
 
 for (const index of [0, 1]) {
   test(`filtering shard ${index} of a sharded bun_test fails with an English error`, async () => {
@@ -48,5 +59,5 @@ for (const index of [0, 1]) {
     expect(result.stderr).toContain("filtering a sharded bun_test is not supported");
     expect(result.ran).toEqual([]);
     expect(result.status).toBe(false);
-  });
+  }, SPAWN_TIMEOUT_MS);
 }

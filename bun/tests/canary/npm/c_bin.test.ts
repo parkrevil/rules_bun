@@ -5,6 +5,11 @@
 import { test } from "bun:test";
 import { canaryFail, LOCKFILE_SOURCE, manifest, red, runInstall } from "./support.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 88). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 25.09 /
+// 94.58 / 135.76; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const READER = "_bin in bun/private/lockfile.bzl";
 
 test("bin forms and binDir", async () => {
@@ -28,4 +33,4 @@ test("bin forms and binDir", async () => {
     canaryFail("C-BIN", "info bin (object)", READER, LOCKFILE_SOURCE, scoped);
   }
   if (dir?.binDir !== "bin" || "bin" in (dir ?? {})) canaryFail("C-BIN", "info binDir", READER, LOCKFILE_SOURCE, dir);
-});
+}, SPAWN_TIMEOUT_MS);

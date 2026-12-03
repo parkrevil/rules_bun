@@ -5,6 +5,11 @@
 import { test } from "bun:test";
 import { canaryFail, LOCKFILE_SOURCE, manifest, red, runInstall } from "./support.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 72). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 26.02 /
+// 72.67 / 190.38; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 test("info dependencies and optionalDependencies", async () => {
   const { lock } = await runInstall({ "package.json": manifest({ name: "c-infodeps", dependencies: { a: "1.0.0", negated: "1.0.0" } }) }, {
     // Red: the registry publishes a without dependencies.
@@ -23,7 +28,7 @@ test("info dependencies and optionalDependencies", async () => {
   if (JSON.stringify(negated?.optionalDependencies) !== JSON.stringify({ "negated-not-win": "1.0.0" })) {
     canaryFail("C-INFODEPS", "info optionalDependencies", "read_lockfile in bun/private/lockfile.bzl", LOCKFILE_SOURCE, negated);
   }
-});
+}, SPAWN_TIMEOUT_MS);
 
 test("info dependency ranges are written as the manifest writes them", async () => {
   const { lock } = await runInstall({ "package.json": manifest({ name: "c-infodeps-ranges", dependencies: { "range-user": "1.0.0" } }) }, {
@@ -46,4 +51,4 @@ test("info dependency ranges are written as the manifest writes them", async () 
   if (JSON.stringify(info?.optionalDependencies) !== JSON.stringify({ "ident-a": "^1.0.0 || ^2.0.0" })) {
     canaryFail("C-INFODEPS", "info optionalDependencies ranges", reader, LOCKFILE_SOURCE, info);
   }
-});
+}, SPAWN_TIMEOUT_MS);

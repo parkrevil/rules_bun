@@ -11,6 +11,11 @@ import { rlocation } from "../support/spawn.ts";
 import { parseStream, type SpawnExec } from "./disk_cache_check.ts";
 import { Inner, INNER_TIMEOUT } from "./support/inner.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 96). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 133.23 /
+// 350.01 / 955.46; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const ARCHIVES = ["bundle-esm@1.0.0", "bundle-dep@1.0.0", "bundle-cjs@1.0.0", "phantom-user@1.0.0", "b@1.0.0"].map((p) =>
   rlocation(`_main/bun/tests/npm/registry/archives/${p}.tgz`),
 );
@@ -117,7 +122,7 @@ test("control: the pinned Bun's own bun build of the same files in two directori
     const args = ["--packages=external", cwd === "." ? "app/main.tsx" : "main.tsx"];
     expect(bunBuild(join(copyWorkspace(), cwd), args)).toBe(bunBuild(join(copyWorkspace(), cwd), args));
   }
-});
+}, SPAWN_TIMEOUT_MS);
 
 for (const [what, remove, cwd, args] of RED) {
   test(`red record: the pinned Bun's own bun build reads ${what}`, () => {
@@ -128,7 +133,7 @@ for (const [what, remove, cwd, args] of RED) {
       expect(withFile).toContain('"dotenv"');
       expect(withFile).toContain('"production"');
     }
-  });
+  }, SPAWN_TIMEOUT_MS);
 }
 
 test("red record: Bun's own environment reaches its bundle (research E8)", () => {
@@ -140,14 +145,14 @@ test("red record: Bun's own environment reaches its bundle (research E8)", () =>
   const production = bunBuild(dir, args, { NODE_ENV: "production" });
   expect(production).toContain('"production"');
   expect(bunBuild(dir, args)).not.toContain('"production"');
-});
+}, SPAWN_TIMEOUT_MS);
 
 test("red record: the declared root bunfig.toml and .env take effect in Bun's own run (FR-020)", () => {
   const dir = join(mkdtempSync(join(TMP, "declared-")), "w");
   for (const file of ["app/main.tsx", "app/side.ts", "bunfig.toml", ".env"]) cpSync(join(inner.dir, file), join(dir, file));
   const bundle = bunBuild(dir, ["--packages=external", "--env=inline", "app/main.tsx"]);
   for (const value of ['"bunfig"', '"dotenv"', '"production"']) expect(bundle).toContain(value);
-});
+}, SPAWN_TIMEOUT_MS);
 
 // bun_compile (US4; research R15, E31, E54, E60, E68): the same, for the executable of
 // `bun build --compile`. Each executable is about 100 MB, so each pair is deleted once compared.

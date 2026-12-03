@@ -3,6 +3,11 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawnTarget } from "../../support/spawn.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 9). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 249.25 /
+// 586.48 / 138.22; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const CWD_BUNFIG_MARKER = "RULES_BUN_CWD_BUNFIG_PRELOAD";
 
 // A directory whose bunfig.toml preloads set.ts, which sets a global and writes a
@@ -36,13 +41,13 @@ test("bun_binary does not read a bunfig.toml in the working directory", async ()
   expect(result.exitCode).toBe(0);
   expect(JSON.parse(result.stdout).bunfig).toBeNull();
   expectNoFirstProcessBunfig(result);
-});
+}, SPAWN_TIMEOUT_MS);
 
 test("bun_test does not read a bunfig.toml in the working directory", async () => {
   const result = await spawnTarget("_main/bun/tests/run/isolation/probe_test", { cwd: bunfigDirectory() });
   expect(result.exitCode, result.stderr).toBe(0);
   expectNoFirstProcessBunfig(result);
-});
+}, SPAWN_TIMEOUT_MS);
 
 // A directory whose .env defines RULES_BUN_DOTENV.
 function dotenvDirectory(): string {
@@ -56,9 +61,9 @@ test("bun_binary does not load a .env in the working directory", async () => {
   const result = await spawnTarget("_main/bun/tests/run/isolation/probe", { cwd: dotenvDirectory() });
   expect(result.exitCode).toBe(0);
   expect(JSON.parse(result.stdout).dotenv).toBeNull();
-});
+}, SPAWN_TIMEOUT_MS);
 
 test("bun_test does not load a .env in the working directory", async () => {
   const result = await spawnTarget("_main/bun/tests/run/isolation/probe_test", { cwd: dotenvDirectory() });
   expect(result.exitCode, result.stderr).toBe(0);
-});
+}, SPAWN_TIMEOUT_MS);

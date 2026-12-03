@@ -7,6 +7,11 @@
 import { test } from "bun:test";
 import { canaryFail, LOCKFILE_SOURCE, manifest, red, runInstall } from "./support.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 77). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 52.88 /
+// 138.37 / 182.74; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const ACCESS = "lockfileVersion 0 on re-save";
 const READER = "SUPPORTED_VERSIONS and read_lockfile in bun/private/lockfile.bzl";
 
@@ -34,4 +39,4 @@ test("Bun loads lockfileVersion 0 and re-saves it as 1 with the version-1 entry 
     Array.isArray(p[2].optionalPeers) &&
     typeof p[2].peerDependencies === "object";
   if (!shapes) canaryFail("C-VER0", "entry shapes under lockfileVersion 0 re-saved", READER, LOCKFILE_SOURCE, { a, p });
-});
+}, SPAWN_TIMEOUT_MS);

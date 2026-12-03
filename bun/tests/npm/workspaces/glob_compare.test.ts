@@ -9,6 +9,11 @@ import { join } from "node:path";
 import { startRegistry } from "../../support/npm_registry.ts";
 import { rlocation } from "../../support/spawn.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 44). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 21.72 /
+// 94.84 / 139.80; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const DATA = JSON.parse(readFileSync(rlocation("_main/bun/tests/npm/workspaces/glob_members.json"), "utf8"));
 const registry = startRegistry({ archives: [rlocation("_main/bun/tests/npm/registry/archives/b@1.0.0.tgz")] });
 afterAll(() => registry.stop());
@@ -38,5 +43,5 @@ for (const [name, workspaces] of Object.entries(DATA.cases as Record<string, unk
     const lock = Bun.JSONC.parse(readFileSync(join(dir, "bun.lock"), "utf8")) as Record<string, any>;
     const keys = Object.keys(lock.workspaces).filter((k) => k !== "").sort();
     expect(DATA.members[name]).toEqual(keys);
-  });
+  }, SPAWN_TIMEOUT_MS);
 }

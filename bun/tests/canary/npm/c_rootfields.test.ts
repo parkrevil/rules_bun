@@ -7,6 +7,11 @@
 import { test } from "bun:test";
 import { canaryFail, LOCKFILE_SOURCE, manifest, red, runInstall } from "./support.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 87). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 42.40 /
+// 91.12 / 148.66; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const READER = "read_lockfile in bun/private/lockfile.bzl";
 
 const FILES = {
@@ -40,7 +45,7 @@ test("configVersion is written as a whole number of at least 0", async () => {
   if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
     canaryFail("C-ROOTFIELDS", "configVersion", READER, LOCKFILE_SOURCE, value);
   }
-});
+}, SPAWN_TIMEOUT_MS);
 
 test("trustedDependencies is written as an array of the trusted names", async () => {
   const lock = await written("trustedDependencies");
@@ -48,4 +53,4 @@ test("trustedDependencies is written as an array of the trusted names", async ()
   if (!Array.isArray(value) || value.some((name) => typeof name !== "string") || JSON.stringify(value) !== JSON.stringify(["a"])) {
     canaryFail("C-ROOTFIELDS", "trustedDependencies", READER, LOCKFILE_SOURCE, value);
   }
-});
+}, SPAWN_TIMEOUT_MS);

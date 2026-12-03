@@ -5,6 +5,11 @@
 import { test } from "bun:test";
 import { canaryFail, LOCKFILE_SOURCE, manifest, red, runInstall } from "./support.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 67). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 50.07 /
+// 64.40 / 169.48; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const ACCESS = "npm entry slot 1 (reader)";
 const READER = "package_url in bun/private/npmrc.bzl";
 
@@ -33,4 +38,4 @@ test('an empty slot 1 is fetched from the default registry at /{name}/-/{basenam
   const tarballs = second.log.filter((entry) => entry.path.endsWith(".tgz")).map((entry) => entry.path).sort();
   const expected = ["/@scope/s/-/s-1.0.0.tgz", "/a/-/a-1.0.0.tgz", "/b/-/b-1.0.0.tgz"];
   if (JSON.stringify(tarballs) !== JSON.stringify(expected)) canaryFail("C-URL2", ACCESS, READER, LOCKFILE_SOURCE, { tarballs });
-});
+}, SPAWN_TIMEOUT_MS);

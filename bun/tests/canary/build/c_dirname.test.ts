@@ -8,6 +8,11 @@ import { readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { bunBuild, expectForm, red, scratch, tree, writeFiles } from "./support";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 55). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 11.55 /
+// 24.65 / 129.09; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const RELIANCE = "the absolute-path check, LD-1 (research R9)";
 
 /** The forms a path takes in a bundle: with `/` and, on Windows, with `\` single or doubled. */
@@ -44,6 +49,6 @@ describe("__filename and __dirname are inlined as absolute paths", () => {
         holds(join(dir, "pkg")),
         red<boolean>((v) => !v)(true),
       );
-    });
+    }, SPAWN_TIMEOUT_MS);
   }
 });

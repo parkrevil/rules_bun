@@ -9,6 +9,11 @@ import { describe, test } from "bun:test";
 import { join } from "node:path";
 import { bunBuild, expectForm, red, scratch, writeFiles } from "./support";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 56). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 22.14 /
+// 246.26 / 84.21; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const ID = "C-ENV";
 const RELIANCE = "Bun's empty environment and inlining through define (research R8)";
 
@@ -33,7 +38,7 @@ describe("environment in the bundle", () => {
     const withEnv = bundle(dir, [], { NODE_ENV: "production" });
     expectForm(ID, RELIANCE, "NODE_ENV absent from Bun's environment", without.includes('"development"'), red((v: boolean) => !v)(true));
     expectForm(ID, RELIANCE, "NODE_ENV=production in Bun's environment", withEnv.includes('"production"') && !withEnv.includes('"development"'), red((v: boolean) => !v)(true));
-  });
+  }, SPAWN_TIMEOUT_MS);
 
   test("--env=inline with X in Bun's environment equals --define=process.env.X", () => {
     const dir = project();
@@ -41,5 +46,5 @@ describe("environment in the bundle", () => {
     const defined = bundle(dir, ['--define=process.env.X="shell"']);
     expectForm(ID, RELIANCE, "bundle holds the value", inlined.includes('"shell"'), red((v: boolean) => !v)(true));
     expectForm(ID, RELIANCE, "--env=inline bytes against --define bytes", inlined, red((s: string) => s + "\u0000")(defined));
-  });
+  }, SPAWN_TIMEOUT_MS);
 });

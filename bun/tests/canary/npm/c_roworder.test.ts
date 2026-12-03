@@ -6,6 +6,11 @@
 import { test } from "bun:test";
 import { canaryFail, LOCKFILE_SOURCE, manifest, red, runInstall } from "./support.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 81). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 52.45 /
+// 133.36 / 216.97; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const READER = "_find_resolution in bun/private/bun_lockfile.bzl";
 
 // A key's parent path and name: "./lib/y/x" is ["./lib/y", "x"], depth 2.
@@ -64,4 +69,4 @@ test("packages rows are sorted by parent depth, parent path and name", async () 
   for (let i = 1; i < keys.length; i++) {
     if (!before(keys[i - 1], keys[i])) canaryFail("C-ROWORDER", "order of packages rows", READER, LOCKFILE_SOURCE, keys);
   }
-});
+}, SPAWN_TIMEOUT_MS);

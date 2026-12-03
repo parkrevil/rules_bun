@@ -10,6 +10,11 @@
 import { test } from "bun:test";
 import { canaryFail, LOCKFILE_SOURCE, manifest, red, runInstall } from "./support.ts";
 
+// bun:test's per-test timeout for the tests below that start Bun (feature 009 research R7, Part 4
+// row 94). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 30.23 /
+// 120.31 / 100.02; five times the slowest, at least 5,000 ms, rounded up to a multiple of 5,000 ms.
+const SPAWN_TIMEOUT_MS = 5_000;
+
 const ACCESS = "catalog and catalogs";
 const READER = "root_catalogs in bun/private/bun_package.bzl, catalog_parse_append in bun/private/bun_catalog_map.bzl and _parse_catalog in bun/private/bun_lockfile.bzl";
 
@@ -28,7 +33,7 @@ test("catalog and catalogs are written as the manifest writes them", async () =>
   const observed = { catalog: lock.catalog, catalogs: lock.catalogs, dependencies: lock.workspaces[""].dependencies };
   const expected = { catalog: { b: "1.0.0" }, catalogs: { two: { q: "2.0.0" } }, dependencies: { b: "catalog:", q: "catalog:two" } };
   if (JSON.stringify(observed) !== JSON.stringify(expected)) canaryFail("C-CATALOG", ACCESS, READER, LOCKFILE_SOURCE, observed);
-});
+}, SPAWN_TIMEOUT_MS);
 
 /** Runs `bun install` on `pkg` (red-altered by `redPkg`) and compares the catalogs Bun writes. */
 async function catalogsWritten(pkg: Record<string, any>, redPkg: (p: any) => Record<string, any>, expected: Record<string, unknown>) {
@@ -56,7 +61,7 @@ test("the workspaces object's catalog wins over the top level's", async () => {
     },
     { catalog: { b: "2.0.0" }, catalogs: undefined },
   );
-});
+}, SPAWN_TIMEOUT_MS);
 
 test("the top level's catalog is not read without a workspaces field", async () => {
   await catalogsWritten(
@@ -65,7 +70,7 @@ test("the top level's catalog is not read without a workspaces field", async () 
     (p) => ({ ...p, workspaces: [] }),
     { catalog: undefined, catalogs: undefined },
   );
-});
+}, SPAWN_TIMEOUT_MS);
 
 test("catalog entries whose value is not a string are skipped", async () => {
   await catalogsWritten(
@@ -77,7 +82,7 @@ test("catalog entries whose value is not a string are skipped", async () => {
     },
     { catalog: { b: "2.0.0" }, catalogs: undefined },
   );
-});
+}, SPAWN_TIMEOUT_MS);
 
 test("a workspaces object holding only catalogs: only its catalogs are read", async () => {
   await catalogsWritten(
@@ -95,7 +100,7 @@ test("a workspaces object holding only catalogs: only its catalogs are read", as
     },
     { catalog: undefined, catalogs: { h: { b: "2.0.0" } } },
   );
-});
+}, SPAWN_TIMEOUT_MS);
 
 for (const [kind, workspaces] of [["array", []], ["object holding neither", { packages: [] }]] as const) {
   test(`a workspaces ${kind}: the top level's catalogs are read`, async () => {
@@ -108,7 +113,7 @@ for (const [kind, workspaces] of [["array", []], ["object holding neither", { pa
       },
       { catalog: { b: "2.0.0" }, catalogs: { g: { q: "1.0.0" } } },
     );
-  });
+  }, SPAWN_TIMEOUT_MS);
 }
 
 test("a workspaces field that is neither an array nor an object: Bun installs nothing", async () => {
@@ -127,4 +132,4 @@ test("a workspaces field that is neither an array nor an object: Bun installs no
   if (!refusal.includes('"workspaces" expects an array of strings')) {
     canaryFail("C-CATALOG", ACCESS, READER, LOCKFILE_SOURCE, refusal || "bun install succeeded");
   }
-});
+}, SPAWN_TIMEOUT_MS);
