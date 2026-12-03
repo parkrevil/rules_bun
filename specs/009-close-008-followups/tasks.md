@@ -66,15 +66,15 @@ C1, C2): T015, T019, T031–T033, T040 and T047.
 
 **Purpose**: the branch, the design documents committed, the TDD log, a green baseline.
 
-- [ ] T001 Confirm `git branch --show-current` prints `009-close-008-followups`, `git merge-base HEAD
+- [X] T001 Confirm `git branch --show-current` prints `009-close-008-followups`, `git merge-base HEAD
   main` is `b227fa7`, and `git status --short` shows only `specs/009-close-008-followups/`; commit
   that directory as `docs: specify, plan and task feature 009 (close 008's follow-ups)`
-- [ ] T002 Create `specs/009-close-008-followups/tdd-log.md` with a heading `# TDD Log: Feature 009`,
+- [X] T002 Create `specs/009-close-008-followups/tdd-log.md` with a heading `# TDD Log: Feature 009`,
   a paragraph stating that every behavior's test is recorded failing for the expected reason before
   the change that makes it pass (FR-022), that US2's and US3's reds are the CI runs feature 008
   recorded (T027, T040), and the table header
   `| Task | Target | Command | Platform | Result | Excerpt |` with its separator row
-- [ ] T003 Baseline: in the root `bazel test //...`, in `e2e/smoke/` `bazel test //...`; both pass;
+- [X] T003 Baseline: in the root `bazel test //...`, in `e2e/smoke/` `bazel test //...`; both pass;
   record each summary line (`Executed N out of M tests`) as a baseline row. A failure: stop and
   report (AGENTS.md: do not widen the task)
 
@@ -99,7 +99,7 @@ still passes after `bazel run //:gazelle` (quickstart V3, V4).
 
 ### Tests for User Story 4 (write first, see them fail) ⚠️
 
-- [ ] T004 [US4] Create `bun/tests/bzl_library/bzl_library_test.bzl` (research R6) defining the
+- [X] T004 [US4] Create `bun/tests/bzl_library/bzl_library_test.bzl` (research R6) defining the
   macro `bzl_library_test(name, libraries)`. It loads `starlark_doc_extract` natively, `build_test`
   from `@bazel_skylib//rules:build_test.bzl`, `unittest` and `asserts` from
   `@bazel_skylib//lib:unittest.bzl`, `StarlarkLibraryInfo` from `@bazel_skylib//:bzl_library.bzl`.
@@ -118,23 +118,23 @@ still passes after `bazel run //:gazelle` (quickstart V3, V4).
   BZ5: `workspace_name` is deprecated), whose `owner.package` is `bun` or `bun/private` and whose
   extension is `bzl`, that is no listed library's source. Module docstring and comments cite
   research R6, B31 and B32 (feature 008)
-- [ ] T005 [US4] Create `bun/tests/bzl_library/BUILD.bazel` loading the macro and calling
+- [X] T005 [US4] Create `bun/tests/bzl_library/BUILD.bazel` loading the macro and calling
   `bzl_library_test(name = "bzl_library_test", libraries = [...])` with the 36 libraries, sorted:
   the four of `bun/BUILD.bazel` (`//bun:defs`, `//bun:extensions`, `//bun:repositories`,
   `//bun:toolchain`) and the 32 of `bun/private/BUILD.bazel` (take the names from
   `grep -A1 '^bzl_library' bun/private/BUILD.bazel`; the count must be 32), with a comment that a
   library added to `bun/` or `bun/private` fails `_coverage` until listed here (FR-008)
-- [ ] T006 [US4] Make the `.bzl` files visible to the test (research R6, BZ1): append to
+- [X] T006 [US4] Make the `.bzl` files visible to the test (research R6, BZ1): append to
   `bun/BUILD.bazel` `exports_files(glob(["*.bzl"]), visibility = ["//bun/tests:__subpackages__"])`;
   in `bun/private/BUILD.bazel` replace the explicit list of `exports_files` (L38–L56) by
   `glob(["*.bzl"]) + ["build_driver.js", "isolated_bunfig.toml", "launcher.js", "launcher.sh.tpl"]`
   with the same visibility. Then `bazel run //:gazelle` and keep what it writes
-- [ ] T007 [US4] Record red (US4-1): `bazel test //bun/tests/bzl_library:bzl_library_test` fails
+- [X] T007 [US4] Record red (US4-1): `bazel test //bun/tests/bzl_library:bzl_library_test` fails
   only with `missing bzl_library targets for Starlark module(s) //bun/private:bun_install_types.bzl`
   for the extract of `//bun/private:lockfile`; the other 35 extracts and `_coverage` build and pass
   (`bazel build --keep_going //bun/tests/bzl_library:all` lists only that error). Any other
   failure: stop and report (research E1 found only this gap)
-- [ ] T008 [US4] Record the coverage test's reds (FR-008, quickstart V3 step 2): (1) add a temporary
+- [X] T008 [US4] Record the coverage test's reds (FR-008, quickstart V3 step 2): (1) add a temporary
   `bun/private/zz_probe.bzl` holding only a docstring, run `bazel run //:gazelle` (it adds
   `bzl_library(name = "zz_probe", …)`), and record `bzl_library_test_coverage` failing naming
   `bun/private/zz_probe.bzl`; (2) add by hand a temporary `bzl_library(name = "zz_other", srcs =
@@ -146,18 +146,18 @@ still passes after `bazel run //:gazelle` (quickstart V3, V4).
 
 ### Implementation for User Story 4
 
-- [ ] T009 [US4] In `bun/private/BUILD.bazel` set `lockfile`'s `deps` to
+- [X] T009 [US4] In `bun/private/BUILD.bazel` set `lockfile`'s `deps` to
   `[":bun_install_types", ":jsonc"]` (FR-007, research R5). Record green:
   `bazel test //bun/tests/bzl_library:bzl_library_test` passes. Then `git add -A bun`, `bazel run
   //:gazelle`, and `git diff --exit-code` (the unstaged changes) shows none (FR-009, quickstart V4);
   record
-- [ ] T010 [US4] In `.github/workflows/release_prep.sh` change the query to
+- [X] T010 [US4] In `.github/workflows/release_prep.sh` change the query to
   `'kind("starlark_doc_extract rule", //...) except //bun/tests/...'` (FR-021; research Part 6,
   "Found in task generation"), so the release's docs archive holds the public libraries' extracts
   only
-- [ ] T011 [US4] Commit as
+- [X] T011 [US4] Commit as
   `fix: give //bun/private:lockfile its bun_install_types dep and test every bzl_library's loads (US4)`
-- [ ] T012 [US4] Check T010 in a clean tree as the release workflow sees it:
+- [X] T012 [US4] Check T010 in a clean tree as the release workflow sees it:
   `git worktree add --detach /tmp/bun009-release HEAD`, there
   `bazel --output_base=/tmp/bun009-release-ob query 'kind("starlark_doc_extract rule", //...) except //bun/tests/...'`
   prints exactly `//bun:defs.doc_extract`, `//bun:extensions.doc_extract`,
@@ -184,7 +184,7 @@ T016 and green after it, its `"within"` cases green throughout; `length_test` an
 
 ### Tests for User Story 1 (write first, see them fail) ⚠️
 
-- [ ] T013 [US1] Create `bun/private/command_line.js` with `main`'s decision moved verbatim, no side
+- [X] T013 [US1] Create `bun/private/command_line.js` with `main`'s decision moved verbatim, no side
   effect on import (contracts/command-line.md "Exports"): `export const MAX_COMMAND_LINE = 32767`;
   `quoteWindowsArgument` and the length counting from `bun/private/launcher.js` L46–L72 unchanged,
   except that the platform is a parameter instead of `process.platform`; `export function
@@ -193,7 +193,7 @@ T016 and green after it, its `"within"` cases green throughout; `length_test` an
   runSecondProcess(label, args, options, platform, spawn = Bun.spawn, report = console.error)`
   calling `checkCommandLine`, spawning `spawn(args, options)`, awaiting `child.exited` and returning
   `{ exitCode, signalCode }`. No `commandLineBounds` yet
-- [ ] T014 [US1] Switch the launcher to the module (research R1): in `bun/private/launcher.js`
+- [X] T014 [US1] Switch the launcher to the module (research R1): in `bun/private/launcher.js`
   delete L46–L72 (the limit comment, `MAX_COMMAND_LINE`, `quoteWindowsArgument`,
   `commandLineLength`); in `main()` replace the length check and the `Bun.spawn` block (L367–L387)
   by `const { checkCommandLine, runSecondProcess } = await import("./command_line.js")`, the
@@ -207,7 +207,7 @@ T016 and green after it, its `"within"` cases green throughout; `length_test` an
   True)` beside `_launcher` (L486) and append `ctx.file._command_line` to `rule_files` (L429). Add
   `"command_line.js"` to `bun/private/BUILD.bazel`'s `exports_files` list. Record green (a pure
   move): `bazel test //bun/tests/run/... //bun/tests:all //bun/tests/build:driver_test` passes
-- [ ] T015 [US1] Create `bun/tests/run/length/command_line.test.ts` (research R3) importing the
+- [X] T015 [US1] Create `bun/tests/run/length/command_line.test.ts` (research R3) importing the
   module by path as `bun/tests/build/driver.test.ts` L11 imports the driver (`join(import.meta.dir,
   "..", "..", "..", "private", "command_line.js")`, checked against the copy tree), and add to
   `bun/tests/run/length/BUILD.bazel` `bun_test(name = "command_line_test", srcs =
@@ -236,7 +236,7 @@ T016 and green after it, its `"within"` cases green throughout; `length_test` an
 
 ### Implementation for User Story 1
 
-- [ ] T016 [US1] In `bun/private/command_line.js` replace the quoting count by `export function
+- [X] T016 [US1] In `bun/private/command_line.js` replace the quoting count by `export function
   commandLineBounds(args)` (least `args.join(" ").length + 1`; most `Σ (arg.length + 2 + count of "
   and \ in arg) + max(args.length − 1, 0) + 1`), and implement `checkCommandLine` and
   `runSecondProcess` exactly as contracts/command-line.md states: refusal on every platform when
@@ -250,12 +250,12 @@ T016 and green after it, its `"within"` cases green throughout; `length_test` an
   nowhere WIN-argv (FR-004). `bun/private/launcher.js` needs no band handling: it exits with the
   status `runSecondProcess` resolves, as T014 wired it, and a rejection (a throwing spawn or a
   rejecting `exited` outside the band) propagates as on `main`
-- [ ] T017 [US1] Record green: `bazel test //bun/tests/run/length:command_line_test
+- [X] T017 [US1] Record green: `bazel test //bun/tests/run/length:command_line_test
   //bun/tests/run/length:length_test` passes with both files as T015 and `main` left them; then
   `bazel test //bun/tests/run/... //bun/tests:all //bun/tests/build/...
   //bun/tests/integration:scale_test` passes (FR-005, SC-002 on Linux; `scale_test` slices
   `launcher.js` by function names, `bun/tests/integration/scale.test.ts` L117–L129)
-- [ ] T018 [US1] Rewrite the command-line sentence of the shared Limits paragraph of
+- [X] T018 [US1] Rewrite the command-line sentence of the shared Limits paragraph of
   `bun/private/run.bzl` (L64–L66) as research R4 states: the run fails before Bun starts, naming the
   length and the limit, when the command line of the Bun process that runs the {code} is over 32,767
   characters with no argument quoted, on every operating system; on Windows, a run whose command
@@ -265,11 +265,11 @@ T016 and green after it, its `"within"` cases green throughout; `length_test` an
   R3). The paragraph's closing sentence keeps naming the platforms; T047 confirms them. Then `rg -n
   "32,767|32767" bun e2e` and change only text that states the launcher's limit (FR-023);
   the driver's (`build.bzl`, `build_driver.js`) stays
-- [ ] T019 [P] [US1] In `specs/002-bun-binary-test/research.md`, at the command-line length
+- [X] T019 [P] [US1] In `specs/002-bun-binary-test/research.md`, at the command-line length
   paragraphs (L596–L601, L701–L705, and L1542–L1547, R2's own decision "Command-line length
   (Revisions 8, 9)", which cites WIN-argv), add one line each: `Superseded by feature 009 research
   R1 (2026-12-04): the launcher bounds the length without relying on WIN-argv's quoting.` (FR-004)
-- [ ] T020 [US1] `bazel run //:gazelle`; commit as
+- [X] T020 [US1] `bazel run //:gazelle`; commit as
   `fix: bound the launcher's command line without a quoting rule (US1, BC-1, BC-2)`
 
 **Checkpoint**: US1 complete on Linux; Windows and macOS confirmed by CI in T046.

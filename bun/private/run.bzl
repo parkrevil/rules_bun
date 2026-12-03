@@ -61,9 +61,12 @@ it on a musl system (unverified).
 
 Limits: the guard's pattern may be at most 1,048,576 characters with Bun 1.4.4, and its length
 grows with the unique part of the declared files' real paths; beyond that the run fails naming
-the declared-file count. When the command line of the Bun process that runs the {code}, as the
-running operating system builds it, would exceed 32,767 characters (the Windows limit), the run
-fails naming the length and the limit, on every operating system. On Linux and macOS the Bun
+the declared-file count. When the command line of the Bun process that runs the {code} is over
+32,767 characters (the Windows limit) with no argument quoted, the run fails before Bun starts,
+naming the length and the limit, on every operating system. On Windows, a run whose command line
+is within the limit unquoted but over it with its arguments quoted is not refused before Bun
+starts, and if Bun does not start or the run fails, the launcher also names the limit as a
+possible cause. On Linux and macOS the Bun
 process that runs only the rule's launcher writes no transpiler-cache entry, and a set
 `BUN_OPTIONS` fails the run before Bun starts. Each of these is tested on the platforms named in
 Platforms, the Linux and macOS ones on Linux and macOS.
@@ -426,7 +429,7 @@ def _bun_run_impl(ctx, mode):
     ctx.actions.write(launch_config, json.encode(config))
 
     windows = ctx.target_platform_has_constraint(ctx.attr._windows_constraint[platform_common.ConstraintValueInfo])
-    rule_files = [ctx.file._launcher, launch_config]
+    rule_files = [ctx.file._launcher, ctx.file._command_line, launch_config]
     if windows:
         executable = _windows_stub(ctx, buninfo, launch_config)
         if mode != "test":
@@ -481,6 +484,10 @@ and other substitutions are not expanded. Locate data files through `import.meta
     ),
     "_bunfig": attr.label(
         default = Label("//bun/private:isolated_bunfig.toml"),
+        allow_single_file = True,
+    ),
+    "_command_line": attr.label(
+        default = Label("//bun/private:command_line.js"),
         allow_single_file = True,
     ),
     "_launcher": attr.label(

@@ -43,33 +43,6 @@ const ALLOWED_TEST_ARGUMENTS = [
   ["--frozen-lockfile", /^--frozen-lockfile$/],
 ];
 
-// CreateProcessW limits a command line to 32,767 characters, including the
-// terminating null (WIN-create); the launcher applies the limit on every OS.
-const MAX_COMMAND_LINE = 32767;
-
-// Quotes an argument as the Microsoft C runtime parses it (WIN-argv).
-function quoteWindowsArgument(arg) {
-  if (arg !== "" && !/[ \t\n\v"]/.test(arg)) return arg;
-  let quoted = '"';
-  let backslashes = 0;
-  for (const ch of arg) {
-    if (ch === "\\") {
-      backslashes++;
-      continue;
-    }
-    quoted += ch === '"' ? "\\".repeat(2 * backslashes + 1) + ch : "\\".repeat(backslashes) + ch;
-    backslashes = 0;
-  }
-  return quoted + "\\".repeat(2 * backslashes) + '"';
-}
-
-// The length, in UTF-16 code units, of the command line the running OS builds
-// from `args`, with the terminating null.
-function commandLineLength(args) {
-  const parts = process.platform === "win32" ? args.map(quoteWindowsArgument) : args;
-  return parts.join(" ").length + 1;
-}
-
 // The longest guard pattern Bun 1.4.4 compiles, in characters (research R13;
 // canary C13).
 const MAX_GUARD_PATTERN = 1048576;
@@ -364,12 +337,12 @@ async function main() {
     argv = ["test", guardPreload, ...protocol, ...preloads, ...userArgs, ...config.tests.map(([, tree]) => `./${tree}`)];
   }
 
-  const length = commandLineLength([process.execPath, ...argv]);
-  if (length > MAX_COMMAND_LINE) {
-    fail(
-      `${config.label}: the command line of the second Bun process is ${length} characters long, ` +
-        `over the limit of ${MAX_COMMAND_LINE}`,
-    );
+  const { checkCommandLine, runSecondProcess } = await import("./command_line.js");
+  const args = [process.execPath, ...argv];
+  try {
+    checkCommandLine(config.label, args, process.platform);
+  } catch (error) {
+    fail(error.message);
   }
   const env = {
     ...process.env,
@@ -377,21 +350,19 @@ async function main() {
     RULES_BUN_LAUNCH_CONFIG: realpathSync(process.argv[2]),
   };
   delete env.BUN_OPTIONS;
-  const child = Bun.spawn([process.execPath, ...argv], {
-    cwd,
-    env,
-    stdin: "inherit",
-    stdout: "inherit",
-    stderr: "inherit",
-  });
-  const exitCode = await child.exited;
+  const { exitCode, signalCode } = await runSecondProcess(
+    config.label,
+    args,
+    { cwd, env, stdin: "inherit", stdout: "inherit", stderr: "inherit" },
+    process.platform,
+  );
   if (coverageDir !== undefined) {
     const lcov = join(coverageDir, "lcov.info");
     const report = existsSync(lcov) ? rewriteCoverage(config, rlocation, lcov, cwd) : "";
     writeFileSync(join(process.env.COVERAGE_DIR, `bunlcov_${crypto.randomUUID()}.dat`), report);
   }
-  if (child.signalCode !== null) {
-    process.exit(128 + os.constants.signals[child.signalCode]);
+  if (signalCode !== null) {
+    process.exit(128 + os.constants.signals[signalCode]);
   }
   process.exit(exitCode);
 }
