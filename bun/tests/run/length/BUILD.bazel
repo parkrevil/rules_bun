@@ -19,3 +19,9 @@ bun_test(
     data = [":long_cmdline_test"],
     deps = ["//bun/tests/support:spawn"],
 )
+
+bun_test(
+    name = "command_line_test",
+    srcs = ["command_line.test.ts"],
+    data = ["//bun/private:command_line.js"],
+)
