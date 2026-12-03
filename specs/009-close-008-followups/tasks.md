@@ -653,3 +653,24 @@ One PR from `009-close-008-followups` (FR-024).
   workflow's lines as evidence and that no Release run exists yet (`gh run list
   --workflow=release.yaml` prints none), so no CI log shows it; report it to the user before the
   next push. T047's PR body lists it as the FR-017 exception
+
+---
+
+## Phase 10: Convergence
+
+- [X] T050 Narrow the bzl_library test's claims to what `_coverage` checks, and record its limit,
+  per FR-008 (partial): `bun/tests/bzl_library/BUILD.bazel`'s comment ("A library added to either
+  package fails bzl_library_test_coverage until it is listed here") and
+  `bun/tests/bzl_library/bzl_library_test.bzl`'s module docstring ("so that a library added later
+  is not left out") claim more than the test covers: `_coverage` keys on `.bzl` files, so a later
+  `bzl_library` whose `srcs` repeat a listed library's source (for example a hand-written
+  `bzl_library(name = "lockfile_extra", srcs = ["lockfile.bzl"], deps = [":jsonc"])`) is never
+  extracted against its own `deps`, and the test passes although it misses
+  `bun_install_types.bzl`. Reword both to: a `.bzl` file added to `bun/` or `bun/private` fails
+  `bzl_library_test_coverage` until a library with it as its only source is listed. Add to research
+  R6 the limit and why no test closes it: no supported API lets a test enumerate a package's
+  targets, since `genquery` rejects wildcard target patterns (`//pkg:*`, `//pkg:all`; bazel.build
+  encyclopedia, general rules, `genquery`; add it to Part 1 as a source), and the repository's
+  Gazelle generates one library per `.bzl` file (GZ1), so such a library appears only by hand.
+  Then `bazel test //bun/tests/bzl_library:bzl_library_test` passes; commit as
+  `docs: state what bzl_library_test's coverage check covers (T050)`

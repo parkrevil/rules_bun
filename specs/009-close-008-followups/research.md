@@ -32,6 +32,7 @@ the per-application profile), GH1 (runner image keeps the restriction).
 | SB1 | https://github.com/bazel-contrib/setup-bazel/blob/0.19.0/README.md (the version `ci.yaml` pins) | `disk-cache`: "Enable [`disk_cache`] and store it on GitHub based on contents of `BUILD` files. You can also pass a string to use as a cache key to separate caches from different workflows."; the README's example `disk-cache: ${{ github.workflow }}`, commented "Store build cache per workflow." Used by R7 "Caches" |
 | GH5 | https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations | "When you call a reusable workflow, you can only use the following keywords in the job containing the call:" `name`, `uses`, `with`, `secrets`, `strategy`, `needs`, `if`, `concurrency`, `permissions`, `cache-mode` (each as `jobs.<job_id>.…`), no `steps`; "Reusable workflows are called directly within a job, and not from within a job step." Used by R9 "Expected exceptions" (read 2026-12-04, T049) |
 | RW1 | https://github.com/bazel-contrib/.github/blob/1d798ff015ed0696433e01e2c3ccbb2abefadad7/.github/workflows/release_ruleset.yaml (the SHA `.github/workflows/release.yaml` pins) | Job `build`: `runs-on: ubuntu-latest` (L85); `bazel-contrib/setup-bazel` (L92–L96); then the step `Test`, `run: ${{ inputs.bazel_test_command }} --disk_cache=… --repository_cache=…` (L98–L99). Input `bazel_test_command`, `default: "bazel test //..."`, described as "Bazel test command that may be overridden to set custom flags and targets." (L46–L52). Used by R9 "Expected exceptions" (read 2026-12-04, T049) |
+| GQ1 | https://bazel.build/versions/9.2.0/reference/be/general (section `genquery`; the unversioned page reads the same) | "queries containing wildcard target specifications (e.g. `//pkg:*` or `//pkg:all`) are not allowed here", "because `BUILD` files do not support wildcard dependencies"; `scope`: "The query is not allowed to touch targets outside the transitive closure of these targets." Used by R6 "Limit" (read 2026-12-04, T050) |
 | GZ1 | `bazel_skylib_gazelle_plugin` 1.9.2, `bzl/gazelle.go` L143–L207 (the module this repository's `MODULE.bazel` L15 pins) | `Resolve` computes `deps` from the loads; `kinds["bzl_library"]` is `NonEmptyAttrs: srcs, deps; MergeableAttrs: srcs` and has no `ResolveAttrs` |
 | GZ2 | `gazelle` 0.54.0, `v2/merger/merger.go` L50–L60, L85–L100; `v2/rule/types.go` L49–L55 | "The post-resolve merge … All attributes related to dependencies are merged (i.e., rule.KindInfo.ResolveAttrs)"; "If an attribute is mergeable (according to KindInfo), values from the existing attribute are replaced by values from the generated attribute" |
 
@@ -193,6 +194,17 @@ loaded module, is among the files the deps provide; a dependency listed only tra
 That is what a consumer of the library (documentation extraction) needs, and E1 together with the
 spec's direct comparison of the 36 libraries finds no such case today. Red first: the test is added
 on `main`'s `BUILD` files and fails naming `bun_install_types.bzl` (US4-1); then the dep.
+
+**Limit** (found in convergence, T050): the coverage check keys on `.bzl` files, not on libraries.
+A `.bzl` file added to `bun/` or `bun/private` fails `bzl_library_test_coverage` until a library
+with it as its only source is listed; a further library whose `srcs` repeat a listed library's
+source (say a hand-written `bzl_library(name = "lockfile_extra", srcs = ["lockfile.bzl"], deps =
+[":jsonc"])`) leaves every file covered, so it is never extracted against its own `deps` and the
+test passes although it misses `bun_install_types.bzl`. No test closes this: a test sees only the
+targets its attributes name, and no supported API lets it enumerate a package's targets, since
+`genquery` rejects wildcard target patterns such as `//pkg:*` and `//pkg:all` (GQ1). Such a library
+appears only by hand: the repository's Gazelle generates one library per `.bzl` file, named after it
+(GZ1). The test's comment and docstring state this limit.
 
 ### R7. Per-test timeouts (US3; FR-010–FR-014)
 
