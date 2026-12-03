@@ -4,8 +4,11 @@ bazel-skylib's `bzl_library` documents `deps` as the libraries the sources load 
 research B32), and `starlark_doc_extract` fails a source whose loads, direct or transitive, are not
 among the files its `deps` provide (feature 008 research B31). One extract per listed library, with
 the library as its only dep, checks the library; a skylib `unittest` checks that every `.bzl` file
-of `bun/` and `bun/private` is the source of a listed library, so that a library added later is not
-left out (feature 009 research R6).
+of `bun/` and `bun/private` is the only source of a listed library, so that a `.bzl` file added
+later fails until its library is listed (feature 009 research R6). It keys on files: a further
+library whose `srcs` repeat a listed library's source is not extracted against its own `deps`, and
+no test can find it, since no supported query lists a package's targets to a test (research R6,
+"Limit").
 """
 
 load("@bazel_skylib//:bzl_library.bzl", "StarlarkLibraryInfo")

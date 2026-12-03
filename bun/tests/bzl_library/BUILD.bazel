@@ -1,7 +1,8 @@
 load(":bzl_library_test.bzl", "bzl_library_test")
 
-# Every bzl_library of bun/ and bun/private (feature 009 research R6). A library added to either
-# package fails bzl_library_test_coverage until it is listed here (FR-008).
+# Every bzl_library of bun/ and bun/private (feature 009 research R6). A .bzl file added to either
+# package fails bzl_library_test_coverage until a library with it as its only source is listed here
+# (FR-008). A second library over a listed library's source is not caught (research R6, "Limit").
 bzl_library_test(
     name = "bzl_library_test",
     libraries = [
