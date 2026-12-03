@@ -497,7 +497,7 @@ T040; the 30-run job's summaries (quickstart V6, V7).
   other outcome of the `--timeout` check: stop and report, since the hook rows' `--timeout`
   (T037–T039) rests on it. Record as this story's red the reference of feature 008 tdd-log T079 (CI
   run 46418835839, `test (macos-latest, .)`, `this test timed out after 5000ms`)
-- [ ] T041 [US3] Remove the `timings` job, its unprofiled step with it (T031 recorded both), and
+- [X] T041 [US3] Remove the `timings` job, its unprofiled step with it (T031 recorded both), and
   add the temporary job `patched-30` (contracts/ci.md): `macos-latest` and `windows-latest`, folder
   `.`, `setup-bazel` as `test` has it (no cache added, SB1), `bazel test
   //bun/tests/canary/npm:c_patched_test --runs_per_test=30 --flaky_test_attempts=1
