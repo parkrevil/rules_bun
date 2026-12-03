@@ -337,7 +337,7 @@ timeout; `c_patched_test` passes 30 of 30 on macOS and Windows (FR-010–FR-014,
 comment, and each hook target's `--timeout`; target sums within Bazel timeouts; the hook check of
 T040; the 30-run job's summaries (quickstart V6, V7).
 
-- [ ] T029 [US3] Re-check research Part 4 against HEAD (FR-010, E5): read every `*.test.ts` of
+- [X] T029 [US3] Re-check research Part 4 against HEAD (FR-010, E5): read every `*.test.ts` of
   `bun/tests` and `e2e/smoke`, their helpers (`bun/tests/support/spawn.ts`,
   `bun/tests/canary/build/support.ts`, `bun/tests/canary/npm/support.ts`,
   `bun/tests/build/support/oracle_build.ts`) and their `bun_test` targets; correct each row's lines

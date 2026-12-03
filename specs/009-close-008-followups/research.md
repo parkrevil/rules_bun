@@ -194,7 +194,8 @@ on `main`'s `BUILD` files and fails naming `bun_install_types.bzl` (US4-1); then
 
 ### R7. Per-test timeouts (US3; FR-010–FR-014)
 
-**Inventory**: Part 4 (FR-010), 97 targets.
+**Inventory**: Part 4 (FR-010): 120 rows after T029, rows 1–97 as planned (row 62 a hook) and
+rows 98–120 the hooks T029 added.
 
 **Measurement** (FR-011): a temporary CI job `timings` on `ubuntu-latest`, `macos-latest` and
 `windows-latest`, after US2's change (the Linux legs in `linux-sandbox`), in three matrix groups,
@@ -398,7 +399,7 @@ for a hook its target's `--timeout`. A cell for an OS where none of the row's te
 | 41 | `npm/fixtures/basic/isolation:isolation_test` | `isolation.test.ts`: 30, 37, 44 (×2) | spawnTarget | | |
 | 42 | `npm/fixtures/workspace/packages/w2:undeclared_test` | `undeclared.test.ts`: 7 | spawnTarget | | |
 | 43 | `npm/fixtures/workspace/packages/w1:optional_test` | `optional.test.ts`: 8 | spawnTarget | | |
-| 44 | `npm/workspaces:glob_compare_test` | `glob_compare.test.ts`: 26 (×≈29) | `Bun.spawn` (`bun install --lockfile-only`) | | |
+| 44 | `npm/workspaces:glob_compare_test` | `glob_compare.test.ts`: 26 (×29) | `Bun.spawn` (`bun install --lockfile-only`) | | |
 | 45 | `canary:c7_windows_args_test` | `c7_windows_args.test.ts`: 17, 24 | spawnTarget | | |
 | 46 | `canary:c16_windows_bun_options_test` | `c16_windows_bun_options.test.ts`: 13 | spawnTarget | | |
 | 47 | `canary:c1_preserve_symlinks_test` | `c1_preserve_symlinks.test.ts`: 14 | `Bun.spawnSync(execPath)` | | |
@@ -449,16 +450,48 @@ for a hook its target's `--timeout`. A cell for an OS where none of the row's te
 | 92 | `canary/npm:c_unresolved_test` | `c_unresolved.test.ts`: 10 | runInstall | | |
 | 93 | `canary/npm:c_info_test` | `c_info.test.ts`: 6 | runInstall | | |
 | 94 | `canary/npm:c_catalog_test` | `c_catalog.test.ts`: 16, 43, 61, 70, 82, 101 (×2), 114 (9) | runInstall | | |
-| 95 | `canary/npm:c_overrides_test` | `c_overrides.test.ts`: 79 (×≈58) | runInstall | | |
+| 95 | `canary/npm:c_overrides_test` | `c_overrides.test.ts`: 79 (×58) | runInstall | | |
 | 96 | `integration:build_hermetic_test` (enormous) | `build_hermetic.test.ts`: 115, 123 (×7), 134, 145 | `Bun.spawnSync(execPath, "build")` (L80) | | |
 | 97 | e2e/smoke `//bundle:hello_test` | `e2e/smoke/bundle/hello.test.ts`: 4 | `Bun.spawnSync` of the `bun_compile` executable, which embeds Bun | | |
+| 98 | `canary/npm:c_winname_test` (enormous) | `c_winname.test.ts`: `afterAll` 38 | `Inner.close()`: the inner `bazel shutdown` (hook) | | |
+| 99 | `integration:bins_test` (enormous) | `bins.test.ts`: `afterAll` 26 | `Inner.close()`: the inner `bazel shutdown` (hook) | | |
+| 100 | `integration:build_failures_test` (enormous) | `build_failures.test.ts`: `afterAll` 20 | `Inner.close()`: the inner `bazel shutdown` (hook) | | |
+| 101 | `integration:build_hermetic_test` (enormous) | `build_hermetic.test.ts`: `afterAll` 27 | `Inner.close()`: the inner `bazel shutdown` (hook) | | |
+| 102 | `integration:build_reproducible_test` (enormous) | `build_reproducible.test.ts`: `afterAll` 22 | `Inner.close()` of `first` and `second`: the inner `bazel shutdown` (hook) | | |
+| 103 | `integration:conflict_test` (enormous) | `conflict.test.ts`: `afterAll` 17 | `Inner.close()`: the inner `bazel shutdown` (hook) | | |
+| 104 | `integration:credentials_test` (enormous) | `credentials.test.ts`: `afterAll` 22 | `Inner.close()` of each session, through `cleanups`: the inner `bazel shutdown` (hook) | | |
+| 105 | `integration:fetch_algorithms_test` (enormous) | `fetch_algorithms.test.ts`: `afterAll` 16 | `Inner.close()`: the inner `bazel shutdown` (hook) | | |
+| 106 | `integration:integrity_test` (enormous) | `integrity.test.ts`: `afterAll` 16 | `Inner.close()`: the inner `bazel shutdown` (hook) | | |
+| 107 | `integration:laziness_test` (enormous) | `laziness.test.ts`: `afterAll` 19 | `Inner.close()`: the inner `bazel shutdown` (hook) | | |
+| 108 | `integration:lockfile_errors_test` (enormous) | `lockfile_errors.test.ts`: `afterAll` 15 | `Inner.close()`: the inner `bazel shutdown` (hook) | | |
+| 109 | `integration:manifest_mismatch_test` (enormous) | `manifest_mismatch.test.ts`: `afterAll` 11 | `Inner.close()`: the inner `bazel shutdown` (hook) | | |
+| 110 | `integration:members_test` (enormous) | `members.test.ts`: `afterAll` 15 | `Inner.close()`: the inner `bazel shutdown` (hook) | | |
+| 111 | `integration:multi_test` (enormous) | `multi.test.ts`: `afterAll` 17 | `Inner.close()`: the inner `bazel shutdown` (hook) | | |
+| 112 | `integration:registries_test` (enormous) | `registries.test.ts`: `afterAll` 22 | `Inner.close()`, through `cleanups`: the inner `bazel shutdown` (hook) | | |
+| 113 | `integration:rename_test` (enormous) | `rename.test.ts`: `afterAll` 20 | `Inner.close()`: the inner `bazel shutdown` (hook) | | |
+| 114 | `integration:replace_test` (enormous) | `replace.test.ts`: `afterAll` 53 | `Inner.close()` of `good` and `bad`: the inner `bazel shutdown` (hook) | | |
+| 115 | `integration:reproducible_test` (enormous) | `reproducible.test.ts`: `afterAll` 16 | `Inner.close()`: the inner `bazel shutdown` (hook) | | |
+| 116 | `integration:restricted_test` (enormous) | `restricted.test.ts`: `afterAll` 23 | `Inner.close()`: the inner `bazel shutdown` (hook) | | |
+| 117 | `integration:scale_test` (enormous) | `scale.test.ts`: `afterAll` 34 | `Inner.close()`: the inner `bazel shutdown` (hook) | | |
+| 118 | `integration:source_node_modules_test` (enormous) | `source_node_modules.test.ts`: `afterAll` 21 | `Inner.close()` of each session in `sessions`: the inner `bazel shutdown` (hook) | | |
+| 119 | `integration:stale_link_test` (enormous) | `stale_link.test.ts`: `afterAll` 18 | `Inner.close()`: the inner `bazel shutdown` (hook) | | |
+| 120 | `integration:toolchain_tags_test` (enormous) | `toolchain_tags.test.ts`: `afterAll` 11 | `Inner.close()`: the inner `bazel shutdown` (hook) | | |
 
 Notes: 26 (L20) spawns only where a runfiles tree exists; it is listed. 2, 12 and 16's rejected
-arguments fail in the launcher, which is a Bun process. Instance counts marked ≈ are from the
-literal tables and are counted exactly at implementation. Hooks (R7 "Hooks", Part 6): row 62 is
-one; T029 adds a row for each other hook that starts Bun or Bazel, among them the `afterAll` hooks
-of `c_winname_test` and of about 20 integration targets, whose tests are listed below as already
-timed.
+arguments fail in the launcher, which is a Bun process. Rows 44 and 95 were counted exactly by
+T029 (29 cases in `glob_members.json`, 58 in `CASES`). Hooks (R7 "Hooks", Part 6): rows 62 and
+98–120 (T029, re-checked against HEAD `2478def`): `c_symlink_test`'s `beforeAll` builds with Bun;
+`c_winname_test`'s `afterAll` and that of 22 of the 25 `integration/*.test.ts` files close an
+inner Bazel (`Inner.close()` runs the inner `bazel shutdown`, `integration/support/inner.ts`
+L246–L247); their tests are listed below as already timed. No other hook starts Bun or Bazel:
+`run/isolation/install.test.ts`'s `beforeAll` and `afterAll` start and stop an in-process server,
+`replace.test.ts`'s `beforeAll` writes files (the `Inner` constructor starts no Bazel),
+`c_compile.test.ts`'s `afterEach` removes directories, the `afterAll` of
+`npm/fixtures/basic/isolation/isolation.test.ts` and `glob_compare.test.ts` and the `afterEach` of
+`support/npm_registry.test.ts` stop a registry, and `conformance.test.ts`'s `afterAll` prints.
+`harness.test.ts`, `launcher_fetch.test.ts` and `ci_tools.test.ts` have no hook. T029's scan of
+every `test()` call of `bun/tests` and `e2e/smoke` found no other test under the default that
+starts Bun or Bazel, and no listed one that does not.
 
 Already timed, checked and unchanged (spawn Bun or Bazel with a per-test timeout):
 `run/guard/large_set.test.ts`, `over_limit.test.ts` (60 s); `canary/build/c_flags.test.ts` L65,
