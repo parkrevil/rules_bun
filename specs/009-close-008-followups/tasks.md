@@ -350,7 +350,7 @@ T040; the 30-run job's summaries (quickstart V6, V7).
   `bun/tests/integration/support/inner.ts` L246–L247) in `canary/npm/c_winname.test.ts` L38 and
   about 20 `integration/*.test.ts` files. Their files' tests keep their explicit third arguments.
   Update the table in `specs/009-close-008-followups/research.md`
-- [ ] T030 [US3] Add the temporary job `timings` to `.github/workflows/ci.yaml` (contracts/ci.md
+- [X] T030 [US3] Add the temporary job `timings` to `.github/workflows/ci.yaml` (contracts/ci.md
   "Temporary", research R7 "Measurement", "Job size" and "Caches"): `strategy.fail-fast: false`;
   matrix `os` the three runners × `group` `tests`, `bazel-in-bazel`, `smoke`, with `include`
   entries (GH3) giving each group its `folder`, `targets`, `runs` and `timeout` (`tests`: `.`, the
@@ -373,7 +373,7 @@ T040; the 30-run job's summaries (quickstart V6, V7).
   `${{ matrix.folder }}/bazel-testlogs/**/test.log`. Add `timings` to no job's `needs`. Commit as
   `ci: add a temporary job timing the tests of research Part 4 (US3)`. Ask the user to approve
   pushing the branch and opening a draft PR; push
-- [ ] T031 [US3] From the `timings` run, download the nine artifacts (three OSes × three groups)
+- [X] T031 [US3] From the `timings` run, download the nine artifacts (three OSes × three groups)
   into `/tmp/bun009-timings/`; with a throwaway `$B` script there, read the `(pass) <name> [<ms>]`
   lines (BT4) of every test of each inventory target, and for each file with a listed hook its
   `Ran … [<ms>]` line, a hook's duration being that less the sum of its file's tests' durations
