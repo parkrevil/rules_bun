@@ -1,0 +1,22 @@
+name: linux-sandbox
+description: Lets Bazel's linux-sandbox run on the GitHub-hosted Ubuntu runner, for the Bazel of the given folder.
+inputs:
+  working-directory:
+    description: The folder whose Bazel runs next.
+    required: true
+runs:
+  using: composite
+  steps:
+    # Lets Bazel's linux-sandbox run on the GitHub-hosted Ubuntu runner, which restricts
+    # unprivileged user namespaces: Ubuntu's per-application AppArmor profile (feature 008
+    # research R14, G3; U1-U3). A server started before the profile was loaded keeps the
+    # fallback, so the step ends with bazel shutdown (feature 009 research R9).
+    - shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        sysctl kernel.apparmor_restrict_unprivileged_userns
+        install_base="$(bazel info install_base)"
+        printf 'abi <abi/4.0>,\ninclude <tunables/global>\n\n%s/linux-sandbox flags=(unconfined) {\n  userns,\n}\n' \
+          "$install_base" | sudo tee /etc/apparmor.d/bazel-linux-sandbox
+        sudo apparmor_parser -r /etc/apparmor.d/bazel-linux-sandbox
+        bazel shutdown

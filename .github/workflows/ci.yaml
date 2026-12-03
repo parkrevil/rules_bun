@@ -16,6 +16,13 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         folder: [".", "e2e/smoke"]
+        # The Ubuntu legs name linux-sandbox, so that Bazel fails instead of falling back to
+        # processwrapper-sandbox, where the block-network key takes no effect; bazel-lib's
+        # no-sandbox copy actions run locally (FR-015; feature 008 research R14, E46).
+        include:
+          - os: ubuntu-latest
+            sandbox: >-
+              --spawn_strategy=linux-sandbox --strategy=CopyFile=local --strategy=CopyDirectory=local --strategy=CopyToDirectory=local
     defaults:
       run:
         working-directory: ${{ matrix.folder }}
@@ -27,14 +34,18 @@ jobs:
           disk-cache: ${{ github.workflow }}
           repository-cache: true
           bazelrc: ${{ matrix.folder == '.' && 'common --config=ci' || '' }}
-      - run: bazel test //...
+      - if: runner.os == 'Linux'
+        uses: ./.github/actions/linux-sandbox
+        with:
+          working-directory: ${{ matrix.folder }}
+      - run: bazel test //... ${{ matrix.sandbox }}
       - run: bazel run ${{ matrix.folder == '.' && '//bun/tests/run/app:main -- extra' || '//app:main' }}
       # The conformance test with Bun 1.4.2 as the oracle (feature 006 US5). Bazel runs a test on an
       # execution platform with the target platform's constraints, so the platform is both.
       - if: matrix.folder == '.'
-        run: bazel test //bun/tests/npm/conformance:conformance_1_4_2_test --platforms=//bun/tests/npm/conformance:host_bun_1_4_2 --extra_execution_platforms=//bun/tests/npm/conformance:host_bun_1_4_2
+        run: bazel test //bun/tests/npm/conformance:conformance_1_4_2_test --platforms=//bun/tests/npm/conformance:host_bun_1_4_2 --extra_execution_platforms=//bun/tests/npm/conformance:host_bun_1_4_2 ${{ matrix.sandbox }}
       - if: matrix.folder == '.'
-        run: bazel test //bun/tests/run/protocol/env:env_inherit_set_test
+        run: bazel test //bun/tests/run/protocol/env:env_inherit_set_test ${{ matrix.sandbox }}
         env:
           RULES_BUN_INHERITED: set
           RULES_BUN_BOTH: inherited
@@ -63,7 +74,7 @@ jobs:
       # by os and cpu, written by reproducible_test. Run again without cached results,
       # so the files come from this OS's run and are present in bazel-testlogs.
       - if: matrix.folder == '.'
-        run: bazel test //bun/tests/integration:reproducible_test --nocache_test_results
+        run: bazel test //bun/tests/integration:reproducible_test --nocache_test_results ${{ matrix.sandbox }}
       - if: matrix.folder == '.'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -134,13 +145,9 @@ jobs:
       # research R14, G3; U1-U3). A server started before the profile was loaded keeps the
       # fallback, so the step ends with bazel shutdown.
       - if: runner.os == 'Linux'
-        run: |
-          sysctl kernel.apparmor_restrict_unprivileged_userns
-          install_base="$(bazel info install_base)"
-          printf 'abi <abi/4.0>,\ninclude <tunables/global>\n\n%s/linux-sandbox flags=(unconfined) {\n  userns,\n}\n' \
-            "$install_base" | sudo tee /etc/apparmor.d/bazel-linux-sandbox
-          sudo apparmor_parser -r /etc/apparmor.d/bazel-linux-sandbox
-          bazel shutdown
+        uses: ./.github/actions/linux-sandbox
+        with:
+          working-directory: ${{ matrix.folder }}
       - run: bazel fetch //...
       - run: >-
           bazel test ${{ matrix.patterns }} --nosandbox_default_allow_network --spawn_strategy=${{ matrix.sandbox }} --strategy=CopyFile=local --strategy=CopyDirectory=local --strategy=CopyToDirectory=local
@@ -161,7 +168,11 @@ jobs:
           disk-cache: ${{ github.workflow }}
           repository-cache: true
           bazelrc: ${{ matrix.folder == '.' && 'common --config=ci' || '' }}
-      - run: bazel test //... --noenable_runfiles
+      - uses: ./.github/actions/linux-sandbox
+        with:
+          working-directory: ${{ matrix.folder }}
+      # In linux-sandbox, as the test job's Ubuntu legs (FR-015, FR-018).
+      - run: bazel test //... --noenable_runfiles --spawn_strategy=linux-sandbox --strategy=CopyFile=local --strategy=CopyDirectory=local --strategy=CopyToDirectory=local
       - run: bazel run --noenable_runfiles ${{ matrix.folder == '.' && '//bun/tests/run/app:main -- extra' || '//app:main' }}
       # Without a sandbox no runfiles tree is staged, so the tests find their files
       # through the manifest only. The results of the step above would otherwise
@@ -177,7 +188,11 @@ jobs:
           disk-cache: ${{ github.workflow }}
           repository-cache: true
           bazelrc: common --config=ci
-      - run: bazel coverage --combined_report=lcov //bun/tests/run/protocol/coverage:coverage_test
+      - uses: ./.github/actions/linux-sandbox
+        with:
+          working-directory: .
+      # In linux-sandbox, as the test job's Ubuntu legs (FR-015).
+      - run: bazel coverage --combined_report=lcov //bun/tests/run/protocol/coverage:coverage_test --spawn_strategy=linux-sandbox --strategy=CopyFile=local --strategy=CopyDirectory=local --strategy=CopyToDirectory=local
       - run: bazel run //bun/tests/run/protocol/coverage:coverage_check -- bazel-out/_coverage/_coverage_report.dat
   output-root-with-space:
     runs-on: windows-latest
