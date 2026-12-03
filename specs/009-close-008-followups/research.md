@@ -404,6 +404,34 @@ summary:
 Every one names `linux-sandbox` spawns, and no log of the run names `processwrapper-sandbox`
 except the unprofiled step's error above. Every step passed. T046 confirms these on the final run.
 
+Confirmed (T046) on run 47196956406 (workflow_dispatch, head `6ee5321`, the change's final code;
+every job passed, `conclusion` job 144594555443):
+
+- `test (ubuntu-latest, .)`, job 144577617944: `bazel test //...` `INFO: 74509 processes: 3 disk
+  cache hit, 35730 internal, 1487 linux-sandbox, 37774 local.`; `conformance_1_4_2_test` `INFO:
+  897 processes: 6 internal, 1 linux-sandbox, 890 local.`; `env_inherit_set_test` `INFO: 8
+  processes: 6 internal, 1 linux-sandbox, 1 local.`; `reproducible_test` `INFO: 2 processes: 12
+  action cache hit, 1 internal, 1 linux-sandbox.`
+- `test (ubuntu-latest, e2e/smoke)`, job 144577618200: `INFO: 113 processes: 35 disk cache hit, 75
+  internal, 5 linux-sandbox.`
+- `manifest-only (.)`, job 144577617266: `INFO: 74509 processes: 3 disk cache hit, 35730 internal,
+  1487 linux-sandbox, 37774 local.`; the `--spawn_strategy=local` step `INFO: 647 processes: 73862
+  action cache hit, 485 disk cache hit, 1 internal, 646 local.`
+- `manifest-only (e2e/smoke)`, job 144577617745: `INFO: 113 processes: 40 disk cache hit, 75
+  internal.` (`Executed 0 out of 7 tests`); the `--spawn_strategy=local` step `INFO: 8 processes:
+  96 action cache hit, 2 disk cache hit, 1 internal, 7 local.`
+- `coverage`, job 144577618119: `INFO: 27 processes: 9 disk cache hit, 18 internal.` (`Executed 0
+  out of 1 test`)
+- `network-denied (ubuntu-latest, .)`, job 144577618114: `INFO: 74509 processes: 35730 internal,
+  1487 linux-sandbox, 37777 local.`
+- `network-denied (ubuntu-latest, e2e/smoke)`, job 144577617986: `INFO: 113 processes: 75
+  internal, 12 linux-sandbox, 28 local.`
+
+No log of the run names `processwrapper-sandbox`. In `coverage` and the first step of
+`manifest-only (e2e/smoke)` every spawn was a disk cache hit, so those two steps ran no process of
+any strategy; a cached result is reused whatever the strategy ("Disk cache" below), and run
+47181159208 above shows both steps' spawns in `linux-sandbox`.
+
 **Disk cache**: `test`, `manifest-only` and `coverage` keep their disk cache; a cached result is
 reused whatever the strategy (spec edge case). The first CI run of the change re-runs nearly every
 test, because `launcher.js` and `run.bzl` change, so the process summaries show the strategy
