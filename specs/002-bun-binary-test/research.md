@@ -599,6 +599,8 @@ documented way to reach its tool). Design: R6.
   length in UTF-16 code units) and, above 32,767, exits 1 with an English error naming the length
   and the limit. *Revision 9: superseded; the launcher measures the command line as the running OS
   builds it (R2), and the fixture exceeds 32,767 characters on every OS.*
+  *Superseded by feature 009 research R1 (2026-12-04): the launcher bounds the length without
+  relying on WIN-argv's quoting.*
 - **`platforms` 1.1.0** (constitution IV): `hermetic_launcher` 0.0.16 declares `platforms` 1.1.0,
   so the root `bazel_dep(name = "platforms")` is raised from 1.0.0 to 1.1.0, the version the
   ruleset then needs.
@@ -708,6 +710,8 @@ the guard per file under `--isolate` is documented, not only listed by `bun test
   base names, so the names alone exceed 32,767 characters on every OS whatever the path prefix,
   while each full path stays under Windows' 260-character `MAX_PATH` at the default output base of
   the GitHub runners (estimated, not run).
+  *Superseded by feature 009 research R1 (2026-12-04): the launcher bounds the length without
+  relying on WIN-argv's quoting.*
 
 #### 6. Tests added
 
@@ -1545,6 +1549,8 @@ tree (R6), Bun runs only those copies, and a load guard rejects any other file B
   the terminating null (UTF-16 code units). Above 32,767 characters (WIN-create) it exits 1 with an
   English error naming the length and the limit, on every OS. A `bun_test` with many test files
   under a deep output base is the likely case.
+  *Superseded by feature 009 research R1 (2026-12-04): the launcher bounds the length without
+  relying on WIN-argv's quoting.*
 - **Observed** (2026-10-03): the entry is the main module (`import.meta.main` true) and
   `process.argv.slice(2)` is the program's arguments (`["a","","b c"]` came through unchanged on
   Linux). A preload does not change that; `--preload` is documented by BUN-run ("Import a module
