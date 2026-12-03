@@ -517,7 +517,7 @@ T040; the 30-run job's summaries (quickstart V6, V7).
 
 **Purpose**: the public surface and unchanged tests, reliances, gates, CI evidence, the PR.
 
-- [ ] T043 Public surface and unchanged tests (FR-005, FR-014, FR-021, contracts/public-api.md):
+- [X] T043 Public surface and unchanged tests (FR-005, FR-014, FR-021, contracts/public-api.md):
   `git diff main -- bun/defs.bzl bun/extensions.bzl bun/repositories.bzl bun/toolchain.bzl
   bun/toolchain bun/platforms` is empty; `git diff main -- bun/private/run.bzl` adds only
   `_command_line` and its `rule_files` line and changes only the Limits paragraph; `git diff main
@@ -526,11 +526,11 @@ T040; the 30-run job's summaries (quickstart V6, V7).
   `command_line.test.ts` with its target; `git diff main -- bun/tests e2e/smoke | grep -nE
   '^[-+].*(flaky|\.skip|\.todo|retry|expect\()'` prints nothing but added lines of the new files.
   A difference: stop and report; record
-- [ ] T044 Reliances (FR-004, constitution V): `grep -n "WIN-argv\|quoteWindowsArgument"
+- [X] T044 Reliances (FR-004, constitution V): `grep -n "WIN-argv\|quoteWindowsArgument"
   bun/private/launcher.js bun/private/command_line.js` prints nothing; every source the change uses
   is in research Part 1 (BZ4, BZ5, GH3, GH4 and SB1 included) and Part 5 lists no new undocumented
   form; record
-- [ ] T045 Gates (quickstart V9, AGENTS.md): in the root `bazel run //:gazelle` (then `git status
+- [X] T045 Gates (quickstart V9, AGENTS.md): in the root `bazel run //:gazelle` (then `git status
   --short` shows no change), `prek run --all-files`, `bazel test //...`; in `e2e/smoke/`
   `bazel test //...`; record each. A failure: report it with its output, do not widen the task
 - [ ] T046 Ask the user to approve pushing; push; on the PR's CI run add to research's "CI evidence"
