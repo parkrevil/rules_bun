@@ -620,3 +620,17 @@ because it is the smallest and shares `bun/private/BUILD.bazel` with US1.
 5. Polish → gates, final CI, PR ready on the user's approval.
 
 One PR from `009-close-008-followups` (FR-024).
+
+---
+
+## Phase 8: Convergence
+
+- [X] T048 Correct the T015 row of `specs/009-close-008-followups/tdd-log.md` per FR-006 (partial):
+  it records "16 of 24 fail" and "The 8 others pass", but its own list names 18 failing cases (8
+  `commandLineBounds`, 3 refusals, 2 `win32` band, 5 `runSecondProcess` band) and 6 passing ones.
+  Re-run the red in a new `/tmp/bun009-*` directory: T013's module rebuilt from `main`'s
+  `quoteWindowsArgument` and count (`bun/private/launcher.js` L46–L72 at `b227fa7`, the platform a
+  parameter), `main`'s refusal text and `runSecondProcess` calling `checkCommandLine`, beside a copy
+  of `bun/tests/run/length/command_line.test.ts` at the path its import expects; `$B test` it (a
+  convergence check gave `6 pass`, `18 fail`). Set the row's counts to what it prints and add that
+  it was re-run on the rebuilt module; change no other row
