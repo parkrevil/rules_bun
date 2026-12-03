@@ -30,6 +30,8 @@ the per-application profile), GH1 (runner image keeps the restriction).
 | GH3 | https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax | `jobs.<job_id>.strategy.matrix.include`: "For each object in the `include` list, the key:value pairs in the object will be added to each of the matrix combinations if none of the key:value pairs overwrite any of the original matrix values. If the object cannot be added to any of the matrix combinations, a new matrix combination will be created instead. Note that the original matrix values will not be overwritten, but added matrix values can be overwritten." Used by T023 (`sandbox` added to both `ubuntu-latest` legs of `test`, no leg created) and R7 (each `timings` group's values added to its three OS legs). `jobs.<job_id>.timeout-minutes`: "The maximum number of minutes to let a job run before GitHub automatically cancels it. Default: 360". `jobs.<job_id>.steps[*].continue-on-error`: "Prevents a job from failing when a step fails. Set to `true` to allow a job to pass when this step fails." |
 | GH4 | https://docs.github.com/en/actions/reference/workflows-and-actions/contexts (section "Context availability"), https://docs.github.com/en/actions/reference/limits | Context availability: `jobs.<job_id>.timeout-minutes` takes the contexts `github, needs, strategy, matrix, vars, inputs`, so `${{ matrix.timeout }}` is allowed there. Limits, row "All GitHub-hosted runners", "Job execution time", "6 hours": "Each job in a workflow can run for up to 6 hours of execution time. If a job reaches this limit, the job is terminated and fails." |
 | SB1 | https://github.com/bazel-contrib/setup-bazel/blob/0.19.0/README.md (the version `ci.yaml` pins) | `disk-cache`: "Enable [`disk_cache`] and store it on GitHub based on contents of `BUILD` files. You can also pass a string to use as a cache key to separate caches from different workflows."; the README's example `disk-cache: ${{ github.workflow }}`, commented "Store build cache per workflow." Used by R7 "Caches" |
+| GH5 | https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations | "When you call a reusable workflow, you can only use the following keywords in the job containing the call:" `name`, `uses`, `with`, `secrets`, `strategy`, `needs`, `if`, `concurrency`, `permissions`, `cache-mode` (each as `jobs.<job_id>.…`), no `steps`; "Reusable workflows are called directly within a job, and not from within a job step." Used by R9 "Expected exceptions" (read 2026-12-04, T049) |
+| RW1 | https://github.com/bazel-contrib/.github/blob/1d798ff015ed0696433e01e2c3ccbb2abefadad7/.github/workflows/release_ruleset.yaml (the SHA `.github/workflows/release.yaml` pins) | Job `build`: `runs-on: ubuntu-latest` (L85); `bazel-contrib/setup-bazel` (L92–L96); then the step `Test`, `run: ${{ inputs.bazel_test_command }} --disk_cache=… --repository_cache=…` (L98–L99). Input `bazel_test_command`, `default: "bazel test //..."`, described as "Bazel test command that may be overridden to set custom flags and targets." (L46–L52). Used by R9 "Expected exceptions" (read 2026-12-04, T049) |
 | GZ1 | `bazel_skylib_gazelle_plugin` 1.9.2, `bzl/gazelle.go` L143–L207 (the module this repository's `MODULE.bazel` L15 pins) | `Resolve` computes `deps` from the loads; `kinds["bzl_library"]` is `NonEmptyAttrs: srcs, deps; MergeableAttrs: srcs` and has no `ResolveAttrs` |
 | GZ2 | `gazelle` 0.54.0, `v2/merger/merger.go` L50–L60, L85–L100; `v2/rule/types.go` L49–L55 | "The post-resolve merge … All attributes related to dependencies are merged (i.e., rule.KindInfo.ResolveAttrs)"; "If an attribute is mergeable (according to KindInfo), values from the existing attribute are replaced by values from the generated attribute" |
 
@@ -318,10 +320,24 @@ only, so the macOS and Windows legs run the same commands as on `main`. `manifes
 `--spawn_strategy=local` step and every `bazel run`/`bazel mod` step are unchanged
 ([contracts/ci.md](contracts/ci.md)).
 
-**Expected exceptions** (FR-017): none. `network-denied`'s Linux leg already passes `//...` in both
-folders in `linux-sandbox` with the network denied (008 R14), coverage passes (E2), manifest-only
-passes (E3). A step that fails only in `linux-sandbox` in CI is recorded with its log, keeps its
-strategy with the reason beside it, and is reported to the user.
+**Expected exceptions** (FR-017): one, the Release workflow's `release` job (found in convergence,
+T049). It calls bazel-contrib's reusable `release_ruleset.yaml` at the pinned
+`1d798ff015ed0696433e01e2c3ccbb2abefadad7`, whose `build` job runs `bazel test //...` on
+`ubuntu-latest` right after `setup-bazel` (RW1: L85, L92–L99, the input's default at L47). FR-015
+lists no such job, and without the AppArmor profile its tests fall back to `processwrapper-sandbox`,
+as 008 E47 shows for an unprofiled `ubuntu-latest` job. A job that calls a reusable workflow takes
+no `steps` (GH5), so no step can run between that workflow's `setup-bazel` and its `Test` step and
+the profile step (`.github/actions/linux-sandbox`) cannot precede the test. `bazel_test_command` is
+documented as a Bazel test command with custom flags and targets (RW1), not as a script: packing the
+profile script into it would rely on how the workflow runs the input, which it does not document
+(constitution V), and naming `linux-sandbox` there without the profile fails the build at its start
+(B4, 008 R14). The job keeps its strategy, with this reason beside `jobs.release`. No Release run
+exists yet (`gh run list --workflow=release.yaml` printed none on 2026-12-04), so no CI log shows the
+fallback; the evidence is the pinned workflow's lines (RW1). No job of FR-015 is an exception:
+`network-denied`'s Linux leg already passes `//...` in both folders in `linux-sandbox` with the
+network denied (008 R14), coverage passes (E2), manifest-only passes (E3). A step that fails only in
+`linux-sandbox` in CI is recorded with its log, keeps its strategy with the reason beside it, and is
+reported to the user.
 
 **Unprofiled check** (US2-4, FR-020): B4 states that Bazel "immediately errors out at the start of
 the build" when the named strategy is not supported. The change's first CI run observes it once: in

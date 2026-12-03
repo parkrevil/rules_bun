@@ -634,3 +634,22 @@ One PR from `009-close-008-followups` (FR-024).
   of `bun/tests/run/length/command_line.test.ts` at the path its import expects; `$B test` it (a
   convergence check gave `6 pass`, `18 fail`). Set the row's counts to what it prints and add that
   it was re-run on the rebuilt module; change no other row
+
+---
+
+## Phase 9: Convergence
+
+- [X] T049 Record the Release workflow's `release` job as an FR-017 exception per FR-015, FR-017
+  (partial): it runs `bazel test //...` on `ubuntu-latest` through bazel-contrib's reusable
+  `release_ruleset.yaml` (pinned `1d798ff015ed0696433e01e2c3ccbb2abefadad7`, L85–L99: `setup-bazel`,
+  then the `Test` step running `inputs.bazel_test_command`, default `bazel test //...`), which no
+  job of FR-015 lists, so its tests fall back to `processwrapper-sandbox` as feature 008 E47 shows
+  for an unprofiled `ubuntu-latest` job. A caller can add no step between that workflow's
+  `setup-bazel` and its test step, so the profile step (`.github/actions/linux-sandbox`) cannot
+  precede it, and packing the profile script into `bazel_test_command` would rely on how the
+  reusable workflow runs that input, which it does not document (constitution V). Add a comment
+  beside `jobs.release` in `.github/workflows/release.yaml` stating this reason (FR-017, feature 009
+  research R9); in research R9 "Expected exceptions" replace "none" by this entry, citing the pinned
+  workflow's lines as evidence and that no Release run exists yet (`gh run list
+  --workflow=release.yaml` prints none), so no CI log shows it; report it to the user before the
+  next push. T047's PR body lists it as the FR-017 exception
