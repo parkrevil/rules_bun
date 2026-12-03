@@ -50,3 +50,8 @@ filegroup(
         "//bun/tests:__subpackages__",
     ],
 )
+
+exports_files(
+    glob(["*.bzl"]),
+    visibility = ["//bun/tests:__subpackages__"],
+)

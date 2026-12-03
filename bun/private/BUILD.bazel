@@ -36,21 +36,11 @@ bzl_library(
 )
 
 exports_files(
-    [
-        "bun_catalog_map.bzl",
-        "bun_install_types.bzl",
-        "bun_isolated_store.bzl",
-        "bun_lockfile.bzl",
-        "bun_override_map.bzl",
-        "bun_package.bzl",
-        "bun_semver.bzl",
-        "bun_tree.bzl",
-        "build.bzl",
+    glob(["*.bzl"]) + [
         "build_driver.js",
         "isolated_bunfig.toml",
         "launcher.js",
         "launcher.sh.tpl",
-        "resolve.bzl",
     ],
     visibility = ["//bun/tests:__subpackages__"],
 )
@@ -78,7 +68,10 @@ filegroup(
 bzl_library(
     name = "lockfile",
     srcs = ["lockfile.bzl"],
-    deps = [":jsonc"],
+    deps = [
+        ":bun_install_types",
+        ":jsonc",
+    ],
 )
 
 bzl_library(
