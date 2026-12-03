@@ -286,26 +286,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: j178/prek-action@4e14d07f9231acabce116ccfca13b13dd9755ece # v3.0.0
-  # Temporary (feature 009 research R8, SC-004): c_patched_test, which timed out at bun:test's
-  # default on macOS, runs 30 times on macOS and Windows under the per-test timeout research Part 4
-  # sizes for it. One attempt per run keeps a failure visible; the short summary prints the runs'
-  # stats, which the ci config's terse summary leaves out. Removed after its run (T042).
-  patched-30:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, windows-latest]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # The test job's inputs unchanged, so that it shares that job's disk cache (research SB1).
-      - uses: bazel-contrib/setup-bazel@c5acdfb288317d0b5c0bbd7a396a3dc868bb0f86 # 0.19.0
-        with:
-          bazelisk-cache: true
-          disk-cache: ${{ github.workflow }}
-          repository-cache: true
-          bazelrc: common --config=ci
-      - run: bazel test //bun/tests/canary/npm:c_patched_test --runs_per_test=30 --flaky_test_attempts=1 --nocache_test_results --test_summary=short
   conclusion:
     needs: [test, mod-compare, network-denied, manifest-only, coverage, output-root-with-space, windows-without-bash, windows-symlinks, windows-disk-cache, prek]
     runs-on: ubuntu-latest

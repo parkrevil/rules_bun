@@ -506,7 +506,7 @@ T040; the 30-run job's summaries (quickstart V6, V7).
   in Part 4 and `tdd-log.md` the run id, the job ids and `30 out of 30` per OS (SC-004). A failed
   run: stop and report with its log; do not raise the timeout beyond T032's rule without the user's
   decision
-- [ ] T042 [US3] Remove the `patched-30` job; `git diff main -- .github/workflows/ci.yaml` shows
+- [X] T042 [US3] Remove the `patched-30` job; `git diff main -- .github/workflows/ci.yaml` shows
   only T022–T025's changes; commit as `ci: remove the temporary 30-run job (US3)`
 
 **Checkpoint**: all four stories complete.
