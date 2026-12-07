@@ -70,7 +70,9 @@ Microsoft C runtime's quoting rules, which quote such an argument. libuv, throug
 does not. So the launcher counts 2 characters too many per such argument and can refuse the run
 before Bun starts. The rule libuv applies is known only from its source, which constitution V
 forbids relying on. After this feature, the launcher refuses a run only when no quoting at all could
-bring the command line within the limit, and relies on no quoting rule.
+bring the command line within the limit, and relies on no undocumented quoting rule: the refusal
+relies on none, and only the band note's upper bound on Microsoft's documented argument parsing
+(FR-004 as amended).
 
 **Why this priority**: a consumer's program or test is refused although Windows would run it. That
 breaks the guarantee feature 008 gave `bun_build` and `bun_compile` (008 US5-3): a command line
@@ -265,7 +267,9 @@ Launcher (US1):
   without the message: Bun's status passed through, or 1 when Bun did not start. bun.com documents
   no form for a process that does not start (008 S19), so a spawn that throws and an `exited` that
   rejects both count as Bun not starting.
-- **FR-004**: The launcher's decision MUST rely on no quoting rule. `research.md` MUST cite the
+- **FR-004** (amended 2026-12-07, research Part 6): The launcher's refusal MUST rely on no quoting
+  rule, and the rest of its decision on no undocumented one: the upper bound, which decides only
+  whether the band's note prints, follows Microsoft's documented argument parsing (MS1). `research.md` MUST cite the
   documentation each part relies on (constitution V). Feature 002's reliance on WIN-argv for the
   length (its research R2) MUST be recorded as superseded, and the launcher's comments MUST NOT cite
   WIN-argv as the rule for the length.

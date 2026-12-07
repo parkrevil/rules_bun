@@ -910,3 +910,13 @@ whose result is recorded and relied on by no code.
     exception above `release.yaml`'s `jobs.release`, `oracle_test`'s FR-013 comment in
     `bun/tests/build/BUILD.bazel`, `bun/tests/bzl_library/BUILD.bazel`'s FR-008 and
     `c_patched.test.ts`'s SC-004. The citations in lines from earlier features are theirs and stay.
+- Found in the fourth final review (2026-12-07, the Claude review; the Codex review approved; no
+  code defect). Decided and fixed by the lead (2026-12-07):
+  - Finding 1 (FR-004): FR-004 said the launcher's decision relies on no quoting rule, but since
+    T065 the band note's upper bound follows Microsoft's documented parsing (MS1), and a library
+    quoting more than MS1 needs would only skip the note. FR-004 is amended: the refusal relies on
+    no quoting rule, the rest of the decision on no undocumented one. US1's text, the plan's
+    Constraints and the goal of tasks.md's Phase 4 say the same.
+  - Finding 2: plan.md's Constitution Check (I and V) and its US4 summary predated T052 and T065;
+    they now name the `bzl_libraries` targets (testonly, visible to tests only), `bzl_inventory`'s
+    reliance on finalizers and `native.existing_rules()` (MC1, NA1), MS1, and 37 libraries.

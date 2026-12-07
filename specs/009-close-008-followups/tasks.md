@@ -174,8 +174,8 @@ still passes after `bazel run //:gazelle` (quickstart V3, V4).
 ## Phase 4: User Story 1 - A command line within Windows' limit always reaches Bun (Priority: P1) 🎯 MVP
 
 **Goal**: the launcher refuses a run only when the least length is over 32,767, on every OS; on
-Windows in the band it starts Bun and names the limit when the run fails; no quoting rule is relied
-on (FR-001–FR-006, BC-1, BC-2).
+Windows in the band it starts Bun and names the limit when the run fails; no undocumented quoting
+rule is relied on (FR-001–FR-006 with FR-004 as amended 2026-12-07, BC-1, BC-2).
 
 **Independent Test**: `//bun/tests/run/length:command_line_test` calls the decision with the
 platform as a parameter, red on the changed outcomes (the refusal's wording, the band cases) before
