@@ -712,7 +712,7 @@ lead under the user's delegation (2026-12-07); record each in research Part 6.
   it; record in `tdd-log.md`, revert. Then correct the test's comment and docstring, R6 "Limit"
   and T050's statements. If no documented API does it within these constraints, stop and report
   to the lead. Commit as `test: check every bzl_library of bun/ and bun/private (T052)`
-- [ ] T053 [US2] FR-017 (review finding 2): the Release job's fallback is not shown by any run, and
+- [X] T053 [US2] FR-017 (review finding 2): the Release job's fallback is not shown by any run, and
   a Release run needs a tag push, which publishes. State it as expected, not observed, in the
   comment above `jobs.release` in `.github/workflows/release.yaml` and in research R9 "Expected
   exceptions"; record in Part 6 that FR-017's CI-log evidence cannot be obtained for this job

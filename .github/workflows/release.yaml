@@ -10,10 +10,12 @@ permissions:
   actions: read
 jobs:
   # FR-017 exception (feature 009, research R9 "Expected exceptions"): the reusable workflow runs
-  # `bazel test //...` on ubuntu-latest right after its setup-bazel step, so its tests fall back to
-  # processwrapper-sandbox. A job that calls a reusable workflow takes no steps, so the AppArmor
-  # profile step (.github/actions/linux-sandbox) cannot precede that test, and bazel_test_command is
-  # documented as a Bazel test command, not as a script that could carry the profile step.
+  # `bazel test //...` on ubuntu-latest right after its setup-bazel step, so its tests are expected
+  # to fall back to processwrapper-sandbox, as an ubuntu-latest job without the AppArmor profile
+  # does. Expected, not observed: no Release run has shown it, and a Release run needs a tag push,
+  # which publishes. A job that calls a reusable workflow takes no steps, so the profile step
+  # (.github/actions/linux-sandbox) cannot precede that test, and bazel_test_command is documented
+  # as a Bazel test command, not as a script that could carry the profile step.
   release:
     uses: bazel-contrib/.github/.github/workflows/release_ruleset.yaml@1d798ff015ed0696433e01e2c3ccbb2abefadad7 # v7.7.0
     with:
