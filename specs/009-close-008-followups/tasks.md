@@ -746,7 +746,7 @@ lead under the user's delegation (2026-12-07); record each in research Part 6.
   32,767 (no note on failure) and 32,768 (note on failure) with least within. Check that changing
   `>` to `>=` at `bun/private/command_line.js` L31 and, separately, L37 fails a case; record
   both in `tdd-log.md`, revert. Commit as `test: cover the command-line limit's boundary (T057)`
-- [ ] T058 Gates and CI: in the root `bazel run //:gazelle` (no change), `prek run --all-files`,
+- [X] T058 Gates and CI: in the root `bazel run //:gazelle` (no change), `prek run --all-files`,
   `bazel test //...`; in `e2e/smoke` `bazel test //...`. Push `009-close-008-followups`
   (PR #10, draft) and record its `pull_request` CI run per job in `tdd-log.md`; every job must
   pass, else report the failing job's log and do not widen the task. Do not mark the PR ready.
