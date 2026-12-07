@@ -40,10 +40,10 @@ directory do not change. Messages: [contracts/command-line.md](contracts/command
 
 | Field | Value |
 |---|---|
-| Library | one of the 36 `bzl_library` targets of `//bun` (4) and `//bun/private` (32) |
+| Library | one of the `bzl_library` targets of `//bun` (4) and `//bun/private` (32; 33 since T052, `bzl_inventory`), as each package's `bzl_inventory` finalizer names them (research R6 "Inventory") |
 | Source | `<package>:<name>.bzl`; the coverage unittest fails when a library's `srcs` is anything else |
 | Check | `starlark_doc_extract(src = <source>, deps = [<library>])` builds; Bazel fails its analysis with `missing bzl_library targets for Starlark module(s) <file>` when a file the source loads, directly or through a loaded file, is not among the srcs the library and its deps provide (B31, E1) |
-| Coverage | every `.bzl` file of packages `bun` and `bun/private` in `//bun:all_files` is the source of a listed library, or the unittest fails naming the file |
+| Coverage | every library the two inventories name is listed, or the unittest fails naming the library; every listed library is named by its package's inventory; every `.bzl` file of packages `bun` and `bun/private` in `//bun:all_files` is the source of a listed library, or the unittest fails naming the file |
 
 State on `main` (E1): 35 libraries pass; `//bun/private:lockfile` fails, naming
 `//bun/private:bun_install_types.bzl`.

@@ -1,4 +1,5 @@
 load("@bazel_lib//:bzl_library.bzl", "bzl_library")
+load("//bun/private:bzl_inventory.bzl", "bzl_inventory")
 
 bzl_library(
     name = "defs",
@@ -53,5 +54,11 @@ filegroup(
 
 exports_files(
     glob(["*.bzl"]),
+    visibility = ["//bun/tests:__subpackages__"],
+)
+
+# The package's bzl_library targets, which //bun/tests/bzl_library checks (feature 009 research R6).
+bzl_inventory(
+    name = "bzl_libraries",
     visibility = ["//bun/tests:__subpackages__"],
 )

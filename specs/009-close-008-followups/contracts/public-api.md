@@ -23,5 +23,8 @@ runners). No other doc string changes.
 ## BUILD visibility (not public API)
 
 `bun/BUILD.bazel` and `bun/private/BUILD.bazel` export their `.bzl` files to
-`//bun/tests:__subpackages__` only (research R6). Consumers see no new visible target.
+`//bun/tests:__subpackages__` only (research R6). Each also calls `bzl_inventory`
+(`bun/private/bzl_inventory.bzl`), which declares a `testonly` target `bzl_libraries` visible to
+`//bun/tests:__subpackages__` only (research R6 "Inventory", T052). Consumers see no new visible
+target.
 `//bun/private:lockfile` gains a dep; its `srcs` and loads are unchanged.

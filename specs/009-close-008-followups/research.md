@@ -32,7 +32,9 @@ the per-application profile), GH1 (runner image keeps the restriction).
 | SB1 | https://github.com/bazel-contrib/setup-bazel/blob/0.19.0/README.md (the version `ci.yaml` pins) | `disk-cache`: "Enable [`disk_cache`] and store it on GitHub based on contents of `BUILD` files. You can also pass a string to use as a cache key to separate caches from different workflows."; the README's example `disk-cache: ${{ github.workflow }}`, commented "Store build cache per workflow." Used by R7 "Caches" |
 | GH5 | https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations | "When you call a reusable workflow, you can only use the following keywords in the job containing the call:" `name`, `uses`, `with`, `secrets`, `strategy`, `needs`, `if`, `concurrency`, `permissions`, `cache-mode` (each as `jobs.<job_id>.…`), no `steps`; "Reusable workflows are called directly within a job, and not from within a job step." Used by R9 "Expected exceptions" (read 2026-12-04, T049) |
 | RW1 | https://github.com/bazel-contrib/.github/blob/1d798ff015ed0696433e01e2c3ccbb2abefadad7/.github/workflows/release_ruleset.yaml (the SHA `.github/workflows/release.yaml` pins) | Job `build`: `runs-on: ubuntu-latest` (L85); `bazel-contrib/setup-bazel` (L92–L96); then the step `Test`, `run: ${{ inputs.bazel_test_command }} --disk_cache=… --repository_cache=…` (L98–L99). Input `bazel_test_command`, `default: "bazel test //..."`, described as "Bazel test command that may be overridden to set custom flags and targets." (L46–L52). Used by R9 "Expected exceptions" (read 2026-12-04, T049) |
-| GQ1 | https://bazel.build/versions/9.2.0/reference/be/general (section `genquery`; the unversioned page reads the same) | "queries containing wildcard target specifications (e.g. `//pkg:*` or `//pkg:all`) are not allowed here", "because `BUILD` files do not support wildcard dependencies"; `scope`: "The query is not allowed to touch targets outside the transitive closure of these targets." Used by R6 "Limit" (read 2026-12-04, T050) |
+| GQ1 | https://bazel.build/versions/9.2.0/reference/be/general (section `genquery`; the unversioned page reads the same) | "queries containing wildcard target specifications (e.g. `//pkg:*` or `//pkg:all`) are not allowed here", "because `BUILD` files do not support wildcard dependencies"; `scope`: "The query is not allowed to touch targets outside the transitive closure of these targets." Used by R6 "Inventory": why the test cannot list a package's targets itself (read 2026-12-04, T050) |
+| MC1 | https://bazel.build/versions/9.2.0/extending/macros (sections "Finalizers", "Visibility and macros"), https://bazel.build/versions/9.2.0/rules/lib/globals/bzl#macro | A rule finalizer, "regardless of its lexical position in a BUILD file", "is evaluated in the final stage of loading a package, after all non-finalizer targets have been defined"; "Unlike ordinary symbolic macros, a finalizer can call `native.existing_rules()`, where it behaves slightly differently than in legacy macros: it only returns the set of non-finalizer rule targets"; declared by calling `macro()` "with `finalizer = True`" (`macro(*, implementation, attrs={}, inherit_attrs=None, finalizer=False, doc=None)`); "Symbolic macros are available by default in Bazel 8."; `name` and `visibility` are its only implicit attributes (no `testonly`); "(The package's default visibility does not apply within a macro.)"; finalizer targets "can *also* see all targets which are visible to the finalizer target's package." Used by R6 "Inventory" (read 2026-12-07, T052) |
+| NA1 | https://bazel.build/versions/9.2.0/rules/lib/toplevel/native | `existing_rules()`: "Returns an immutable dict-like object describing the rules so far instantiated in this thread's package"; "Each entry of the dict-like object maps the name of the rule instance to the result that would be returned by `existing_rule(name)`"; "If possible, use this function only in implementation functions of rule finalizer symbolic macros." (elsewhere it "makes `BUILD` files brittle and order-dependent"). Used by R6 "Inventory" (read 2026-12-07, T052) |
 | GZ1 | `bazel_skylib_gazelle_plugin` 1.9.2, `bzl/gazelle.go` L143–L207 (the module this repository's `MODULE.bazel` L15 pins) | `Resolve` computes `deps` from the loads; `kinds["bzl_library"]` is `NonEmptyAttrs: srcs, deps; MergeableAttrs: srcs` and has no `ResolveAttrs` |
 | GZ2 | `gazelle` 0.54.0, `v2/merger/merger.go` L50–L60, L85–L100; `v2/rule/types.go` L49–L55 | "The post-resolve merge … All attributes related to dependencies are merged (i.e., rule.KindInfo.ResolveAttrs)"; "If an attribute is mergeable (according to KindInfo), values from the existing attribute are replaced by values from the generated attribute" |
 
@@ -170,15 +172,16 @@ reason (V4). Fixing the plugin is upstream and out of scope; the test of R6 is w
 
 ### R6. The bzl_library test (US4; FR-008, SC-003)
 
-New package `bun/tests/bzl_library`. Its `BUILD.bazel` lists the 36 libraries once and calls a
-macro in `bzl_library_test.bzl`:
+New package `bun/tests/bzl_library`. Its `BUILD.bazel` lists the 36 libraries once (37 since T052,
+"Inventory" below) and calls a macro in `bzl_library_test.bzl`:
 
 - per library `//<pkg>:<name>`: `starlark_doc_extract(name = …, testonly = True, src =
   "//<pkg>:<name>.bzl", deps = ["//<pkg>:<name>"])`, the check T090 applies to `build.bzl` (B31,
   E1); and one `build_test` over all of them (B32);
-- one skylib `unittest` (SK1) with `libraries` (the 36, `StarlarkLibraryInfo`) and `files =
-  ["//bun:all_files"]`. It fails naming the file when a `.bzl` file of package `bun` or
-  `bun/private` is the source of no listed library (a library added later fails until listed), and
+- one skylib `unittest` (SK1) with `libraries` (the 36, `StarlarkLibraryInfo`), `files =
+  ["//bun:all_files"]` and, since T052, both packages' inventories ("Inventory" below). It fails
+  naming the library when a library of either package is not listed, naming the file when a `.bzl`
+  file of package `bun` or `bun/private` is the source of no listed library, and
   naming the library when a listed library's `srcs` is not exactly `[<name>.bzl]` (the convention
   Gazelle's plugin follows, GZ1 `GenerateRules`, so every source is extracted);
 - a `test_suite` `bzl_library_test` of both.
@@ -195,16 +198,33 @@ That is what a consumer of the library (documentation extraction) needs, and E1 
 spec's direct comparison of the 36 libraries finds no such case today. Red first: the test is added
 on `main`'s `BUILD` files and fails naming `bun_install_types.bzl` (US4-1); then the dep.
 
-**Limit** (found in convergence, T050): the coverage check keys on `.bzl` files, not on libraries.
-A `.bzl` file added to `bun/` or `bun/private` fails `bzl_library_test_coverage` until a library
-with it as its only source is listed; a further library whose `srcs` repeat a listed library's
-source (say a hand-written `bzl_library(name = "lockfile_extra", srcs = ["lockfile.bzl"], deps =
-[":jsonc"])`) leaves every file covered, so it is never extracted against its own `deps` and the
-test passes although it misses `bun_install_types.bzl`. No test closes this: a test sees only the
-targets its attributes name, and no supported API lets it enumerate a package's targets, since
-`genquery` rejects wildcard target patterns such as `//pkg:*` and `//pkg:all` (GQ1). Such a library
-appears only by hand: the repository's Gazelle generates one library per `.bzl` file, named after it
-(GZ1). The test's comment and docstring state this limit.
+**Inventory** (found in the final review, T052; replaces T050's "Limit"): keying on `.bzl` files
+alone left a gap. A further library whose `srcs` repeat a listed library's source (say a
+hand-written `bzl_library(name = "lockfile_extra", srcs = ["lockfile.bzl"], deps = [":jsonc"])`)
+left every file covered, so it was never extracted against its own `deps` and the test passed
+although it misses `bun_install_types.bzl`. T050 recorded this as a limit no test could close, since
+`genquery` rejects wildcard target patterns (GQ1); that overlooked `native.existing_rules()` (NA1),
+which the package's own loading can call. `bun/private/bzl_inventory.bzl` defines `bzl_inventory`,
+a rule finalizer (MC1, the context NA1 recommends): it runs after every other target of the package
+is defined, wherever the BUILD file calls it, so a library that Gazelle appends at the end of the
+file, or one written by hand after the call, is still seen, which a legacy macro called last would
+miss. It declares one `testonly` target, `bzl_libraries`, visible to `//bun/tests:__subpackages__`
+only, whose `targets` are every rule target of the package and which provides `BzlInventoryInfo`
+with the labels of those that provide skylib's `StarlarkLibraryInfo`, as bazel-skylib's and
+bazel_lib's `bzl_library` do; choosing by provider relies on no rule kind's name. `bun/BUILD.bazel`
+and `bun/private/BUILD.bazel` each call it once. `bazel run //:gazelle` keeps both calls and
+generates `//bun/private:bzl_inventory`, which the test lists (37 libraries).
+
+The unittest takes both inventories and fails naming each library of them that it does not list,
+and each listed library that its package's inventory does not name (so a broken inventory cannot
+pass the test unseen). With the check that each listed library's `srcs` is exactly `[<name>.bzl]`,
+a library over another's source fails until it follows that convention or is removed, so a passing
+test means every library of both packages was extracted against its own `deps` (FR-008). No
+`starlark_doc_extract` is added outside `bun/tests`: `bzl_inventory` declares none, and bazel_lib's
+`bzl_library` declares none in a package named `private` (its source, `bzl_library.bzl`; research
+Part 6), so `release_prep.sh`'s archive is unchanged. The finalizer lives in `bun/private`, not in
+`bun/tests`, because the Bazel-in-Bazel tests copy `//bun:all_files`, which holds no file of
+`bun/tests`, and both BUILD files must load in that copy.
 
 ### R7. Per-test timeouts (US3; FR-010–FR-014)
 
@@ -711,3 +731,11 @@ whose result is recorded and relied on by no code.
   since feature 008 T090, so the archive holds the four public libraries' extracts only; T012 checks
   the query once in a clean tree and no test guards it, and the PR body states the change (T047).
   Decided by the lead under the user's delegation (2026-12-04).
+- Found in the final review (2026-12-07, the Claude review of the final run; the Codex review
+  approved). Decided by the lead under the user's delegation (2026-12-07):
+  - Finding 1 (FR-008, T052): `bzl_library_test` missed a library whose `srcs` repeat a listed
+    library's source, and T050 called that a limit no supported API could close. `bzl_inventory`,
+    a rule finalizer calling `native.existing_rules()` (MC1, NA1), closes it (R6 "Inventory"). The
+    task proposed a legacy macro called at the end of each BUILD file; a finalizer is used instead
+    because it sees the targets declared after it, which Gazelle appends at the end, and because
+    NA1 recommends `existing_rules()` only in finalizers.

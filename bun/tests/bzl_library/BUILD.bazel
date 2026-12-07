@@ -1,8 +1,8 @@
 load(":bzl_library_test.bzl", "bzl_library_test")
 
-# Every bzl_library of bun/ and bun/private (feature 009 research R6). A .bzl file added to either
-# package fails bzl_library_test_coverage until a library with it as its only source is listed here
-# (FR-008). A second library over a listed library's source is not caught (research R6, "Limit").
+# Every bzl_library of bun/ and bun/private (feature 009 research R6). A library added to either
+# package, or a .bzl file that no listed library has as its source, fails
+# bzl_library_test_coverage until it is listed here with srcs exactly [<name>.bzl] (FR-008).
 bzl_library_test(
     name = "bzl_library_test",
     libraries = [
@@ -19,6 +19,7 @@ bzl_library_test(
         "//bun/private:bun_package",
         "//bun/private:bun_semver",
         "//bun/private:bun_tree",
+        "//bun/private:bzl_inventory",
         "//bun/private:extensions",
         "//bun/private:jsonc",
         "//bun/private:library",
