@@ -31,6 +31,11 @@ runSecondProcess(label, args, options, platform, spawn = Bun.spawn, report = con
              return its codes
 ```
 
+`least` relies on no quoting rule: quoting only adds characters. `most` is the most a command line
+needs for Microsoft's documented parsing of C command-line arguments (research MS1) to read each
+argument back unchanged; a library that quotes more than that only skips the band `NOTE`, never
+refuses or blocks a run (research R1, R2).
+
 `args` is `[process.execPath, ...argv]`, exactly the list `launcher.js` spawns on `main`;
 `options` is `main`'s `{ cwd, env, stdin: "inherit", stdout: "inherit", stderr: "inherit" }`.
 

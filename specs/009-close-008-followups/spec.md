@@ -428,9 +428,12 @@ or run.
 ## Assumptions
 
 - The pinned Bun is 1.4.4 and the pinned Bazel 9.2.0, as on `main`.
-- The bounds hold whatever quoting the library that starts Bun applies. Quoting only adds
-  characters to an argument, and arguments are separated by at least one character. This is the
-  reasoning of 008 R13 since T123, and needs no undocumented source. Windows' limit is the one
+- The least length holds whatever quoting the library that starts Bun applies: quoting only adds
+  characters to an argument, and arguments are separated by at least one character (008 R13 since
+  T123), so the refusal relies on no quoting rule. The most length is the most a command line needs
+  for Microsoft's documented parsing of C command-line arguments (research MS1) to read each
+  argument back unchanged; a library that quotes more than that would only skip FR-003's note,
+  never refuse or block a run. Neither needs an undocumented source. Windows' limit is the one
   Microsoft documents for `CreateProcessW` (008 W1).
 - The AppArmor step is the route Ubuntu documents (008 R14, U1–U3, gate item G3), applied unchanged
   to each further job. No new source is needed unless a job differs.

@@ -11,9 +11,11 @@ The command line of the second Bun process is the list `args = [process.execPath
 | `most` | `Σ (arg.length + 2 + e(arg)) + max(args.length − 1, 0) + 1`, where `e(arg)` counts the `"` and `\` in `arg`: every argument quoted, each double quote and backslash escaped |
 | `MAX_COMMAND_LINE` | 32,767 (W1, `CreateProcessW`'s `lpCommandLine`, the null included) |
 
-`least ≤ most` for every list. Every quoting a library can apply lies between them: quoting only
-adds characters to an argument, at most two quotes and one escape per `"` or `\`, and arguments are
-separated by at least one character (research R1). On Linux and macOS `least` is the length
+`least ≤ most` for every list. No command line with these arguments is shorter than `least`:
+quoting only adds characters to an argument, and arguments are separated by at least one character.
+`most` is the most a command line needs for Microsoft's documented parsing (research MS1) to read
+each argument back unchanged, at most two quotes and one escape per `"` or `\`; a library that
+quotes more only skips the band note (research R1, R2). On Linux and macOS `least` is the length
 `launcher.js` compares today (feature 002 R2).
 
 ### Outcome

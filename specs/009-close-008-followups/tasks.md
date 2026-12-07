@@ -832,7 +832,7 @@ commit, which starts another run.
   process summaries list `processwrapper-sandbox` spawns and none of `linux-sandbox`); quote
   that log line in research R9 "Expected exceptions" and in the comment above `jobs.release`.
   Commit as `docs: give the Release job's FR-017 exception its CI evidence (T064)`
-- [ ] T065 [US1] Constitution II/V (finding 3): `bun/private/command_line.js` L12-13 says any
+- [X] T065 [US1] Constitution II/V (finding 3): `bun/private/command_line.js` L12-13 says any
   quoting lies between the bounds, so no quoting rule is relied on. Only the least bound relies
   on nothing (quoting only adds characters). The most bound is the length of every argument
   quoted with each `"` and `\` escaped, which is the most a command line needs for Microsoft's
