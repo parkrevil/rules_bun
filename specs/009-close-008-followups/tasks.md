@@ -673,7 +673,8 @@ One PR from `009-close-008-followups` (FR-024).
   encyclopedia, general rules, `genquery`; add it to Part 1 as a source), and the repository's
   Gazelle generates one library per `.bzl` file (GZ1), so such a library appears only by hand.
   Then `bazel test //bun/tests/bzl_library:bzl_library_test` passes; commit as
-  `docs: state what bzl_library_test's coverage check covers (T050)`
+  `docs: state what bzl_library_test's coverage check covers (T050)`. Superseded by T052: the limit
+  is closed, since a rule finalizer can call `native.existing_rules()` (research R6 "Inventory")
 
 ---
 
@@ -698,7 +699,7 @@ One PR from `009-close-008-followups` (FR-024).
 The Claude review of the final run found six gaps; the Codex review approved. Decisions by the
 lead under the user's delegation (2026-12-07); record each in research Part 6.
 
-- [ ] T052 [US4] FR-008 (review finding 1): make `bzl_library_test` cover every `bzl_library` of
+- [X] T052 [US4] FR-008 (review finding 1): make `bzl_library_test` cover every `bzl_library` of
   `bun/` and `bun/private`, including a later hand-written library that reuses a listed source, or
   fail until it is covered. R6's claim that no supported API can enumerate a package's targets
   overlooks `native.existing_rules()` (bazel.build, `native` module), which a macro called at the

@@ -1,4 +1,5 @@
 load("@bazel_lib//:bzl_library.bzl", "bzl_library")
+load(":bzl_inventory.bzl", "bzl_inventory")
 
 package(default_visibility = ["//bun:__subpackages__"])
 
@@ -64,6 +65,12 @@ filegroup(
     name = "all_files",
     srcs = glob(["*"]),
     visibility = ["//bun:__pkg__"],
+)
+
+# The package's bzl_library targets, which //bun/tests/bzl_library checks (feature 009 research R6).
+bzl_inventory(
+    name = "bzl_libraries",
+    visibility = ["//bun/tests:__subpackages__"],
 )
 
 bzl_library(
@@ -244,6 +251,12 @@ bzl_library(
         ":run",
         ":store_layout",
     ],
+)
+
+bzl_library(
+    name = "bzl_inventory",
+    srcs = ["bzl_inventory.bzl"],
+    deps = ["@bazel_skylib//:bzl_library"],
 )
 
 bzl_library(

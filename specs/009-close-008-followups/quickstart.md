@@ -37,7 +37,9 @@ Replace the quoting count with `commandLineBounds` and add `runSecondProcess`.
    → the unittest fails naming the file (US4-3); (b) a second temporary `bzl_library`, added by
    hand, whose `srcs` is that same file and whose name differs from it, listed in the test →
    `bazel test //bun/tests/bzl_library:bzl_library_test_coverage` fails naming the library (its
-   `srcs` is not `[<name>.bzl]`). Remove every probe edit.
+   `srcs` is not `[<name>.bzl]`); (c) the same library, not listed, declared at the end of
+   `bun/private/BUILD.bazel` after the `bzl_inventory` call → the unittest fails naming it (T052).
+   Remove every probe edit.
 3. Add `:bun_install_types` to `lockfile`'s deps: `bazel test //bun/tests/bzl_library:all` passes.
 
 ## V4 — the fix survives Gazelle
