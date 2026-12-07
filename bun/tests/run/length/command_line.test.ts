@@ -42,9 +42,9 @@ const MOST_OVER = ["bun", "a".repeat(32759)];
 
 function note(args: string[]): string {
   return (
-    `rules_bun: ${LABEL}: the command line of the second Bun process is ${leastOf(args)} to ${mostOf(args)} ` +
-    "characters long as Windows quotes its arguments, and Windows' limit is 32767 characters " +
-    "(CreateProcessW, the terminating null included); the limit may be why Bun failed"
+    `rules_bun: ${LABEL}: the command line of the second Bun process is ${leastOf(args)} characters long ` +
+    `with no argument quoted and ${mostOf(args)} with every argument quoted and escaped, and Windows' limit ` +
+    "is 32767 characters (CreateProcessW, the terminating null included); the limit may be why Bun failed"
   );
 }
 

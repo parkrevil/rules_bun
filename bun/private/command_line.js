@@ -55,9 +55,9 @@ export async function runSecondProcess(label, args, options, platform, spawn = B
   }
   const { least, most } = commandLineBounds(args);
   const note =
-    `rules_bun: ${label}: the command line of the second Bun process is ${least} to ${most} characters long ` +
-    `as Windows quotes its arguments, and Windows' limit is ${MAX_COMMAND_LINE} characters ` +
-    "(CreateProcessW, the terminating null included); the limit may be why Bun failed";
+    `rules_bun: ${label}: the command line of the second Bun process is ${least} characters long ` +
+    `with no argument quoted and ${most} with every argument quoted and escaped, and Windows' limit ` +
+    `is ${MAX_COMMAND_LINE} characters (CreateProcessW, the terminating null included); the limit may be why Bun failed`;
   let child;
   let exitCode;
   try {

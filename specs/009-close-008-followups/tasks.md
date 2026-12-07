@@ -866,7 +866,7 @@ each in research Part 6. The note of Phase 15 on CI runs holds.
   times their real duration is unverified; SC-004's 30 of 30 runs (max 1.5 s) are the evidence that
   it suffices. Change no value. Commit as
   `docs: state that c_patched_test's cut runs give only a lower bound (T068)`
-- [ ] T069 [US1] FR-003 (finding 2): the band note in `bun/private/command_line.js` L58-60 says
+- [X] T069 [US1] FR-003 (finding 2): the band note in `bun/private/command_line.js` L58-60 says
   "as Windows quotes its arguments". Windows does not quote them; the library that starts Bun does,
   and how is not known (BC-1, R3, the module's docstring). Reword the note to name the length with
   every argument quoted and escaped, without saying who quotes; update the test that asserts its
