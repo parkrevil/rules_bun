@@ -735,7 +735,7 @@ lead under the user's delegation (2026-12-07); record each in research Part 6.
   `manifest_only_test`, `length_test`, `command_line_test` and `scale_test` stay green, and the
   load guard still loads nothing more in the second process (R1). Commit as
   `fix: reach command_line.js through the runfiles (T055)`
-- [ ] T056 SC-002 (review finding 5): in run 47181159208 (T030), `test (macos-latest, .)` failed
+- [X] T056 SC-002 (review finding 5): in run 47181159208 (T030), `test (macos-latest, .)` failed
   on `c_patched_test`, the item-3 flake before its timeout. Record in Part 6 and `tdd-log.md`
   that SC-002's three-OS evidence on unchanged tests is that run except `c_patched_test` on
   macOS, which item 3 changes, and that run 47191372903 then passed every job with US3's

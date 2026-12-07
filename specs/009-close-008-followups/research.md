@@ -771,3 +771,8 @@ whose result is recorded and relied on by no code.
     covers. It now reaches the module through the runfiles, as R1 "How the launcher reaches the
     module" states (BR1, NJ1). `manifest_only_test`, `length_test`, `command_line_test`,
     `scale_test` and the coverage test (the second process loads nothing more) pass.
+  - Finding 5 (SC-002, T056): in run 47181159208 (T030), `test (macos-latest, .)` failed on
+    `c_patched_test`, item 3's flake, before US3's timeouts. SC-002's three-OS evidence on unchanged
+    tests is therefore that run except `c_patched_test` on macOS, which item 3 changes; run
+    47191372903 then passed every job with US3's timeouts (T041). SC-002's evidence line in the spec
+    says so.

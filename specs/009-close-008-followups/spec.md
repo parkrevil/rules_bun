@@ -402,10 +402,12 @@ or run.
   FR-002's outcome a test green before it; all are green after, on the Linux, macOS and Windows CI
   runners. No command line whose least length is within 32,767 characters is refused before Bun
   starts.
-- **SC-002** (amended 2026-12-04, research Part 6): Every test of features 002 to 008 passes on the
-  three OSes, unchanged except US3's timeouts (a test's per-test timeout, a hook's target's
-  `--timeout`, a target's `timeout`; FR-005): in the change's first CI run, before US3 applies them,
-  and in the final run, with them. So no launcher behavior changes besides BC-1 and BC-2.
+- **SC-002** (amended 2026-12-04 and 2026-12-07, research Part 6): Every test of features 002 to 008
+  passes on the three OSes, unchanged except US3's timeouts (a test's per-test timeout, a hook's
+  target's `--timeout`, a target's `timeout`; FR-005): in the change's first CI run (47181159208),
+  before US3 applies them, except `c_patched_test` on macOS, which failed there at bun:test's
+  default timeout (item 3, which US3 changes); and with them in run 47191372903, where every job
+  passed, and in the final run. So no launcher behavior changes besides BC-1 and BC-2.
 - **SC-003**: No `bzl_library` of `bun/` or `bun/private` misses a file its sources load. The test
   of FR-008 fails on `main`'s gap (TDD log) and passes after the fix, also after
   `bazel run //:gazelle`.
