@@ -825,7 +825,7 @@ commit, which starts another run.
   showed (search the failed CI runs of this branch and the runs the spec cites); check the
   target's summed timeouts against its Bazel timeout (FR-013). Commit as
   `test: size c_patched_test's timeout from its timed-out macOS runs (T063)`
-- [ ] T064 [US2] FR-017 (finding 2): amend FR-017 in `spec.md`, marked amended as FR-013 is: a job
+- [X] T064 [US2] FR-017 (finding 2): amend FR-017 in `spec.md`, marked amended as FR-013 is: a job
   that runs only on a release (a tag push, which publishes) may keep its strategy with the
   reason beside it and, as evidence, the pinned workflow's lines and a CI log of an unprofiled
   `ubuntu-latest` job that falls back (008 research E47, CI run 45844059685: every Linux job's

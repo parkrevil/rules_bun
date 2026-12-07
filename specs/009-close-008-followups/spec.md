@@ -338,10 +338,15 @@ Linux sandbox in CI (US2):
 - **FR-016**: In those steps, bazel-lib's copy actions that carry `no-sandbox` MUST run with the
   local strategy, as in `network-denied` (008 E46). Every other spawn runs in `linux-sandbox`, or the
   step fails.
-- **FR-017**: A job or step that cannot run its tests in `linux-sandbox` MAY keep its current
-  strategy only with the reason stated beside it in the workflow and in `research.md`, with the CI
-  log as evidence. The cause is reported to the user, and is not fixed in this feature unless it is
-  one of the four items.
+- **FR-017** (amended 2026-12-07, research Part 6): A job or step that cannot run its tests in
+  `linux-sandbox` MAY keep its current strategy only with the reason stated beside it in the
+  workflow and in `research.md`, with the CI log as evidence. A job that runs only on a release (a
+  tag push, which publishes the release), and so has no CI log before one, MAY keep its strategy
+  with the reason beside it and, as evidence, the lines of the workflow it pins and the CI log of an
+  `ubuntu-latest` job without the profile step that falls back: 008 E47, CI run 45844059685, where
+  no Linux job's process summaries list a `linux-sandbox` spawn and those that ran sandboxed spawns
+  list `processwrapper-sandbox`. The cause is reported to the user, and is not fixed in this feature
+  unless it is one of the four items.
 - **FR-018**: The steps that run with the local strategy on purpose (`manifest-only`'s
   `--spawn_strategy=local` step) and the jobs on macOS and Windows MUST keep what they run.
 - **FR-019**: `.bazelrc`'s comment on the `block-network` line MUST state where the key takes

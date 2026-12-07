@@ -378,8 +378,11 @@ T049). It calls bazel-contrib's reusable `release_ruleset.yaml` at the pinned
 `1d798ff015ed0696433e01e2c3ccbb2abefadad7`, whose `build` job runs `bazel test //...` on
 `ubuntu-latest` right after `setup-bazel` (RW1: L85, L92–L99, the input's default at L47). FR-015
 lists no such job, and without the AppArmor profile its tests are expected to fall back to
-`processwrapper-sandbox`, as 008 E47 shows for an unprofiled `ubuntu-latest` job: expected, not
-observed (T053). A job that calls a reusable workflow takes
+`processwrapper-sandbox`, as an `ubuntu-latest` job without the profile step does: in CI run
+45844059685 (008 E47), `test (ubuntu-latest, .)` (job 139992985278), whose `bazel test //...` ran
+right after `setup-bazel` as the Release job's does, logged `INFO: 72550 processes: 34881 internal,
+37006 local, 1024 processwrapper-sandbox.`, and no Linux job of that run lists a `linux-sandbox`
+spawn. For the Release job this is expected, not observed (T053). A job that calls a reusable workflow takes
 no `steps` (GH5), so no step can run between that workflow's `setup-bazel` and its `Test` step and
 the profile step (`.github/actions/linux-sandbox`) cannot precede the test. `bazel_test_command` is
 documented as a Bazel test command with custom flags and targets (RW1), not as a script: packing the
@@ -387,9 +390,10 @@ profile script into it would rely on how the workflow runs the input, which it d
 (constitution V), and naming `linux-sandbox` there without the profile fails the build at its start
 (B4, 008 R14). The job keeps its strategy, with this reason beside `jobs.release`. No Release run
 exists yet (`gh run list --workflow=release.yaml` printed none on 2026-12-04 and on 2026-12-07), so
-no CI log shows the fallback. A Release run starts only on a tag push, and a tag push publishes the
-release (constitution VII), so FR-017's CI-log evidence cannot be obtained for this job before a
-release; its evidence is the pinned workflow's lines (RW1), and the gap is reported to the user. No job of FR-015 is an exception:
+no log of the job itself shows the fallback. A Release run starts only on a tag push, and a tag
+push publishes the release (constitution VII), so the job's own log cannot be obtained before a
+release. FR-017 as amended (Part 6, T064) takes for such a job the pinned workflow's lines (RW1) and
+the log of the job without the profile step above as its evidence. No job of FR-015 is an exception:
 `network-denied`'s Linux leg already passes `//...` in both folders in `linux-sandbox` with the
 network denied (008 R14), coverage passes (E2), manifest-only passes (E3). A step that fails only in
 `linux-sandbox` in CI is recorded with its log, keeps its strategy with the reason beside it, and is
@@ -840,3 +844,9 @@ whose result is recorded and relied on by no code.
     duration it printed, so it counts toward the slowest (R7 "Size and form"): row 78's macOS
     duration is at least 5,005.24 ms and its timeout 30,000 ms. Every other row was checked against
     every cut run CI showed, and none changes (Part 4 "Notes of T063").
+  - Finding 2 (FR-017, T064): T053 gave the Release job's exception the pinned workflow's lines but
+    not the CI log FR-017 asks for, which no run can give before a release. FR-017 is amended: a
+    job that runs only on a release may keep its strategy with the reason beside it and, as
+    evidence, the pinned workflow's lines and the CI log of an `ubuntu-latest` job without the
+    profile step that falls back. R9 "Expected exceptions" and the comment above `jobs.release`
+    quote that log, run 45844059685's `test (ubuntu-latest, .)` (008 E47).
