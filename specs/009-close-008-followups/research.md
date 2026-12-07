@@ -293,6 +293,9 @@ does the same.
 
 **Size and form** (FR-012): per test, `max(5 × its slowest over the three OSes, 5,000 ms)`, rounded
 up to a multiple of 5,000 ms; never under today's 5,000 ms, so no test is bounded tighter than now.
+A run that bun:test cut at a timeout (`this test timed out after <n>ms`, BT1) took at least the
+duration it printed (BT4), so it counts toward the slowest as at least that duration, whichever CI
+run showed it (second final review, T063; Part 4 row 78 and "Notes of T063").
 It is written as `test()`'s third argument (BT1, BT2), as feature 008's tests do, through named
 constants: one per file (`SPAWN_TIMEOUT_MS`), sized from the slowest listed test of that file, or,
 where a file's slowest listed test is more than twice as slow as its fastest (each over the three
@@ -518,6 +521,8 @@ for a hook its target's `--timeout`. A cell for an OS where none of the row's te
 jobs 144520503113, 144520503120, 144520503140, each in that order of OS. For a test row it is the
 slowest `(pass) <name> [<ms>]` (BT4) of the row's tests; for a hook row, the largest `Ran … [<ms>]`
 less the sum of that run's test durations (R7 "Measurement"). Every run passed but one, noted below.
+Row 78's macOS cell is the exception: a run that bun:test cut at its timeout outside that job is
+at least as slow (R7 "Size and form", "Notes of T063").
 
 | # | Target (`//bun/tests/…`) | File: test lines (×instances) | Route | Slowest L / M / W | Timeout (constant) |
 |---|---|---|---|---|---|
@@ -598,7 +603,7 @@ less the sum of that run's test durations (R7 "Measurement"). Every run passed b
 | 75 | `canary/npm:c_oscpu_test` | `c_oscpu.test.ts`: 10 | runInstall | 27.50 / 66.12 / 66.66 | 5,000 `SPAWN_TIMEOUT_MS` |
 | 76 | `canary/npm:c_ver1_test` | `c_ver1.test.ts`: 11 | runInstall (×2) | 262.15 / 135.08 / 206.31 | 5,000 `SPAWN_TIMEOUT_MS` |
 | 77 | `canary/npm:c_ver0_test` | `c_ver0.test.ts`: 13 | runInstall (×2) | 52.88 / 138.37 / 182.74 | 5,000 `SPAWN_TIMEOUT_MS` |
-| 78 | `canary/npm:c_patched_test` | `c_patched.test.ts`: 16 | `Bun.spawn` (install, patch, patch --commit) | 33.76 / 2932.93 / 217.97 | 15,000 `SPAWN_TIMEOUT_MS` |
+| 78 | `canary/npm:c_patched_test` | `c_patched.test.ts`: 16 | `Bun.spawn` (install, patch, patch --commit) | 33.76 / ≥ 5005.24 (cut, T063) / 217.97 | 30,000 `SPAWN_TIMEOUT_MS` |
 | 79 | `canary/npm:c_integrity_test` | `c_integrity.test.ts`: 20 | runInstall | 26.91 / 37.29 / 111.71 | 5,000 `SPAWN_TIMEOUT_MS` |
 | 80 | `canary/npm:c_rowinfo_test` | `c_rowinfo.test.ts`: 16, 47 | runInstall | 25.28 / 156.34 / 166.79 | 5,000 `SPAWN_TIMEOUT_MS` |
 | 81 | `canary/npm:c_roworder_test` | `c_roworder.test.ts`: 55 | runInstall (×2) | 52.45 / 133.36 / 216.97 | 5,000 `SPAWN_TIMEOUT_MS` |
@@ -691,10 +696,31 @@ enormous (3,600 s) targets, `integration:build_hermetic_test` 311,450 ms (row 96
 (5,000 and 263,260 ms for its 10 tests). No sum exceeds 3,600 s.
 
 SC-004 (T041, R8): in CI run 47191372903 (workflow_dispatch, head `717072f`), job `patched-30`,
-`//bun/tests/canary/npm:c_patched_test` under row 78's 15,000 ms passed 30 out of 30 runs with one
+`//bun/tests/canary/npm:c_patched_test` under row 78's 15,000 ms of then (30,000 since T063) passed 30 out of 30 runs with one
 attempt each on `macos-latest` (job 144557494991, `Stats over 30 runs: max = 1.5s, min = 0.4s, avg
 = 0.6s, dev = 0.3s`) and `windows-latest` (job 144557494876, `max = 0.5s, min = 0.3s, avg = 0.4s,
 dev = 0.0s`), each `Executed 1 out of 1 test: 1 test passes.`
+
+Notes of T063 (second final review, finding 1). The job logs of every completed CI run of this
+branch (47181159208, 47191372903, 47196956406, 47202185862, 47782641572, 47793005968, 47800868335;
+47181159208 is the one that failed) and of the earlier runs the spec and this file cite
+(45844059685, 46418835839, 46877794427), 239 jobs, were searched for a test or hook that bun:test
+cut (`timed out after`, `hook timed out`) and for Bazel's `TIMEOUT`. Under `--test_output=errors`
+(`tools/preset.bazelrc`, BZ3) each failed attempt's log is printed, a flaky one's included, so
+every cut is in them. Found: row 78 on `macos-latest`, `(fail) bun patch --commit writes
+patchedDependencies keyed name@version` cut at 5,000 ms in run 45844059685 (job 139992985072,
+`[5002.40ms]`, `FLAKY`), 46418835839 (job 141848416628, `[5000.68ms]`, `FLAKY`) and 47181159208
+(job 144520503105, both attempts, `[5005.24ms]` and `[5005.00ms]`, `FAILED`). Its slowest macOS
+duration is therefore at least 5,005.24 ms, not the timing job's 2,932.93 ms: five times that is
+25,026.2 ms, 30,000 ms rounded up, the constant since T063 (15,000 ms before). Its target, medium
+(300 s), holds this one test: 30,000 ms, within 300 s (FR-013). The only other cut tests are
+`integration:build_hermetic_test`'s compile cases, `control: … bun build --compile of the same
+files …` (`[5063.41ms]`) and `red record: … --compile reads the root package.json's "type" and
+"sideEffects"` (`[5016.14ms]`) in run 46418835839 (`network-denied (macos-latest, .)`, job
+141848416741). They are no Part 4 row: feature 008 gave them `COMPILE_TIMEOUT_MS` (60,000 ms,
+commit `9d09eab`, after that run), at least five times those durations; even with its five compile
+cases at their full 60,000 ms, the target's sum (T032: 311,450 ms) stays under 611,450 ms, within
+its 3,600 s. No other row's test or hook was cut in these runs, and no target hit Bazel's timeout.
 
 Already timed, checked and unchanged (spawn Bun or Bazel with a per-test timeout):
 `run/guard/large_set.test.ts`, `over_limit.test.ts` (60 s); `canary/build/c_flags.test.ts` L65,
@@ -806,3 +832,11 @@ whose result is recorded and relied on by no code.
     `win32`, with the least within, a most length of 32,767 (no note when Bun fails) and of 32,768
     (the note). Changing `>` to `>=` in either comparison of `command_line.js` (L31, L37) fails a
     case (TDD log).
+- Found in the second final review (2026-12-07, the Claude review of the fixed branch; the Codex
+  review approved). Decided by the lead under the user's delegation (2026-12-07):
+  - Finding 1 (FR-011, FR-012, T063): `c_patched_test` was sized from the timing job's slowest
+    macOS duration, 2,932.93 ms, although CI had cut it at bun:test's default 5,000 ms on macOS in
+    runs 45844059685, 46418835839 and 47181159208. A run cut at a timeout took at least the
+    duration it printed, so it counts toward the slowest (R7 "Size and form"): row 78's macOS
+    duration is at least 5,005.24 ms and its timeout 30,000 ms. Every other row was checked against
+    every cut run CI showed, and none changes (Part 4 "Notes of T063").
