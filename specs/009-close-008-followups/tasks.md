@@ -690,3 +690,63 @@ One PR from `009-close-008-followups` (FR-024).
   run id and each job's result; every job must pass, else report the failing job's log, do not
   widen the task, and keep the PR a draft. Commit as `docs: record feature 009's PR CI run`, ask
   the user to approve the push and marking the PR ready; push
+
+---
+
+## Phase 12: Final review findings (review-claude, 2026-12-07)
+
+The Claude review of the final run found six gaps; the Codex review approved. Decisions by the
+lead under the user's delegation (2026-12-07); record each in research Part 6.
+
+- [ ] T052 [US4] FR-008 (review finding 1): make `bzl_library_test` cover every `bzl_library` of
+  `bun/` and `bun/private`, including a later hand-written library that reuses a listed source, or
+  fail until it is covered. R6's claim that no supported API can enumerate a package's targets
+  overlooks `native.existing_rules()` (bazel.build, `native` module), which a macro called at the
+  end of a BUILD file can use; cite it in Part 1. Constraints: no `starlark_doc_extract` target
+  outside `bun/tests` (release_prep.sh packs every one outside it); whatever the two BUILD files
+  gain is minimal, `testonly` where Bazel allows, visible to `//bun/tests:__subpackages__` only,
+  not part of the public API (constitution I, contracts/public-api.md), and survives
+  `bazel run //:gazelle`. Red first: a temporary `bzl_library(name = "lockfile_extra", srcs =
+  ["lockfile.bzl"], deps = [":jsonc"])` in `bun/private/BUILD.bazel` makes the test fail naming
+  it; record in `tdd-log.md`, revert. Then correct the test's comment and docstring, R6 "Limit"
+  and T050's statements. If no documented API does it within these constraints, stop and report
+  to the lead. Commit as `test: check every bzl_library of bun/ and bun/private (T052)`
+- [ ] T053 [US2] FR-017 (review finding 2): the Release job's fallback is not shown by any run, and
+  a Release run needs a tag push, which publishes. State it as expected, not observed, in the
+  comment above `jobs.release` in `.github/workflows/release.yaml` and in research R9 "Expected
+  exceptions"; record in Part 6 that FR-017's CI-log evidence cannot be obtained for this job
+  before a release, so its evidence is the pinned workflow's lines (RW1), and that it is reported
+  to the user. Commit as `docs: state the Release job's sandbox fallback as unverified (T053)`
+- [ ] T054 [US4] Constitution II (review finding 3): the release docs archive's content
+  (`release_prep.sh`'s query, FR-021) gets a check that runs in CI. Share the query between
+  `release_prep.sh` and the check rather than copying it (for example `bazel query
+  --query_file`, bazel.build query reference; cite it). The check asserts the query yields
+  exactly the four public libraries' extracts, runs in an existing Ubuntu CI job as one cheap
+  step (no new job, no new cache; the user cares about CI disk use), and is red first against a
+  query without `except //bun/tests/...` (record, revert). Commit as
+  `test: check the release docs query's targets in CI (T054)`
+- [ ] T055 [US1] Constitution V (review finding 4): `launcher.js` L340 loads `./command_line.js`
+  by a path relative to its own module, which holds only while both resolve to sibling files, a
+  case no cited source covers (manifest-only runs, a real path outside the runfiles tree). Make
+  the launcher reach `command_line.js` the way it reaches its other runfiles (through the
+  runfiles path of `run.bzl`'s `_command_line` attribute and the launcher's existing runfiles
+  resolution), or cite the documentation that covers every case; tests: the existing
+  `manifest_only_test`, `length_test`, `command_line_test` and `scale_test` stay green, and the
+  load guard still loads nothing more in the second process (R1). Commit as
+  `fix: reach command_line.js through the runfiles (T055)`
+- [ ] T056 SC-002 (review finding 5): in run 47181159208 (T030), `test (macos-latest, .)` failed
+  on `c_patched_test`, the item-3 flake before its timeout. Record in Part 6 and `tdd-log.md`
+  that SC-002's three-OS evidence on unchanged tests is that run except `c_patched_test` on
+  macOS, which item 3 changes, and that run 47191372903 then passed every job with US3's
+  timeouts; amend SC-002's evidence line in the spec accordingly. Commit as
+  `docs: record SC-002's evidence with c_patched_test's macOS failure (T056)`
+- [ ] T057 [US1] Test gap (review finding 6): add `command_line_test` cases at the limit: least
+  length 32,767 (runs) and 32,768 (refused), on `win32` and `linux`; on `win32`, most length
+  32,767 (no note on failure) and 32,768 (note on failure) with least within. Check that changing
+  `>` to `>=` at `bun/private/command_line.js` L31 and, separately, L37 fails a case; record
+  both in `tdd-log.md`, revert. Commit as `test: cover the command-line limit's boundary (T057)`
+- [ ] T058 Gates and CI: in the root `bazel run //:gazelle` (no change), `prek run --all-files`,
+  `bazel test //...`; in `e2e/smoke` `bazel test //...`. Push `009-close-008-followups`
+  (PR #10, draft) and record its `pull_request` CI run per job in `tdd-log.md`; every job must
+  pass, else report the failing job's log and do not widen the task. Do not mark the PR ready.
+  Commit as `docs: record feature 009's PR CI run after the final review (T058)` and push it
