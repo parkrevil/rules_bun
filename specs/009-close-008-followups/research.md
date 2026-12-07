@@ -39,6 +39,7 @@ the per-application profile), GH1 (runner image keeps the restriction).
 | MC1 | https://bazel.build/versions/9.2.0/extending/macros (sections "Finalizers", "Visibility and macros"), https://bazel.build/versions/9.2.0/rules/lib/globals/bzl#macro | A rule finalizer, "regardless of its lexical position in a BUILD file", "is evaluated in the final stage of loading a package, after all non-finalizer targets have been defined"; "Unlike ordinary symbolic macros, a finalizer can call `native.existing_rules()`, where it behaves slightly differently than in legacy macros: it only returns the set of non-finalizer rule targets"; declared by calling `macro()` "with `finalizer = True`" (`macro(*, implementation, attrs={}, inherit_attrs=None, finalizer=False, doc=None)`); "Symbolic macros are available by default in Bazel 8."; `name` and `visibility` are its only implicit attributes (no `testonly`); "(The package's default visibility does not apply within a macro.)"; finalizer targets "can *also* see all targets which are visible to the finalizer target's package." Used by R6 "Inventory" (read 2026-12-07, T052) |
 | NA1 | https://bazel.build/versions/9.2.0/rules/lib/toplevel/native | `existing_rules()`: "Returns an immutable dict-like object describing the rules so far instantiated in this thread's package"; "Each entry of the dict-like object maps the name of the rule instance to the result that would be returned by `existing_rule(name)`"; "If possible, use this function only in implementation functions of rule finalizer symbolic macros." (elsewhere it "makes `BUILD` files brittle and order-dependent"). Used by R6 "Inventory" (read 2026-12-07, T052) |
 | GZ1 | `bazel_skylib_gazelle_plugin` 1.9.2, `bzl/gazelle.go` L143–L207 (the module this repository's `MODULE.bazel` L15 pins) | `Resolve` computes `deps` from the loads; `kinds["bzl_library"]` is `NonEmptyAttrs: srcs, deps; MergeableAttrs: srcs` and has no `ResolveAttrs` |
+| MS1 | https://learn.microsoft.com/en-us/cpp/c-language/parsing-c-command-line-arguments ("Parsing C command-line arguments", Microsoft Specific) | "Arguments are delimited by whitespace characters, which are either spaces or tabs."; for `argv[0]`, "parts surrounded by double quote marks (`"`) are allowed. The double quote marks aren't included in the `argv[0]` output. … The later rules in this list don't apply."; "A string surrounded by double quote marks is interpreted as a single argument, whether it contains whitespace characters or not."; "Within a quoted string, a pair of double quote marks is interpreted as a single escaped double quote mark."; "A double quote mark preceded by a backslash (`\"`) is interpreted as a literal double quote mark (`"`)."; "Backslashes are interpreted literally, unless they immediately precede a double quote mark."; "If an even number of backslashes is followed by a double quote mark, then one backslash (`\`) is placed in the `argv` array for every pair of backslashes (`\\`), and the double quote mark (`"`) is interpreted as a string delimiter."; "If an odd number of backslashes is followed by a double quote mark, then one backslash (`\`) is placed in the `argv` array for every pair of backslashes (`\\`). The double quote mark is interpreted as an escape sequence by the remaining backslash, causing a literal double quote mark (`"`) to be placed in `argv`." Used by R1 for what the most length covers (read 2026-12-07, T065) |
 | GZ2 | `gazelle` 0.54.0, `v2/merger/merger.go` L50–L60, L85–L100; `v2/rule/types.go` L49–L55 | "The post-resolve merge … All attributes related to dependencies are merged (i.e., rule.KindInfo.ResolveAttrs)"; "If an attribute is mergeable (according to KindInfo), values from the existing attribute are replaced by values from the generated attribute" |
 
 GZ1 and GZ2 are source, read only to answer FR-009 (why Gazelle omits the dep). Nothing relies on
@@ -68,11 +69,17 @@ dynamic `import()`. `run.bzl` gains a private `_command_line` attribute whose fi
 its rlocation path into the launch config as `command_line`.
 
 The bounds are 008 R13's, carried over: the least length joins the arguments unquoted with single
-spaces, plus the null; the most quotes every argument and escapes each `"` and `\`. Every quoting
-any library applies lies between them, because quoting only adds characters (at most two quotes per
-argument and one escape per `"` or `\`), and arguments are separated by at least one character.
-Nothing is known from libuv's source any more (E83 of feature 008 and constitution V); the only
-document relied on is W1. Feature 002's R2, which counted the length by WIN-argv's quoting, is
+spaces, plus the null; the most quotes every argument and escapes each `"` and `\`. Only the least
+relies on no quoting rule: quoting only adds characters, and arguments are separated by at least
+one character, so the refusal (R2) assumes nothing about the library that starts Bun. The most is
+the most a command line needs for Microsoft's documented parsing of C command-line arguments (MS1)
+to read each argument back unchanged: each argument in double quotes, a backslash before each `"`,
+and each run of backslashes that precedes a `"` or the closing quote doubled, which adds at most
+two quotes per argument and one character per `"` or `\` (`argv[0]`, Bun's path, takes its quotes
+only, MS1). A library that quotes more than that is not bounded by the most and would only skip
+the band note (R2), never refuse or block a run. Nothing is known from libuv's source any more (E83
+of feature 008 and constitution V); the documents relied on are W1 for the limit and MS1 for what
+the most covers. Feature 002's R2, which counted the length by WIN-argv's quoting, is
 superseded: a note is added to `specs/002-bun-binary-test/research.md` R2, and the launcher's
 comments cite W1 and this R1 only (FR-004).
 
@@ -106,7 +113,11 @@ cover; the driver keeps its three lines of arithmetic, and both are tested.
 
 `checkCommandLine` throws the refusal message when the least length is over 32,767 on any platform
 (the launcher prints it through `fail()`, exit 1), and otherwise returns `"within"`, or `"unknown"`
-on `win32` when the most length is over the limit. `runSecondProcess` spawns Bun with the options
+on `win32` when the most length is over the limit. The refusal rests on the least alone, which
+relies on no quoting rule (R1). `"within"` rests on the most, which bounds what Microsoft's
+documented parsing needs (MS1): a library that quotes more could start Bun with a `"within"` command
+line over the limit, which then fails to start as any `"within"` start does, without the band note;
+no run is refused or blocked because of it. `runSecondProcess` spawns Bun with the options
 the launcher passes today and awaits its exit:
 
 - `"within"`: exactly `main`'s behavior; a throwing spawn or a rejecting `exited` stays the
@@ -850,3 +861,12 @@ whose result is recorded and relied on by no code.
     evidence, the pinned workflow's lines and the CI log of an `ubuntu-latest` job without the
     profile step that falls back. R9 "Expected exceptions" and the comment above `jobs.release`
     quote that log, run 45844059685's `test (ubuntu-latest, .)` (008 E47).
+  - Finding 3 (constitution II and V, T065): `command_line.js`'s comment, the spec's Assumptions,
+    R1 and `data-model.md` said that any quoting lies between the bounds, so no quoting rule is
+    relied on. Only the least relies on none (quoting only adds characters). The most is the most
+    a command line needs for Microsoft's documented parsing (MS1) to read each argument back
+    unchanged, and a library quoting more would only skip FR-003's note (R1, R2). Those texts and
+    `contracts/command-line.md` say so now; no code changes. Found and left: feature 008's
+    `bun/private/build_driver.js` L602–L606 (`commandLineBounds`' comment) says the same of its
+    bounds, "whatever quoting the library that spawns Bun applies" and "No quoting rule is relied
+    on", outside this feature's scope.

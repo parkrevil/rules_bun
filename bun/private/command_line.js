@@ -9,9 +9,11 @@ export const MAX_COMMAND_LINE = 32767;
 /**
  * The least and the most length, in UTF-16 code units with the terminating null, of the command
  * line built from `args`: the least with no argument quoted and single spaces, the most with every
- * argument quoted and each double quote and backslash escaped. Any quoting lies between them, so
- * no quoting rule is relied on (feature 009 research R1). On Linux and macOS the least is the
- * length.
+ * argument quoted and each double quote and backslash escaped. Only the least relies on no quoting
+ * rule, since quoting only adds characters. The most is the most a command line needs for
+ * Microsoft's documented parsing of C command-line arguments to read each argument back unchanged;
+ * a library that quotes more would only skip the band note, never refuse or block a run (feature
+ * 009 research R1, R2). On Linux and macOS the least is the length.
  */
 export function commandLineBounds(args) {
   const least = args.join(" ").length + 1;
