@@ -33,6 +33,13 @@ const WITHIN = ["bun", "test", "a b", 'c"d'];
 const BAND_NEWLINE = ["bun", ...Array(8000).fill("x\n")];
 const BAND_VTAB = ["bun", ...Array(8000).fill("x\v")];
 
+// At the limit (T057): ["bun", <n characters, none quoted or escaped>] has least n + 5 and most
+// n + 9. LEAST_* are at and one over the limit; MOST_* have most at and one over it, least within.
+const LEAST_AT = ["bun", "a".repeat(32762)];
+const LEAST_OVER = ["bun", "a".repeat(32763)];
+const MOST_AT = ["bun", "a".repeat(32758)];
+const MOST_OVER = ["bun", "a".repeat(32759)];
+
 function note(args: string[]): string {
   return (
     `rules_bun: ${LABEL}: the command line of the second Bun process is ${leastOf(args)} to ${mostOf(args)} ` +
@@ -170,5 +177,41 @@ describe("runSecondProcess", () => {
     });
     expect(outcome.reports).toEqual([]);
     expect((outcome as { error?: unknown }).error).toBe(error);
+  });
+});
+
+describe("at the limit", () => {
+  test("the boundary arguments have the lengths they are named for", () => {
+    expect([leastOf(LEAST_AT), leastOf(LEAST_OVER), mostOf(MOST_AT), mostOf(MOST_OVER)]).toEqual([
+      32767, 32768, 32767, 32768,
+    ]);
+    expect([leastOf(MOST_AT), leastOf(MOST_OVER)].every((least) => least <= 32767)).toBe(true);
+  });
+
+  for (const platform of ["win32", "linux"]) {
+    test(`on ${platform}, a least length of 32,767 starts Bun`, async () => {
+      expect(await run(LEAST_AT, platform, exitsWith(() => Promise.resolve(0)))).toEqual({
+        result: { exitCode: 0, signalCode: null },
+        reports: [],
+      });
+    });
+
+    test(`on ${platform}, a least length of 32,768 is refused`, () => {
+      expect(() => commandLine.checkCommandLine(LABEL, LEAST_OVER, platform)).toThrow(refusal(LEAST_OVER));
+    });
+  }
+
+  test("on win32, a most length of 32,767 adds no note when Bun fails", async () => {
+    expect(await run(MOST_AT, "win32", exitsWith(() => Promise.resolve(3)))).toEqual({
+      result: { exitCode: 3, signalCode: null },
+      reports: [],
+    });
+  });
+
+  test("on win32, a most length of 32,768 adds the note when Bun fails", async () => {
+    expect(await run(MOST_OVER, "win32", exitsWith(() => Promise.resolve(3)))).toEqual({
+      result: { exitCode: 3, signalCode: null },
+      reports: [note(MOST_OVER)],
+    });
   });
 });

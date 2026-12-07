@@ -776,3 +776,8 @@ whose result is recorded and relied on by no code.
     tests is therefore that run except `c_patched_test` on macOS, which item 3 changes; run
     47191372903 then passed every job with US3's timeouts (T041). SC-002's evidence line in the spec
     says so.
+  - Finding 6 (test gap, T057): `command_line_test` had no case at the limit itself. It gains, on
+    `win32` and `linux`, a least length of 32,767 (Bun starts) and of 32,768 (refused), and on
+    `win32`, with the least within, a most length of 32,767 (no note when Bun fails) and of 32,768
+    (the note). Changing `>` to `>=` in either comparison of `command_line.js` (L31, L37) fails a
+    case (TDD log).
