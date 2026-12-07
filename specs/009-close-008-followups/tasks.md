@@ -815,7 +815,7 @@ under the user's delegation (2026-12-07); record each in research Part 6. CI run
 are confirmed by the lead in PR #10's body, not recorded in this repository: a record needs a
 commit, which starts another run.
 
-- [ ] T063 [US3] FR-011/FR-012 (finding 1): `c_patched_test` timed out at 5,000 ms on
+- [X] T063 [US3] FR-011/FR-012 (finding 1): `c_patched_test` timed out at 5,000 ms on
   `macos-latest` in run 47181159208 (job 144520503105, both attempts) and in run 46418835839
   (`[5000.68ms]`). A run cut at the timeout is an observed duration of at least that much, so
   its slowest macOS duration is at least 5,000.68 ms and its timeout at least 25,003 ms, 30,000 ms
