@@ -858,7 +858,7 @@ commit, which starts another run.
 Nothing blocking; three minor findings. Codex approved. Decisions by the lead (2026-12-07); record
 each in research Part 6. The note of Phase 15 on CI runs holds.
 
-- [ ] T068 [US3] Constitution II (finding 1): `c_patched_test`'s timeout (30,000 ms) is five times
+- [X] T068 [US3] Constitution II (finding 1): `c_patched_test`'s timeout (30,000 ms) is five times
   the timing job's slowest (2,932.93 ms on macOS), but for the runs bun:test cut at 5,000 ms only a
   lower bound is known, so "five times the slowest" is not shown for them. Say so in the comment of
   `bun/tests/canary/npm/c_patched.test.ts`, in Part 4 row 78 and in R7: the cut runs' durations
