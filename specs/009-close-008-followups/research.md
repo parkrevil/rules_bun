@@ -26,6 +26,8 @@ the per-application profile), GH1 (runner image keeps the restriction).
 | BZ4 | https://bazel.build/versions/9.2.0/reference/command-line-reference | `--[no]skip_incompatible_explicit_targets`, default "false": "Skip incompatible targets that are explicitly listed on the command line. By default, building such targets results in an error but they are silently skipped when this option is enabled." |
 | BZ5 | https://bazel.build/versions/9.2.0/rules/lib/builtins/Label, https://bazel.build/versions/9.2.0/external/overview | `Label.repo_name`: "The canonical name of the repository containing the target referred to by this label, without any leading at-signs (`@`)"; `Label.workspace_name`: "Deprecated. The field name “workspace name” is a misnomer here; use the identically-behaving `Label.repo_name` instead." (constitution V forbids it, so T004 reads `repo_name`). External overview: "The main repository always has the empty string as the canonical name." |
 | BZ6 | `bazel help query --long` and `bazel help build --long`, Bazel 9.2.0; https://bazel.build/versions/9.2.0/reference/command-line-reference | `--query_file`: "If set, query will read the query from the file named here, rather than on the command line. It is an error to specify a file here as well as a command-line query."; `--output_file`: "When specified, query results will be written directly to this file, and nothing will be printed to Bazel's standard output stream (stdout)."; `--target_pattern_file`: "If set, build will read patterns from the file named here, rather than on the command line." Used by T054 (read 2026-12-07) |
+| BR1 | https://bun.com/docs/runtime/module-resolution, https://bun.com/docs/runtime/nodejs-compat | "Bun implements the Node.js module resolution algorithm, so you can import packages from `node_modules` with a bare specifier." "The full algorithm is specified in the Node.js documentation." (so NJ1 counts as Bun's, constitution V); "You can also load ES modules on the fly with the asynchronous `import()` function, called a \"dynamic import\"."; `import.meta.url`: "A `string` url to the current file, e.g. `file:///path/to/project/index.ts`"; compat: `node:url` "Fully implemented." Used by R1 (read 2026-12-07, T055) |
+| NJ1 | https://nodejs.org/api/esm.html, https://nodejs.org/api/url.html (`url.pathToFileURL`), the documentation BR1 links to | "ES modules are resolved and cached as URLs."; "`file:`, `node:`, and `data:` URL schemes are supported."; "_Relative specifiers_ like `'./startup.js'` or `'../config.mjs'`. They refer to a path relative to the location of the importing file."; "_Absolute specifiers_ like `'file:///opt/nodejs/config.js'`. They refer directly and explicitly to a full path."; dynamic `import()` "is supported in both CommonJS and ES modules"; `url.pathToFileURL(path)`: "This function ensures that `path` is resolved absolutely, and that the URL control characters are correctly encoded when converting into a File URL.", with the examples `file:///...` (POSIX) and `file:///C:/...` (Windows). Used by R1 (read 2026-12-07, T055) |
 | SK1 | https://github.com/bazelbuild/bazel-skylib/blob/main/docs/unittest_doc.md | `unittest.make(impl, attrs)`: "The optional `attrs` argument can be used to define dependencies for this test"; `unittest.begin`/`end`; `asserts.true`, `asserts.equals`; `unittest.fail`: "Unconditionally causes the current test to fail." Used by 23 test files of this repository |
 | GH2 | https://docs.github.com/en/actions/sharing-automations/creating-actions/creating-a-composite-action, https://docs.github.com/en/actions/reference/workflows-and-actions/metadata-syntax | "use the relative path to the folder where the composite action's `action.yml` file is located in the `uses` key" (the example checks out first); "With composite actions you can use the `inputs` context to access action inputs"; `runs.steps[*].shell`: "Required if `run` is set"; `runs.steps[*].working-directory`: "Specifies the working directory where the command is run." |
 | GH3 | https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax | `jobs.<job_id>.strategy.matrix.include`: "For each object in the `include` list, the key:value pairs in the object will be added to each of the matrix combinations if none of the key:value pairs overwrite any of the original matrix values. If the object cannot be added to any of the matrix combinations, a new matrix combination will be created instead. Note that the original matrix values will not be overwritten, but added matrix values can be overwritten." Used by T023 (`sandbox` added to both `ubuntu-latest` legs of `test`, no leg created) and R7 (each `timings` group's values added to its three OS legs). `jobs.<job_id>.timeout-minutes`: "The maximum number of minutes to let a job run before GitHub automatically cancels it. Default: 360". `jobs.<job_id>.steps[*].continue-on-error`: "Prevents a job from failing when a step fails. Set to `true` to allow a job to pass when this step fails." |
@@ -60,10 +62,10 @@ them: the test of R6 holds whatever Gazelle does.
 **Decision**: a new `bun/private/command_line.js`, with no side effect on import, exports
 `MAX_COMMAND_LINE`, `commandLineBounds(args)`, `checkCommandLine(label, args, platform)` and
 `runSecondProcess(...)` ([contracts/command-line.md](contracts/command-line.md)). `launcher.js`
-loses `quoteWindowsArgument` and `commandLineLength` and calls the module from `main()` through
-`await import("./command_line.js")`. `run.bzl` gains a private `_command_line` attribute whose file
-joins `rule_files`, so the module is in every `bun_binary`/`bun_test`'s runfiles next to
-`launcher.js`.
+loses `quoteWindowsArgument` and `commandLineLength` and calls the module from `main()` through a
+dynamic `import()`. `run.bzl` gains a private `_command_line` attribute whose file joins
+`rule_files`, so the module is in every `bun_binary`/`bun_test`'s runfiles, and since T055 writes
+its rlocation path into the launch config as `command_line`.
 
 The bounds are 008 R13's, carried over: the least length joins the arguments unquoted with single
 spaces, plus the null; the most quotes every argument and escapes each `"` and `\`. Every quoting
@@ -82,9 +84,16 @@ same way (FR-006).
 **Why imported dynamically, in `main()` only**: the second Bun process preloads `launcher.js` as the
 load guard. A static import would load `command_line.js` there too, and `bun test --coverage` would
 report it; `rewriteCoverage` removes only the record of `launcher.js` itself (L165) and fails a
-record naming no declared file (L173–L175). The first process is not under coverage. Relative
-module specifiers resolve against the importing module, which is either the runfiles copy of
-`launcher.js` or its real path; the module sits beside it in both, being in the runfiles.
+record naming no declared file (L173–L175). The first process is not under coverage.
+
+**How the launcher reaches the module** (final review, finding 4, T055): as it reaches every other
+file it reads, through the runfiles. `main()` resolves the launch config's `command_line` with the
+launcher's runfiles resolution (the manifest's entry, or the path under the runfiles directory) and
+imports `pathToFileURL(<that path>).href`: an absolute specifier, which "refer[s] directly and
+explicitly to a full path", in the form NJ1 gives on POSIX and on Windows (BR1, NJ1). Until T055 it
+imported `./command_line.js`, a relative specifier resolved against "the location of the importing
+file" (NJ1); that held only while both files resolve to siblings, which no cited source states for
+every case (a manifest-only run, a real path of `launcher.js` outside the runfiles tree).
 
 **Alternatives rejected**: (a) evaluating a slice of `launcher.js`'s text with `new Function`, as
 `scale_test` does for the guard functions: fragile, and the spawn could not be replaced through
@@ -757,3 +766,8 @@ whose result is recorded and relied on by no code.
     unless the query yields exactly `//bun:defs.doc_extract`, `//bun:extensions.doc_extract`,
     `//bun:repositories.doc_extract` and `//bun:toolchain.doc_extract`. In `e2e/smoke`'s leg the
     step does not run: there `//...` is the consumer module's.
+  - Finding 4 (constitution V, T055): `launcher.js` imported `./command_line.js` relative to its
+    own location, which holds only while both resolve to sibling files, a case no cited source
+    covers. It now reaches the module through the runfiles, as R1 "How the launcher reaches the
+    module" states (BR1, NJ1). `manifest_only_test`, `length_test`, `command_line_test`,
+    `scale_test` and the coverage test (the second process loads nothing more) pass.

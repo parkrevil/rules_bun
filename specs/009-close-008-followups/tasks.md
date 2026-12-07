@@ -726,7 +726,7 @@ lead under the user's delegation (2026-12-07); record each in research Part 6.
   step (no new job, no new cache; the user cares about CI disk use), and is red first against a
   query without `except //bun/tests/...` (record, revert). Commit as
   `test: check the release docs query's targets in CI (T054)`
-- [ ] T055 [US1] Constitution V (review finding 4): `launcher.js` L340 loads `./command_line.js`
+- [X] T055 [US1] Constitution V (review finding 4): `launcher.js` L340 loads `./command_line.js`
   by a path relative to its own module, which holds only while both resolve to sibling files, a
   case no cited source covers (manifest-only runs, a real path outside the runfiles tree). Make
   the launcher reach `command_line.js` the way it reaches its other runfiles (through the

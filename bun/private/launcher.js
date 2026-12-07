@@ -16,6 +16,7 @@ import {
 } from "node:fs";
 import os from "node:os";
 import { isAbsolute, join, normalize, sep } from "node:path";
+import { pathToFileURL } from "node:url";
 
 // Test-only: the launcher's start time, for the scale measurement (research G8).
 // Not when preloaded as the load guard, which inherits the variable.
@@ -337,7 +338,9 @@ async function main() {
     argv = ["test", guardPreload, ...protocol, ...preloads, ...userArgs, ...config.tests.map(([, tree]) => `./${tree}`)];
   }
 
-  const { checkCommandLine, runSecondProcess } = await import("./command_line.js");
+  // Through the runfiles, as every other file the launcher reads, and as a file: URL, the form of
+  // an absolute module specifier (feature 009 research R1).
+  const { checkCommandLine, runSecondProcess } = await import(pathToFileURL(rlocation(config.command_line)).href);
   const args = [process.execPath, ...argv];
   try {
     checkCommandLine(config.label, args, process.platform);

@@ -399,6 +399,8 @@ def _bun_run_impl(ctx, mode):
 
     config = {
         "copies": [[_rlocation_path(copy), originals[path].path] for path, copy in copies.items()],
+        # The launcher imports command_line.js through the runfiles (feature 009 research R1).
+        "command_line": _rlocation_path(ctx.file._command_line),
         "label": str(ctx.label),
         "mode": "binary" if mode == "bin" else mode,
     }
