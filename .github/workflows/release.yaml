@@ -9,7 +9,7 @@ permissions:
   contents: write
   actions: read
 jobs:
-  # FR-017 exception (feature 009, research R9 "Expected exceptions"): the reusable workflow runs
+  # Feature 009 FR-017 exception (research R9 "Expected exceptions"): the reusable workflow runs
   # `bazel test //...` on ubuntu-latest right after its setup-bazel step, so its tests are expected
   # to fall back to processwrapper-sandbox, as an ubuntu-latest job without the AppArmor profile
   # does: in CI run 45844059685, job test (ubuntu-latest, .), whose `bazel test //...` ran right

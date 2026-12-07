@@ -115,7 +115,7 @@ bun_library(
 
 bun_test(
     name = "oracle_test",
-    # FR-013 (as amended, feature 009 research Part 6): the 99 oracle cases' per-test timeouts
+    # Feature 009 FR-013 (as amended, research Part 6): the 99 oracle cases' per-test timeouts
     # (99 x 5,000 ms, research Part 4 row 31) and the slowest durations of the file's two other
     # tests in CI run 47181159208 (1.58 ms, 8.75 ms) sum to 495,010 ms, over a medium test's 300 s.
     # "long" (900 s) holds them; the size stays medium, since it sets resource estimation (BZ2).

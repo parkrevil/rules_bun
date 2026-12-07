@@ -18,7 +18,8 @@ jobs:
         folder: [".", "e2e/smoke"]
         # The Ubuntu legs name linux-sandbox, so that Bazel fails instead of falling back to
         # processwrapper-sandbox, where the block-network key takes no effect; bazel-lib's
-        # no-sandbox copy actions run locally (FR-015; feature 008 research R14, E46).
+        # no-sandbox copy actions run locally (feature 009 FR-015; feature 008 research R14,
+        # E46).
         include:
           - os: ubuntu-latest
             sandbox: >-
@@ -177,7 +178,7 @@ jobs:
       - uses: ./.github/actions/linux-sandbox
         with:
           working-directory: ${{ matrix.folder }}
-      # In linux-sandbox, as the test job's Ubuntu legs (FR-015, FR-018).
+      # In linux-sandbox, as the test job's Ubuntu legs (feature 009 FR-015, FR-018).
       - run: bazel test //... --noenable_runfiles --spawn_strategy=linux-sandbox --strategy=CopyFile=local --strategy=CopyDirectory=local --strategy=CopyToDirectory=local
       - run: bazel run --noenable_runfiles ${{ matrix.folder == '.' && '//bun/tests/run/app:main -- extra' || '//app:main' }}
       # Without a sandbox no runfiles tree is staged, so the tests find their files
@@ -197,7 +198,7 @@ jobs:
       - uses: ./.github/actions/linux-sandbox
         with:
           working-directory: .
-      # In linux-sandbox, as the test job's Ubuntu legs (FR-015).
+      # In linux-sandbox, as the test job's Ubuntu legs (feature 009 FR-015).
       - run: bazel coverage --combined_report=lcov //bun/tests/run/protocol/coverage:coverage_test --spawn_strategy=linux-sandbox --strategy=CopyFile=local --strategy=CopyDirectory=local --strategy=CopyToDirectory=local
       - run: bazel run //bun/tests/run/protocol/coverage:coverage_check -- bazel-out/_coverage/_coverage_report.dat
   output-root-with-space:
