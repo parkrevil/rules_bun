@@ -766,7 +766,7 @@ lead under the user's delegation (2026-12-07); record each in research Part 6.
   test`/`bazel coverage` step's `INFO: … processes: …` line, as tdd-log T058's row gives them, and
   that no FR-015 job's log names `processwrapper-sandbox`. Change no other paragraph. Commit as
   `docs: confirm research R9's CI evidence on the PR's final run (T059)`
-- [ ] T060 Push the branch per FR-024, T058 (partial): T058's commit `122088d` ("docs: record feature
+- [X] T060 Push the branch per FR-024, T058 (partial): T058's commit `122088d` ("docs: record feature
   009's PR CI run after the final review (T058)") was not pushed (`git status -sb` prints `[ahead
   1]`; `origin/009-close-008-followups` and PR #10's head are `487e81d`). Ask the user to approve
   pushing `122088d` and T059's commit; push. On the PR's `pull_request` CI run for the new head,
