@@ -14,9 +14,12 @@ import { canaryFail, LOCKFILE_SOURCE, manifest, red } from "./support.ts";
 // row 78). Slowest in the timing job of CI run 47181159208, Linux / macOS / Windows (ms): 33.76 /
 // 2932.93 / 217.97. On macOS bun:test cut it at its default 5,000 ms in CI runs 45844059685
 // (5002.40 ms), 46418835839 (5000.68 ms) and 47181159208 (job 144520503105, both attempts: 5005.24
-// and 5005.00 ms), and a run cut at a timeout took at least that long, so its slowest macOS
-// duration is at least 5005.24 ms; five times the slowest, at least 5,000 ms, rounded up to a
-// multiple of 5,000 ms.
+// and 5005.00 ms). How long a cut run would have taken is unknown beyond the cut: its printed
+// duration is only a lower bound, so the slowest macOS duration is at least 5005.24 ms. Five times
+// that bound, rounded up to a multiple of 5,000 ms, is 30,000 ms, six times the 5,000 ms at which
+// those runs were cut; whether it is five times their real duration is unverified. The evidence
+// that it suffices is SC-004: 30 of 30 runs on macOS and on Windows passed, the slowest in 1.5 s
+// (CI run 47191372903, under the 15,000 ms of then).
 const SPAWN_TIMEOUT_MS = 30_000;
 
 const ACCESS = "patchedDependencies";
