@@ -18,8 +18,8 @@ import { canaryFail, LOCKFILE_SOURCE, manifest, red } from "./support.ts";
 // duration is only a lower bound, so the slowest macOS duration is at least 5005.24 ms. Five times
 // that bound, rounded up to a multiple of 5,000 ms, is 30,000 ms, six times the 5,000 ms at which
 // those runs were cut; whether it is five times their real duration is unverified. The evidence
-// that it suffices is SC-004: 30 of 30 runs on macOS and on Windows passed, the slowest in 1.5 s
-// (CI run 47191372903, under the 15,000 ms of then).
+// that it suffices is feature 009 SC-004: 30 of 30 runs on macOS and on Windows passed, the
+// slowest in 1.5 s (CI run 47191372903, under the 15,000 ms of then).
 const SPAWN_TIMEOUT_MS = 30_000;
 
 const ACCESS = "patchedDependencies";

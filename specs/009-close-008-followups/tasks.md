@@ -872,7 +872,7 @@ each in research Part 6. The note of Phase 15 on CI runs holds.
   every argument quoted and escaped, without saying who quotes; update the test that asserts its
   text first (red), then the message (green), `contracts/command-line.md` and any doc quoting it.
   Commit as `fix: do not say Windows quotes the arguments in the band note (T069)`
-- [ ] T070 [US2] Finding 3: `.github/workflows/ci.yaml` comments at L21, L180 and L200 (and any
+- [X] T070 [US2] Finding 3: `.github/workflows/ci.yaml` comments at L21, L180 and L200 (and any
   other in the files this feature changed) cite "FR-015"/"FR-018" without the feature; write
   "feature 009 FR-015" as L85 does. Commit as `docs: name the feature in CI comments' FR citations (T070)`
 - [ ] T071 Gates: in the root `bazel run //:gazelle` (no change), `prek run --all-files`, `bazel

@@ -904,3 +904,9 @@ whose result is recorded and relied on by no code.
     `contracts/command-line.md` quotes it. Found and left: feature 008's
     `bun/private/build_driver.js` L675 (the build's band note) says the same, "as Windows quotes
     its arguments", outside this feature's scope.
+  - Finding 3 (T070): comments this feature added cited its requirements without the feature, as
+    "FR-015" beside feature 008's research. Each now names it as `ci.yaml`'s release docs comment
+    does ("feature 009 FR-021"): `ci.yaml`'s three FR-015 and FR-018 comments, the FR-017
+    exception above `release.yaml`'s `jobs.release`, `oracle_test`'s FR-013 comment in
+    `bun/tests/build/BUILD.bazel`, `bun/tests/bzl_library/BUILD.bazel`'s FR-008 and
+    `c_patched.test.ts`'s SC-004. The citations in lines from earlier features are theirs and stay.
