@@ -741,7 +741,7 @@ lead under the user's delegation (2026-12-07); record each in research Part 6.
   macOS, which item 3 changes, and that run 47191372903 then passed every job with US3's
   timeouts; amend SC-002's evidence line in the spec accordingly. Commit as
   `docs: record SC-002's evidence with c_patched_test's macOS failure (T056)`
-- [ ] T057 [US1] Test gap (review finding 6): add `command_line_test` cases at the limit: least
+- [X] T057 [US1] Test gap (review finding 6): add `command_line_test` cases at the limit: least
   length 32,767 (runs) and 32,768 (refused), on `win32` and `linux`; on `win32`, most length
   32,767 (no note on failure) and 32,768 (note on failure) with least within. Check that changing
   `>` to `>=` at `bun/private/command_line.js` L31 and, separately, L37 fails a case; record
