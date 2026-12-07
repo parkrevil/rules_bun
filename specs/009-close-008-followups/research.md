@@ -896,3 +896,11 @@ whose result is recorded and relied on by no code.
     the cut runs' real duration is unverified, and SC-004's 30 of 30 runs (slowest 1.5 s) are the
     evidence that it suffices. No value changes. The same note's compile cases of
     `integration:build_hermetic_test`, also cut, now say that their durations are lower bounds.
+  - Finding 2 (FR-003, T069): the band note said the command line is `<least>` to `<most>`
+    characters long "as Windows quotes its arguments". Windows does not quote them; the library
+    that starts Bun does, and how is not known (`contracts/public-api.md` BC-1, R3). The note now
+    names `<least>` with no argument quoted and `<most>` with every argument quoted and escaped,
+    without saying who quotes; `command_line_test` asserted the new text red first (TDD log), and
+    `contracts/command-line.md` quotes it. Found and left: feature 008's
+    `bun/private/build_driver.js` L675 (the build's band note) says the same, "as Windows quotes
+    its arguments", outside this feature's scope.

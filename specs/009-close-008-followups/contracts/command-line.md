@@ -46,9 +46,12 @@ refuses or blocks a run (research R1, R2).
   exit 1. Keeps `length_test`'s `/<label>: .*\b\d{5,}\b.*\b32767\b/`. On `main` it reads "is
   <length> characters long" (FR-001). `command_line_test` asserts `at least <least> characters
   long` on `win32`, `linux` and `darwin`, red against the moved message (tasks T015).
-- `NOTE`: `<label>: the command line of the second Bun process is <least> to <most> characters long
-  as Windows quotes its arguments, and Windows' limit is 32767 characters (CreateProcessW, the
-  terminating null included); the limit may be why Bun failed`.
+- `NOTE`: `<label>: the command line of the second Bun process is <least> characters long with no
+  argument quoted and <most> with every argument quoted and escaped, and Windows' limit is 32767
+  characters (CreateProcessW, the terminating null included); the limit may be why Bun failed`. It
+  does not say who quotes: the library that starts Bun does, and how is not known (`public-api.md`
+  BC-1, research R3). Until T069 it read "<least> to <most> characters long as Windows quotes its
+  arguments".
 
 ## Launcher use
 
