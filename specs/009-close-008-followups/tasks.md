@@ -751,3 +751,39 @@ lead under the user's delegation (2026-12-07); record each in research Part 6.
   (PR #10, draft) and record its `pull_request` CI run per job in `tdd-log.md`; every job must
   pass, else report the failing job's log and do not widen the task. Do not mark the PR ready.
   Commit as `docs: record feature 009's PR CI run after the final review (T058)` and push it
+
+---
+
+## Phase 13: Convergence
+
+- [ ] T059 Correct research R9's "CI evidence" per FR-020, T046 (partial): its paragraph "Confirmed
+  (T046) on run 47196956406 (workflow_dispatch, head `6ee5321`, the change's final code; …)" in
+  `specs/009-close-008-followups/research.md` is stale, since T052, T054, T055 and T057 changed code
+  after `6ee5321`, and the run on the final code, PR #10's run 47793005968 (pull_request, head
+  `487e81d`), is recorded only in `tdd-log.md` (T058). Replace "the change's final code" by "the
+  change's code before the final review's fixes (T052–T057)", and add below that paragraph one that
+  confirms the record on run 47793005968: for each job of FR-015 its job id and every `bazel
+  test`/`bazel coverage` step's `INFO: … processes: …` line, as tdd-log T058's row gives them, and
+  that no FR-015 job's log names `processwrapper-sandbox`. Change no other paragraph. Commit as
+  `docs: confirm research R9's CI evidence on the PR's final run (T059)`
+- [ ] T060 Push the branch per FR-024, T058 (partial): T058's commit `122088d` ("docs: record feature
+  009's PR CI run after the final review (T058)") was not pushed (`git status -sb` prints `[ahead
+  1]`; `origin/009-close-008-followups` and PR #10's head are `487e81d`). Ask the user to approve
+  pushing `122088d` and T059's commit; push. On the PR's `pull_request` CI run for the new head,
+  `gh pr checks 10` must show every job of workflow `CI` passing; a failure: report the failing
+  job's log, do not widen the task. Do not mark the PR ready
+- [ ] T061 Update PR #10's body to the branch as it now is per T047, constitution II (partial): it
+  still states "Its limit is in research R6: a second hand-written library over an already-listed
+  file is not checked", which T052 closed, and "36 libraries"; it cites "run 47196956406 on
+  `6ee5321` (the final code)", which predates T052–T057; and it omits T052's `bzl_inventory`
+  targets (`testonly`, visible to `//bun/tests:__subpackages__` only, contracts/public-api.md) and
+  T054's CI check of `.github/workflows/release_docs.query`, which `release_prep.sh` shares. In the
+  US4 item: 37 libraries, the inventories, and that a library added to either package, also one
+  over a listed library's source, fails `bzl_library_test_coverage` until listed with `srcs` exactly
+  `[<name>.bzl]` (tdd-log T052); remove the limit sentence. In "Release docs archive": the CI step
+  of `test (ubuntu-latest, .)` that asserts the query yields exactly the four extracts (tdd-log
+  T054, T058). In "Exception (FR-017)": the fallback is expected, not observed, and a Release run
+  needs a tag push, which publishes (T053). In "CI": PR run 47793005968 on `487e81d` and T060's
+  run, every job passed. Tick the T051 item of "Before ready". Write the body to a file in a new
+  `/tmp/bun009-*` directory, ask the user to approve the edit, then `gh pr edit 10 --body-file
+  <file>`; keep the attribution line and the PR a draft
