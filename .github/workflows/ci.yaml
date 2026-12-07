@@ -81,6 +81,12 @@ jobs:
           name: mod-output-reproducible-${{ matrix.os }}
           path: bazel-testlogs/bun/tests/integration/reproducible_test/test.outputs/
           if-no-files-found: error
+      # The release's docs archive is what release_prep.sh's query yields: exactly the four public
+      # libraries' extracts (feature 009 FR-021, research Part 6, T054).
+      - if: runner.os == 'Linux' && matrix.folder == '.'
+        run: |
+          bazel query --query_file=.github/workflows/release_docs.query --output=label | LC_ALL=C sort > "$RUNNER_TEMP/release_docs.txt"
+          printf '%s\n' //bun:defs.doc_extract //bun:extensions.doc_extract //bun:repositories.doc_extract //bun:toolchain.doc_extract | diff - "$RUNNER_TEMP/release_docs.txt"
   mod-compare:
     needs: [test]
     runs-on: ubuntu-latest

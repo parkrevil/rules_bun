@@ -10,7 +10,8 @@ git archive --format=tar --prefix="${PREFIX}"/ "${TAG}" | gzip > "$ARCHIVE"
 
 docs="$(mktemp -d)"
 targets="$(mktemp)"
-bazel --output_base="$docs" query --output=label --output_file="$targets" 'kind("starlark_doc_extract rule", //...) except //bun/tests/...'
+# The query is shared with CI's check that it yields exactly the public libraries' extracts.
+bazel --output_base="$docs" query --output=label --output_file="$targets" --query_file=.github/workflows/release_docs.query
 bazel --output_base="$docs" build --target_pattern_file="$targets"
 tar --create --auto-compress \
     --directory "$(bazel --output_base="$docs" info bazel-bin)" \

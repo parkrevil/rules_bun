@@ -17,7 +17,7 @@ folder, placed right after `setup-bazel`.
 
 | Job (leg) | Before (`main`) | After |
 |---|---|---|
-| `test` (ubuntu-latest, `.`) | `bazel test //...`; `… conformance_1_4_2_test …`; `… env_inherit_set_test`; `… reproducible_test --nocache_test_results` | `PROFILE` (`if: runner.os == 'Linux'`); each of the four adds `${{ matrix.sandbox }}` = `SANDBOX` |
+| `test` (ubuntu-latest, `.`) | `bazel test //...`; `… conformance_1_4_2_test …`; `… env_inherit_set_test`; `… reproducible_test --nocache_test_results` | `PROFILE` (`if: runner.os == 'Linux'`); each of the four adds `${{ matrix.sandbox }}` = `SANDBOX`; last, the release docs check (T054, `if: runner.os == 'Linux' && matrix.folder == '.'`): `bazel query --query_file=.github/workflows/release_docs.query --output=label`, sorted, must equal the four `//bun:<name>.doc_extract` |
 | `test` (ubuntu-latest, `e2e/smoke`) | `bazel test //...` | `PROFILE`; adds `SANDBOX` |
 | `test` (macos-latest, windows-latest) | — | unchanged commands (`matrix.sandbox` empty) |
 | `manifest-only` (both folders) | `bazel test //... --noenable_runfiles`; `bazel run --noenable_runfiles …`; `bazel test //... --noenable_runfiles --spawn_strategy=local --nocache_test_results` | `PROFILE`; first step adds `SANDBOX`; the other two unchanged |
