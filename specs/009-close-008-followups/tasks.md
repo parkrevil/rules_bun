@@ -842,7 +842,7 @@ commit, which starts another run.
   `contracts/command-line.md` to say exactly that; change no code. If `build_driver.js` has the
   same sentence, leave it (feature 008's file, out of scope) and record it in research as found.
   Commit as `docs: state what the command line's upper bound assumes (T065)`
-- [ ] T066 [US2] FR-019 (finding 4): `.bazelrc` L13-14 says CI's Linux test jobs name
+- [X] T066 [US2] FR-019 (finding 4): `.bazelrc` L13-14 says CI's Linux test jobs name
   `linux-sandbox`. Reword: the key takes effect where `linux-sandbox` runs a test, as in CI's
   Linux test steps that name it; `manifest-only`'s `--spawn_strategy=local` step (on purpose,
   FR-018) and the Release job (FR-017) run Linux tests without it, and there the key has no

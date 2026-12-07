@@ -514,8 +514,12 @@ test, because `launcher.js` and `run.bzl` change, so the process summaries show 
 (FR-020).
 
 **`.bazelrc`** (FR-019): the comment above `test:linux --modify_execution_info=TestRunner=+block-network`
-states that the key takes effect where `linux-sandbox` runs the test, which CI's Linux test jobs
-name (this feature), and that `processwrapper-sandbox` and `local` ignore it (008 B21).
+states that the key takes effect where `linux-sandbox` runs a test, as in CI's Linux test steps
+that name it (this feature), and that `processwrapper-sandbox` and `local` ignore it (008 B21), so
+it has no effect in the two places CI runs Linux tests without `linux-sandbox`: `manifest-only`'s
+`--spawn_strategy=local` step (on purpose, FR-018) and the Release job (FR-017, "Expected
+exceptions" above). Since T066; before, it said CI's Linux test jobs name `linux-sandbox`, which
+those two do not.
 
 ## Part 4: Inventory (FR-010, FR-011)
 
@@ -870,3 +874,7 @@ whose result is recorded and relied on by no code.
     `bun/private/build_driver.js` L602–L606 (`commandLineBounds`' comment) says the same of its
     bounds, "whatever quoting the library that spawns Bun applies" and "No quoting rule is relied
     on", outside this feature's scope.
+  - Finding 4 (FR-019, T066): `.bazelrc`'s comment on the `block-network` line said that CI's Linux
+    test jobs name `linux-sandbox`; `manifest-only`'s `--spawn_strategy=local` step (FR-018) and
+    the Release job (FR-017) run Linux tests without it, and there the key has no effect. The
+    comment and R9 "`.bazelrc`" now say where it takes effect and where it does not.

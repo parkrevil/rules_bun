@@ -10,10 +10,12 @@ common --deleted_packages=bun/tests/integration/workspaces/toolchain,bun/tests/i
 
 # Tests reach only loopback on Linux where linux-sandbox runs them, so the
 # Bazel-in-Bazel tests' inner builds are offline (research G5). The key takes
-# effect only in linux-sandbox, which CI's Linux test jobs name with
-# --spawn_strategy=linux-sandbox (feature 009 research R9);
-# processwrapper-sandbox and local ignore it (feature 008 research B21). The
-# preset sets --enable_platform_specific_config.
+# effect where linux-sandbox runs a test, as in CI's Linux test steps that name
+# it with --spawn_strategy=linux-sandbox (feature 009 research R9).
+# processwrapper-sandbox and local ignore it (feature 008 research B21), so it
+# has no effect where CI runs Linux tests without linux-sandbox: manifest-only's
+# --spawn_strategy=local step (on purpose, feature 009 FR-018) and the Release
+# job (feature 009 FR-017). The preset sets --enable_platform_specific_config.
 test:linux --modify_execution_info=TestRunner=+block-network
 
 try-import %workspace%/.bazelrc.user
