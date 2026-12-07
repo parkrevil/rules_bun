@@ -674,3 +674,19 @@ One PR from `009-close-008-followups` (FR-024).
   Gazelle generates one library per `.bzl` file (GZ1), so such a library appears only by hand.
   Then `bazel test //bun/tests/bzl_library:bzl_library_test` passes; commit as
   `docs: state what bzl_library_test's coverage check covers (T050)`
+
+---
+
+## Phase 11: Convergence
+
+- [X] T051 Open the feature's PR and record its CI run per FR-024, SC-006 (partial): T047 is
+  checked, but no PR exists (`gh pr list --head 009-close-008-followups --state all` prints `[]`),
+  and every CI run of the branch is a `workflow_dispatch` (47181159208, 47191372903, 47196956406,
+  47202185862), so FR-024's "one PR" and "every job of the PR's CI run" are unmet. Ask the user to
+  approve opening the PR from `009-close-008-followups` (pushed, `origin` at `7bb4637`) into `main`,
+  with T047's body (the four items and what closed each; the release docs archive's change; the
+  FR-017 exception of T049; the CI run that passed; the attribution line), as a draft. On its
+  `pull_request` CI run, record in `specs/009-close-008-followups/tdd-log.md` the PR number, the
+  run id and each job's result; every job must pass, else report the failing job's log, do not
+  widen the task, and keep the PR a draft. Commit as `docs: record feature 009's PR CI run`, ask
+  the user to approve the push and marking the PR ready; push
