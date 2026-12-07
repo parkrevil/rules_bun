@@ -721,9 +721,9 @@ attempt each on `macos-latest` (job 144557494991, `Stats over 30 runs: max = 1.5
 dev = 0.0s`), each `Executed 1 out of 1 test: 1 test passes.`
 
 Notes of T063 (second final review, finding 1). The job logs of every completed CI run of this
-branch (47181159208, 47191372903, 47196956406, 47202185862, 47782641572, 47793005968, 47800868335;
-47181159208 is the one that failed) and of the earlier runs the spec and this file cite
-(45844059685, 46418835839, 46877794427), 239 jobs, were searched for a test or hook that bun:test
+branch (47181159208, 47191372903, 47196956406, 47202185862, 47782641572, 47793005968, 47800868335,
+47806080571; 47181159208 is the one that failed) and of the earlier runs the spec and this file
+cite (45844059685, 46418835839, 46877794427), 262 jobs, were searched for a test or hook that bun:test
 cut (`timed out after`, `hook timed out`) and for Bazel's `TIMEOUT`. Under `--test_output=errors`
 (`tools/preset.bazelrc`, BZ3) each failed attempt's log is printed, a flaky one's included, so
 every cut is in them. Found: row 78 on `macos-latest`, `(fail) bun patch --commit writes
