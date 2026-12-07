@@ -364,16 +364,19 @@ only, so the macOS and Windows legs run the same commands as on `main`. `manifes
 T049). It calls bazel-contrib's reusable `release_ruleset.yaml` at the pinned
 `1d798ff015ed0696433e01e2c3ccbb2abefadad7`, whose `build` job runs `bazel test //...` on
 `ubuntu-latest` right after `setup-bazel` (RW1: L85, L92–L99, the input's default at L47). FR-015
-lists no such job, and without the AppArmor profile its tests fall back to `processwrapper-sandbox`,
-as 008 E47 shows for an unprofiled `ubuntu-latest` job. A job that calls a reusable workflow takes
+lists no such job, and without the AppArmor profile its tests are expected to fall back to
+`processwrapper-sandbox`, as 008 E47 shows for an unprofiled `ubuntu-latest` job: expected, not
+observed (T053). A job that calls a reusable workflow takes
 no `steps` (GH5), so no step can run between that workflow's `setup-bazel` and its `Test` step and
 the profile step (`.github/actions/linux-sandbox`) cannot precede the test. `bazel_test_command` is
 documented as a Bazel test command with custom flags and targets (RW1), not as a script: packing the
 profile script into it would rely on how the workflow runs the input, which it does not document
 (constitution V), and naming `linux-sandbox` there without the profile fails the build at its start
 (B4, 008 R14). The job keeps its strategy, with this reason beside `jobs.release`. No Release run
-exists yet (`gh run list --workflow=release.yaml` printed none on 2026-12-04), so no CI log shows the
-fallback; the evidence is the pinned workflow's lines (RW1). No job of FR-015 is an exception:
+exists yet (`gh run list --workflow=release.yaml` printed none on 2026-12-04 and on 2026-12-07), so
+no CI log shows the fallback. A Release run starts only on a tag push, and a tag push publishes the
+release (constitution VII), so FR-017's CI-log evidence cannot be obtained for this job before a
+release; its evidence is the pinned workflow's lines (RW1), and the gap is reported to the user. No job of FR-015 is an exception:
 `network-denied`'s Linux leg already passes `//...` in both folders in `linux-sandbox` with the
 network denied (008 R14), coverage passes (E2), manifest-only passes (E3). A step that fails only in
 `linux-sandbox` in CI is recorded with its log, keeps its strategy with the reason beside it, and is
@@ -739,3 +742,8 @@ whose result is recorded and relied on by no code.
     task proposed a legacy macro called at the end of each BUILD file; a finalizer is used instead
     because it sees the targets declared after it, which Gazelle appends at the end, and because
     NA1 recommends `existing_rules()` only in finalizers.
+  - Finding 2 (FR-017, T053): the Release job's fallback to `processwrapper-sandbox` is shown by no
+    run, and a Release run needs a tag push, which publishes. FR-017 asks for the CI log as
+    evidence; for this job it cannot be obtained before a release, so its evidence is the pinned
+    workflow's lines (RW1), the fallback is stated as expected, not observed, beside `jobs.release`
+    and in R9 "Expected exceptions", and the gap is reported to the user.
