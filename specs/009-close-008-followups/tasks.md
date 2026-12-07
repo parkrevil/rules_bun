@@ -772,7 +772,7 @@ lead under the user's delegation (2026-12-07); record each in research Part 6.
   pushing `122088d` and T059's commit; push. On the PR's `pull_request` CI run for the new head,
   `gh pr checks 10` must show every job of workflow `CI` passing; a failure: report the failing
   job's log, do not widen the task. Do not mark the PR ready
-- [ ] T061 Update PR #10's body to the branch as it now is per T047, constitution II (partial): it
+- [X] T061 Update PR #10's body to the branch as it now is per T047, constitution II (partial): it
   still states "Its limit is in research R6: a second hand-written library over an already-listed
   file is not checked", which T052 closed, and "36 libraries"; it cites "run 47196956406 on
   `6ee5321` (the final code)", which predates T052–T057; and it omits T052's `bzl_inventory`
@@ -787,3 +787,21 @@ lead under the user's delegation (2026-12-07); record each in research Part 6.
   run, every job passed. Tick the T051 item of "Before ready". Write the body to a file in a new
   `/tmp/bun009-*` directory, ask the user to approve the edit, then `gh pr edit 10 --body-file
   <file>`; keep the attribution line and the PR a draft
+
+---
+
+## Phase 14: Convergence
+
+- [X] T062 Bring PR #10 up to the branch per FR-024 (partial): T060's record commit `6e061ac`
+  ("docs: record PR #10's CI run on the pushed head (T060)", `tasks.md` and `tdd-log.md` only) is
+  not pushed (`git status -sb` prints `[ahead 1]`; PR #10's head is `5b4421e`), so the PR lacks
+  T060's tick and its `tdd-log.md` row, which T061's body cites. After T061, tick T062 and commit
+  this phase as `docs: add the convergence task T062`; ask the user to approve pushing `6e061ac`
+  and that commit; push. `gh pr checks 10` must show every job of workflow `CI` passing on the new
+  head; a failure: report the failing job's log, do not widen the task. Record no further run: the
+  change is docs-only since `5b4421e`, whose run 47800868335 tdd-log T060 records. Do not mark the
+  PR ready
+
+T061 and T062 were done by the lead on 2026-12-07: PR #10's body updated with `gh pr edit`, and the
+branch pushed. No further CI run is recorded in this file: since `5b4421e` the change is docs-only,
+and a record of each run would need a commit that starts another run.
