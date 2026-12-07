@@ -1,7 +1,8 @@
 # Contract: `bun/private/command_line.js` (internal; research R1–R3)
 
 An ES module with no side effect on import. `launcher.js` loads it with
-`await import("./command_line.js")` inside `main()` only. Not public API (constitution I); this
+`await import(pathToFileURL(rlocation(config.command_line)).href)` inside `main()` only, its
+runfiles path written into the launch config by `run.bzl` from `_command_line` (research R1, T055). Not public API (constitution I); this
 contract binds `launcher.js` and `command_line_test`.
 
 ## Exports
@@ -47,7 +48,7 @@ runSecondProcess(label, args, options, platform, spawn = Bun.spawn, report = con
 ## Launcher use
 
 ```text
-const { checkCommandLine, runSecondProcess } = await import("./command_line.js");
+const { checkCommandLine, runSecondProcess } = await import(pathToFileURL(rlocation(config.command_line)).href);
 try { checkCommandLine(label, args, process.platform) } catch (e) { fail(e.message) }
 const result = await runSecondProcess(label, args, options, process.platform)  // a rejection: unchanged
 coverage rewrite (unchanged)
