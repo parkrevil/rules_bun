@@ -756,7 +756,7 @@ lead under the user's delegation (2026-12-07); record each in research Part 6.
 
 ## Phase 13: Convergence
 
-- [ ] T059 Correct research R9's "CI evidence" per FR-020, T046 (partial): its paragraph "Confirmed
+- [X] T059 Correct research R9's "CI evidence" per FR-020, T046 (partial): its paragraph "Confirmed
   (T046) on run 47196956406 (workflow_dispatch, head `6ee5321`, the change's final code; …)" in
   `specs/009-close-008-followups/research.md` is stale, since T052, T054, T055 and T057 changed code
   after `6ee5321`, and the run on the final code, PR #10's run 47793005968 (pull_request, head

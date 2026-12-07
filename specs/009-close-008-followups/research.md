@@ -437,8 +437,8 @@ summary:
 Every one names `linux-sandbox` spawns, and no log of the run names `processwrapper-sandbox`
 except the unprofiled step's error above. Every step passed. T046 confirms these on the final run.
 
-Confirmed (T046) on run 47196956406 (workflow_dispatch, head `6ee5321`, the change's final code;
-every job passed, `conclusion` job 144594555443):
+Confirmed (T046) on run 47196956406 (workflow_dispatch, head `6ee5321`, the change's code before
+the final review's fixes (T052–T057); every job passed, `conclusion` job 144594555443):
 
 - `test (ubuntu-latest, .)`, job 144577617944: `bazel test //...` `INFO: 74509 processes: 3 disk
   cache hit, 35730 internal, 1487 linux-sandbox, 37774 local.`; `conformance_1_4_2_test` `INFO:
@@ -464,6 +464,31 @@ No log of the run names `processwrapper-sandbox`. In `coverage` and the first st
 `manifest-only (e2e/smoke)` every spawn was a disk cache hit, so those two steps ran no process of
 any strategy; a cached result is reused whatever the strategy ("Disk cache" below), and run
 47181159208 above shows both steps' spawns in `linux-sandbox`.
+
+Confirmed (T059) on PR #10's run 47793005968 (pull_request, head `487e81d`, the code with the final
+review's fixes T052–T057; every job passed, `conclusion` job 146558111185; tdd-log T058):
+
+- `test (ubuntu-latest, .)`, job 146539692767: `bazel test //...` `INFO: 74511 processes: 3 disk
+  cache hit, 35731 internal, 1488 linux-sandbox, 37774 local.`; `conformance_1_4_2_test` `INFO:
+  897 processes: 6 internal, 1 linux-sandbox, 890 local.`; `env_inherit_set_test` `INFO: 8
+  processes: 6 internal, 1 linux-sandbox, 1 local.`; `reproducible_test` `INFO: 2 processes: 12
+  action cache hit, 1 internal, 1 linux-sandbox.`
+- `test (ubuntu-latest, e2e/smoke)`, job 146539692898: `INFO: 113 processes: 35 disk cache hit, 75
+  internal, 5 linux-sandbox.`
+- `manifest-only (.)`, job 146539692637: `INFO: 74511 processes: 3 disk cache hit, 35731 internal,
+  1488 linux-sandbox, 37774 local.`; the `--spawn_strategy=local` step `INFO: 647 processes: 73864
+  action cache hit, 484 disk cache hit, 1 internal, 647 local.`
+- `manifest-only (e2e/smoke)`, job 146539692598: `INFO: 113 processes: 35 disk cache hit, 75
+  internal, 5 linux-sandbox.`; the `--spawn_strategy=local` step `INFO: 8 processes: 96 action
+  cache hit, 2 disk cache hit, 1 internal, 7 local.`
+- `coverage`, job 146539692122: `INFO: 27 processes: 8 disk cache hit, 18 internal, 1
+  linux-sandbox.`
+- `network-denied (ubuntu-latest, .)`, job 146539692636: `INFO: 74511 processes: 35731 internal,
+  1488 linux-sandbox, 37777 local.`
+- `network-denied (ubuntu-latest, e2e/smoke)`, job 146539692961: `INFO: 113 processes: 75
+  internal, 12 linux-sandbox, 28 local.`
+
+No log of these seven jobs names `processwrapper-sandbox`.
 
 **Disk cache**: `test`, `manifest-only` and `coverage` keep their disk cache; a cached result is
 reused whatever the strategy (spec edge case). The first CI run of the change re-runs nearly every
