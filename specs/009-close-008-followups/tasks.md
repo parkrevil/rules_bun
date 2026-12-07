@@ -847,6 +847,6 @@ commit, which starts another run.
   Linux test steps that name it; `manifest-only`'s `--spawn_strategy=local` step (on purpose,
   FR-018) and the Release job (FR-017) run Linux tests without it, and there the key has no
   effect. Commit as `docs: state where block-network takes effect in CI (T066)`
-- [ ] T067 Gates: in the root `bazel run //:gazelle` (no change), `prek run --all-files`, `bazel
+- [X] T067 Gates: in the root `bazel run //:gazelle` (no change), `prek run --all-files`, `bazel
   test //...`; in `e2e/smoke` `bazel test //...`. Then push `009-close-008-followups` once;
   record no CI run (see this phase's note). Do not mark the PR ready or edit its body
