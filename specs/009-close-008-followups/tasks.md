@@ -875,6 +875,6 @@ each in research Part 6. The note of Phase 15 on CI runs holds.
 - [X] T070 [US2] Finding 3: `.github/workflows/ci.yaml` comments at L21, L180 and L200 (and any
   other in the files this feature changed) cite "FR-015"/"FR-018" without the feature; write
   "feature 009 FR-015" as L85 does. Commit as `docs: name the feature in CI comments' FR citations (T070)`
-- [ ] T071 Gates: in the root `bazel run //:gazelle` (no change), `prek run --all-files`, `bazel
+- [X] T071 Gates: in the root `bazel run //:gazelle` (no change), `prek run --all-files`, `bazel
   test //...`; in `e2e/smoke` `bazel test //...`. Then push `009-close-008-followups` once;
   record no CI run. Do not mark the PR ready or edit its body
