@@ -20,9 +20,11 @@ The `bun_binary`/`bun_test` docs and feature 002's R2 are updated; `long_cmdline
 US4: `//bun/private:lockfile` gains `:bun_install_types`. Gazelle does not add it because
 bazel-skylib's Gazelle plugin declares `deps` neither mergeable nor resolvable, so Gazelle never
 updates `deps` of an existing `bzl_library` (research R5, E4). A new package
-`bun/tests/bzl_library` runs `starlark_doc_extract` on each of the 36 libraries' sources with the
+`bun/tests/bzl_library` runs `starlark_doc_extract` on each of the 37 libraries' sources with the
 library as `deps`, and a skylib `unittest` fails for any `.bzl` file of `bun/` or `bun/private`
-that no listed library covers (R6). A probe on `main` shows the lockfile gap as the only one (E1).
+that no listed library covers, and for any library of either package not listed, which each
+package's `testonly` `bzl_libraries` target names through a finalizer macro over
+`native.existing_rules()` (R6; T052, after the final review). A probe on `main` shows the lockfile gap as the only one (E1).
 
 US3: the inventory of tests under bun:test's default 5,000 ms that start Bun or Bazel (research
 Part 4) is timed in a temporary CI job on the three runners, with bun:test's timeout lifted
@@ -65,7 +67,8 @@ windows-x64); CI runners as above
 **Performance Goals**: no new bound. The launcher adds one module import in its first process.
 `scale_test`'s bound keeps holding
 
-**Constraints**: no quoting rule relied on (FR-004, constitution V); only documented bun:test APIs
+**Constraints**: no undocumented quoting rule relied on: the refusal on none, the band note's
+upper bound on MS1 (FR-004 as amended, constitution V); only documented bun:test APIs
 (the per-test timeout as `test()`'s third argument; `setDefaultTimeout` is not on bun.com, and
 `jest.setTimeout()` is only named there, BT1–BT3); no test marked flaky, retried or weakened
 (FR-014); public API unchanged (FR-021); shell-free (VI); English; test-first (`tdd-log.md`)
@@ -83,11 +86,11 @@ and per listed hook its target's `--timeout` (Part 4); `ci.yaml` and
 
 | Principle | Check | Status |
 |---|---|---|
-| I. Public API Boundary | No rule, attribute, symbol or generated target changes; `command_line.js` lives in `bun/private/`, tests in `bun/tests/`; the `exports_files` added for the test are visible to `//bun/tests:__subpackages__` only ([contracts/public-api.md](contracts/public-api.md)) | PASS |
+| I. Public API Boundary | No rule, attribute, symbol or generated target changes; the `bzl_libraries` targets T052 adds to `bun/` and `bun/private` are `testonly` and visible to `//bun/tests:__subpackages__` only; `command_line.js` lives in `bun/private/`, tests in `bun/tests/`; the `exports_files` added for the test are visible to `//bun/tests:__subpackages__` only ([contracts/public-api.md](contracts/public-api.md)) | PASS |
 | II. Tested Claims | BC-1/BC-2 are covered by `command_line_test` on the three CI runners and `length_test`; the docs name those platforms and claim nothing on the band beyond what the replaced spawn shows (R4); the bzl_library test is red on `main` (E1); the timeouts' sizes cite CI runs; the sandbox claim cites the first CI run's process summaries, and US2-4's fail-at-start claim that run's unprofiled step (FR-020) | PASS |
 | III. Pinned, Verified Downloads | No download added or changed | PASS |
 | IV. Minimum Dependency Versions | No `bazel_dep` change; `e2e/smoke` unchanged except per-test timeouts of its own tests if listed | PASS |
-| V. Supported APIs Only | The launcher relies on W1 and arithmetic only (R1); bun:test's timeout through the documented third argument (BT1); `starlark_doc_extract` as documented (B31); the CI route is 008's (B4, U1–U3) packaged as a documented composite action (GH2), with matrix `include` and `timeout-minutes` as GitHub documents them (GH3, GH4); Gazelle's source is read only to explain FR-009, not relied on (R5) | PASS |
+| V. Supported APIs Only | The launcher's refusal relies on W1 and arithmetic only, and the band note's upper bound on MS1 (R1, T065); `bzl_inventory` on symbolic-macro finalizers and `native.existing_rules()` as documented (MC1, NA1; T052); bun:test's timeout through the documented third argument (BT1); `starlark_doc_extract` as documented (B31); the CI route is 008's (B4, U1–U3) packaged as a documented composite action (GH2), with matrix `include` and `timeout-minutes` as GitHub documents them (GH3, GH4); Gazelle's source is read only to explain FR-009, not relied on (R5) | PASS |
 | VI. Shell-Free Actions | No action added; tests are `bun_test`, `build_test` and skylib `unittest` | PASS |
 | VII. Releases Come From Tags | No release step | PASS |
 
