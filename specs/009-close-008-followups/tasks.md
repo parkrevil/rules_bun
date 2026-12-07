@@ -805,3 +805,48 @@ lead under the user's delegation (2026-12-07); record each in research Part 6.
 T061 and T062 were done by the lead on 2026-12-07: PR #10's body updated with `gh pr edit`, and the
 branch pushed. No further CI run is recorded in this file: since `5b4421e` the change is docs-only,
 and a record of each run would need a commit that starts another run.
+
+---
+
+## Phase 15: Second final review findings (review-claude, 2026-12-07)
+
+The Claude review of the fixed branch found four; the Codex review approved. Decisions by the lead
+under the user's delegation (2026-12-07); record each in research Part 6. CI runs after `487e81d`
+are confirmed by the lead in PR #10's body, not recorded in this repository: a record needs a
+commit, which starts another run.
+
+- [ ] T063 [US3] FR-011/FR-012 (finding 1): `c_patched_test` timed out at 5,000 ms on
+  `macos-latest` in run 47181159208 (job 144520503105, both attempts) and in run 46418835839
+  (`[5000.68ms]`). A run cut at the timeout is an observed duration of at least that much, so
+  its slowest macOS duration is at least 5,000.68 ms and its timeout at least 25,003 ms, 30,000 ms
+  under R7's rounding. Set `bun/tests/canary/npm/c_patched.test.ts`'s constant to 30,000 with a
+  comment naming those runs; correct Part 4 row 78 and R7 to say that a run cut at a timeout
+  counts as at least that duration, and check every other Part 4 row against the cut runs CI
+  showed (search the failed CI runs of this branch and the runs the spec cites); check the
+  target's summed timeouts against its Bazel timeout (FR-013). Commit as
+  `test: size c_patched_test's timeout from its timed-out macOS runs (T063)`
+- [ ] T064 [US2] FR-017 (finding 2): amend FR-017 in `spec.md`, marked amended as FR-013 is: a job
+  that runs only on a release (a tag push, which publishes) may keep its strategy with the
+  reason beside it and, as evidence, the pinned workflow's lines and a CI log of an unprofiled
+  `ubuntu-latest` job that falls back (008 research E47, CI run 45844059685: every Linux job's
+  process summaries list `processwrapper-sandbox` spawns and none of `linux-sandbox`); quote
+  that log line in research R9 "Expected exceptions" and in the comment above `jobs.release`.
+  Commit as `docs: give the Release job's FR-017 exception its CI evidence (T064)`
+- [ ] T065 [US1] Constitution II/V (finding 3): `bun/private/command_line.js` L12-13 says any
+  quoting lies between the bounds, so no quoting rule is relied on. Only the least bound relies
+  on nothing (quoting only adds characters). The most bound is the length of every argument
+  quoted with each `"` and `\` escaped, which is the most a command line needs for Microsoft's
+  documented parsing (learn.microsoft.com, "Parsing C command-line arguments"; cite it in Part 1)
+  to read each argument back unchanged; a spawner quoting more than that would only skip the
+  FR-003 note, never refuse or block a run. Reword the comment, the spec's Assumptions, R2 and
+  `contracts/command-line.md` to say exactly that; change no code. If `build_driver.js` has the
+  same sentence, leave it (feature 008's file, out of scope) and record it in research as found.
+  Commit as `docs: state what the command line's upper bound assumes (T065)`
+- [ ] T066 [US2] FR-019 (finding 4): `.bazelrc` L13-14 says CI's Linux test jobs name
+  `linux-sandbox`. Reword: the key takes effect where `linux-sandbox` runs a test, as in CI's
+  Linux test steps that name it; `manifest-only`'s `--spawn_strategy=local` step (on purpose,
+  FR-018) and the Release job (FR-017) run Linux tests without it, and there the key has no
+  effect. Commit as `docs: state where block-network takes effect in CI (T066)`
+- [ ] T067 Gates: in the root `bazel run //:gazelle` (no change), `prek run --all-files`, `bazel
+  test //...`; in `e2e/smoke` `bazel test //...`. Then push `009-close-008-followups` once;
+  record no CI run (see this phase's note). Do not mark the PR ready or edit its body
