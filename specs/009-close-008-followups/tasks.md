@@ -850,3 +850,31 @@ commit, which starts another run.
 - [X] T067 Gates: in the root `bazel run //:gazelle` (no change), `prek run --all-files`, `bazel
   test //...`; in `e2e/smoke` `bazel test //...`. Then push `009-close-008-followups` once;
   record no CI run (see this phase's note). Do not mark the PR ready or edit its body
+
+---
+
+## Phase 16: Third final review findings (review-claude, 2026-12-07)
+
+Nothing blocking; three minor findings. Codex approved. Decisions by the lead (2026-12-07); record
+each in research Part 6. The note of Phase 15 on CI runs holds.
+
+- [ ] T068 [US3] Constitution II (finding 1): `c_patched_test`'s timeout (30,000 ms) is five times
+  the timing job's slowest (2,932.93 ms on macOS), but for the runs bun:test cut at 5,000 ms only a
+  lower bound is known, so "five times the slowest" is not shown for them. Say so in the comment of
+  `bun/tests/canary/npm/c_patched.test.ts`, in Part 4 row 78 and in R7: the cut runs' durations
+  are unknown beyond 5,000 ms, the timeout is six times that lower bound, and whether it is five
+  times their real duration is unverified; SC-004's 30 of 30 runs (max 1.5 s) are the evidence that
+  it suffices. Change no value. Commit as
+  `docs: state that c_patched_test's cut runs give only a lower bound (T068)`
+- [ ] T069 [US1] FR-003 (finding 2): the band note in `bun/private/command_line.js` L58-60 says
+  "as Windows quotes its arguments". Windows does not quote them; the library that starts Bun does,
+  and how is not known (BC-1, R3, the module's docstring). Reword the note to name the length with
+  every argument quoted and escaped, without saying who quotes; update the test that asserts its
+  text first (red), then the message (green), `contracts/command-line.md` and any doc quoting it.
+  Commit as `fix: do not say Windows quotes the arguments in the band note (T069)`
+- [ ] T070 [US2] Finding 3: `.github/workflows/ci.yaml` comments at L21, L180 and L200 (and any
+  other in the files this feature changed) cite "FR-015"/"FR-018" without the feature; write
+  "feature 009 FR-015" as L85 does. Commit as `docs: name the feature in CI comments' FR citations (T070)`
+- [ ] T071 Gates: in the root `bazel run //:gazelle` (no change), `prek run --all-files`, `bazel
+  test //...`; in `e2e/smoke` `bazel test //...`. Then push `009-close-008-followups` once;
+  record no CI run. Do not mark the PR ready or edit its body
