@@ -718,7 +718,7 @@ lead under the user's delegation (2026-12-07); record each in research Part 6.
   exceptions"; record in Part 6 that FR-017's CI-log evidence cannot be obtained for this job
   before a release, so its evidence is the pinned workflow's lines (RW1), and that it is reported
   to the user. Commit as `docs: state the Release job's sandbox fallback as unverified (T053)`
-- [ ] T054 [US4] Constitution II (review finding 3): the release docs archive's content
+- [X] T054 [US4] Constitution II (review finding 3): the release docs archive's content
   (`release_prep.sh`'s query, FR-021) gets a check that runs in CI. Share the query between
   `release_prep.sh` and the check rather than copying it (for example `bazel query
   --query_file`, bazel.build query reference; cite it). The check asserts the query yields
