@@ -155,8 +155,8 @@ edits:
   # Gemini runs through the agy CLI itself (user decision 2026-12-08). The step writes the branch's
   # change to a diff file in the run's directory; a copy of the index marks untracked files
   # intent-to-add, so new files are in it and the real index is untouched. --settings, which applies
-  # to this run only, denies every command, file write and MCP tool, so the review reads files and
-  # changes nothing. The review goes to a file that review-final shows through show_file, which
+  # to this run only, denies every command, file write, MCP tool, browser action and download, so
+  # the review reads files and changes nothing. The review goes to a file that review-final shows through show_file, which
   # strips control characters and prints at most 200 lines; the whole review stays in the file.
   # exec makes the step's timeout reach agy itself, and --print-timeout ends the turn just before it.
   - insert_after: implement
@@ -177,7 +177,7 @@ edits:
         rm -f "$idx"
         exec agy --print "Adversarially review this branch against $dir/spec.md and .specify/memory/constitution.md. Its change from main is in $out/review-gemini.diff. Report only defects you can point at with a file:line. Do not modify any file." \
           --model gemini-4-neon-high --print-timeout 1740s \
-          --settings '{"permissions":{"deny":["command(*)","write_file(*)","mcp(*)"]}}' \
+          --settings '{"permissions":{"deny":["command(*)","write_file(*)","mcp(*)","execute_url(*)","download_url(*)"]}}' \
           > "$out/review-gemini.md"
 
   - insert_after: implement
