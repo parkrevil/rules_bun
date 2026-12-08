@@ -4,7 +4,7 @@ priority: 10
 edits:
   # Models (user decision 2026-11-21): design, judgment and review run on Opus; work that follows a
   # pattern already in the repository runs on Sonnet subagents in parallel (see implement-pass).
-  # Shell steps run no model.
+  # Shell steps run no model, except review-gemini, which runs Gemini through the agy CLI.
   - replace: specify
     step:
       id: specify
@@ -119,8 +119,8 @@ edits:
         bazel run //:gazelle && prek run --all-files && bazel test //... && \
         (cd e2e/smoke && bazel test //...)
 
-  # Three independent adversarial reviews. Prompt steps stream to the terminal and
-  # record an empty stdout, so all three are readable at the final gate only in the
+  # Three independent adversarial reviews. The two prompt steps stream to the terminal and
+  # record an empty stdout, so they are readable at the final gate only in the
   # terminal that ran them.
   - insert_after: implement
     step:
@@ -139,8 +139,8 @@ edits:
   # challenge-the-approach framing, and --wait suppresses the question it would
   # otherwise ask. No --base: any base forces branch mode and diffs <base>...HEAD,
   # and this workflow never commits, so the review would see an empty diff.
-  # continue_on_error is kept here only, because the plugin is third-party and
-  # optional; its absence, a login failure and the timeout all surface as one
+  # continue_on_error is kept here and on review-gemini only, because the plugin is
+  # third-party and optional; its absence, a login failure and the timeout all surface as one
   # step_continue_on_error entry in the run log.
   - insert_after: implement
     step:
@@ -152,30 +152,30 @@ edits:
       continue_on_error: true
       prompt: "/codex:adversarial-review --wait"
 
-  # Gemini through the user's agy skill, called the way review-codex calls its plugin
-  # (user decision 2026-12-08). The skill runs `agy --print`, which denies any command the agy
-  # settings do not allow (for example `command(git diff)`), because headless mode cannot
-  # prompt. continue_on_error for the same reasons as review-codex.
+  # Gemini runs through the agy CLI itself (user decision 2026-12-08). agy's print mode denies any
+  # command it cannot prompt for, so --settings, which applies to this run only, allows the
+  # read-only git commands the review needs and denies every file write. A shell step captures
+  # stdout instead of streaming it, so review-final prints the review in its message. exec makes
+  # the step's timeout reach agy itself, and --print-timeout ends the turn just before it.
   - insert_after: implement
     step:
       id: review-gemini
-      type: prompt
-      integration: claude
-      model: "claude-sonnet-5-5"
+      type: shell
       timeout: 1800
       continue_on_error: true
-      prompt: >-
-        /agy Adversarially review this branch against
-        {{ steps.feature-branch.output.stdout }}/spec.md and
-        .specify/memory/constitution.md; its change is git diff main...HEAD plus any
-        uncommitted change. Report only defects you can point at with a file:line. Do not
-        modify, stage, or commit any file.
+      run: |
+        dir='{{ steps.feature-branch.output.stdout }}'
+        exec agy --print "Adversarially review this branch against $dir/spec.md and .specify/memory/constitution.md; its change is git diff main...HEAD plus any uncommitted change. Report only defects you can point at with a file:line. Do not modify, stage, or commit any file." \
+          --model gemini-4-neon-high --print-timeout 1740s \
+          --settings '{"permissions":{"allow":["command(git diff)","command(git log)","command(git show)","command(git status)"],"deny":["write_file(*)"]}}'
 
   - insert_after: implement
     step:
       id: review-final
       type: gate
-      message: "Converged, checks passed. The Claude review is above; so are the Codex and Gemini reviews unless the run log shows step_continue_on_error for review-codex or review-gemini."
+      message: |-
+        Converged, checks passed. The Claude review is above; so is the Codex review unless the run log shows step_continue_on_error for review-codex. The Gemini review follows; if review-gemini failed, the run log shows step_continue_on_error for it.
+        {{ steps.review-gemini.output.stdout }}
       options: [approve, reject]
       on_reject: abort
 
