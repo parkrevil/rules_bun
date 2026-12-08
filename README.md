@@ -98,7 +98,7 @@ All load from `@rules_bun//bun:defs.bzl`.
 | `bun_library` | Sources and their data files, for other targets to use through `deps` |
 | `bun_binary` | A program; `bazel run` runs it |
 | `bun_test` | Tests, run with `bun test` |
-| `bun_build` | A bundle from `bun build`: `<name>.js`, or the directory `<name>` with `entry_points`, `splitting` or `output_dir` |
+| `bun_build` | A bundle from `bun build`: `<name>.js` (with `.js.map` or `.css` as set), or the directory `<name>` with `entry_points`, `splitting` or `output_dir` |
 | `bun_compile` | A standalone executable from `bun build --compile`: `<name>`, or `<name>.exe` for Windows |
 
 ```starlark
@@ -140,10 +140,13 @@ Where this differs from `bun install`:
   integrity are not fetched; a target that needs one fails analysis naming the package and the
   reason.
 - Credentials come only from Bazel's downloader (`--credential_helper`, `.netrc`). A URL with
-  user information (`https://user:token@host/`, or a user name alone outside `ssh://`) in
-  `bun.lock`, in the `package.json` fields rules_bun reads or in an `.npmrc` registry fails; a
-  secret in a URL's path or query is not detected.
+  user information in `bun.lock` or in the `package.json` fields rules_bun reads fails, except a
+  user name alone in an `ssh://` or `git+ssh://` URL; a secret in a URL's path or query is not
+  detected.
 - `bunfig.toml` is not read.
+
+For a private registry, pass `npmrc = "//:.npmrc"` to `npm.translate_lock`: only its `registry`
+and `@<scope>:registry` keys are read, and a registry URL in it with user information fails.
 
 The `npm` extension's documentation lists the rest, with the lockfiles rules_bun refuses.
 
@@ -158,8 +161,10 @@ Bun is available for Linux (x64 and arm64, glibc and musl), macOS (x64 and arm64
 (x64). On Linux the glibc Bun is used unless the platform carries
 `@rules_bun//bun/platforms/libc:musl`.
 
-A rule of your own that runs Bun declares `BUN_TOOLCHAIN_TYPE` from `@rules_bun//bun:defs.bzl`
-and reads the executable from `BunInfo`; the docstring of `defs.bzl` shows how.
+A rule of your own that runs Bun in a build action declares `BUN_TOOLCHAIN_TYPE` from
+`@rules_bun//bun:defs.bzl` and reads the executable from `BunInfo`; one that ships Bun to run on
+the target platform, as `bun_binary` does, uses `BUN_TARGET_TOOLCHAIN_TYPE`. The docstring of
+`defs.bzl` shows how.
 
 ## Tested platforms and limits
 
@@ -169,9 +174,9 @@ rules_bun only through its public API, with Bazel 9.2.0 and Bun 1.4.4 on GitHub 
 x64); a test limited to some operating systems runs only on those. No test runs on Linux arm64, on
 musl or on macOS x64.
 
-On every OS, a `bun_binary` or `bun_test` run whose command line for Bun, counted without quoting,
-reaches 32,767 characters fails before that Bun process starts. On Windows, one that only quoting
-pushes over the limit is still attempted.
+On every OS, a `bun_binary` or `bun_test` run whose command line for Bun, counted without quoting
+in UTF-16 code units with its terminating null, exceeds 32,767 fails before that Bun process
+starts. On Windows, one that only quoting pushes over the limit is still attempted.
 
 On Linux and macOS, `bun_binary` and `bun_test` start through a Bash launcher, which needs
 `/usr/bin/env`, `bash` and the common utilities the Bash runfiles library calls; a set
@@ -186,6 +191,9 @@ and has these limits:
   a `bunfig.toml` of the working directory
   ([#81](https://github.com/hermeticbuild/hermetic-launcher/issues/81), not verified).
 - A target whose runfiles path of `<name>.launch.json` is longer than 256 bytes fails analysis.
+
+npm packages on Windows need long-path support (`LongPathsEnabled`): store paths reach 369
+characters there, and without it they are untested.
 
 ## API documentation
 
