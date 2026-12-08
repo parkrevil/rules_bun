@@ -119,8 +119,8 @@ edits:
         bazel run //:gazelle && prek run --all-files && bazel test //... && \
         (cd e2e/smoke && bazel test //...)
 
-  # Two independent adversarial reviews. Prompt steps stream to the terminal and
-  # record an empty stdout, so both are readable at the final gate only in the
+  # Three independent adversarial reviews. Prompt steps stream to the terminal and
+  # record an empty stdout, so all three are readable at the final gate only in the
   # terminal that ran them.
   - insert_after: implement
     step:
@@ -152,11 +152,30 @@ edits:
       continue_on_error: true
       prompt: "/codex:adversarial-review --wait"
 
+  # Gemini through the user's agy skill, called the way review-codex calls its plugin
+  # (user decision 2026-12-08). The skill runs `agy --print`, which denies any command the agy
+  # settings do not allow (for example `command(git diff)`), because headless mode cannot
+  # prompt. continue_on_error for the same reasons as review-codex.
+  - insert_after: implement
+    step:
+      id: review-gemini
+      type: prompt
+      integration: claude
+      model: "claude-sonnet-5-5"
+      timeout: 1800
+      continue_on_error: true
+      prompt: >-
+        /agy Adversarially review this branch against
+        {{ steps.feature-branch.output.stdout }}/spec.md and
+        .specify/memory/constitution.md; its change is git diff main...HEAD plus any
+        uncommitted change. Report only defects you can point at with a file:line. Do not
+        modify, stage, or commit any file.
+
   - insert_after: implement
     step:
       id: review-final
       type: gate
-      message: "Converged, checks passed. The Claude review is above; so is the Codex review unless the run log shows step_continue_on_error for review-codex."
+      message: "Converged, checks passed. The Claude review is above; so are the Codex and Gemini reviews unless the run log shows step_continue_on_error for review-codex or review-gemini."
       options: [approve, reject]
       on_reject: abort
 
